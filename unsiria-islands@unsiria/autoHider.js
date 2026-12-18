@@ -146,10 +146,14 @@ export class AutoHider {
         this._update();
     }
 
-    // Rectangle of the actor at its resting place (without the slide in progress).
+    // Rectangle of the actor at its resting place (without the slide in progress). Its width
+    // is the one of `actor`: while hidden, GNOME's panel asks for the whole monitor width,
+    // which stretched the reveal zone to the right edge of the screen.
     _rect() {
-        const [x, y] = this._rectActor.get_transformed_position();
-        const [width, height] = this._rectActor.get_transformed_size();
+        const [x] = this._actor.get_transformed_position();
+        const [width] = this._actor.get_transformed_size();
+        const [, y] = this._rectActor.get_transformed_position();
+        const [, height] = this._rectActor.get_transformed_size();
         return {x, y: y - this._actor.translation_y, width, height};
     }
 
