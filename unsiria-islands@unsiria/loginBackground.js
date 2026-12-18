@@ -1,5 +1,5 @@
 // Keeps the login screen background up to date: the blurred wallpaper, written to the folder
-// that the Unsiria pack prepares (connexion/connexion.sh). Without that folder, does nothing.
+// that the Unsiria pack prepares (login/login.sh). Without that folder, does nothing.
 // The image is only redone if the wallpaper, its date or the screen size changed.
 
 import Gio from 'gi://Gio';
@@ -9,7 +9,7 @@ import St from 'gi://St';
 import {activeUri, sourceKey, usableUri} from './lib/loginBlur.js';
 import {renderLoginImage} from './lib/loginImage.js';
 
-const DIR = '/var/lib/unsiria-connexion';
+const DIR = '/var/lib/unsiria-login';
 // Wait after a change: changing the wallpaper often modifies two settings at once.
 const DELAY_MS = 1000;
 
@@ -68,7 +68,7 @@ export class LoginBackground {
 
             const start = GLib.get_monotonic_time();
             const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-            await renderLoginImage(wallpaper.get_path(), `${DIR}/fond.jpg`, screen, scale, cancellable);
+            await renderLoginImage(wallpaper.get_path(), `${DIR}/background.jpg`, screen, scale, cancellable);
             source.replace_contents(new TextEncoder().encode(key), null, false,
                 Gio.FileCreateFlags.REPLACE_DESTINATION, null);
             const ms = Math.round((GLib.get_monotonic_time() - start) / 1000);

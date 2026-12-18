@@ -1,5 +1,5 @@
-# fastfetch dans un encart à la largeur de la fenêtre (118 colonnes au plus) : config.jsonc écrit
-# les bords à la colonne 118, on les ramène à la largeur réelle et on aligne les valeurs à droite.
+# fastfetch in a box as wide as the window (118 columns at most): config.jsonc writes the
+# borders at column 118, they are brought back to the real width and values are right-aligned.
 function fastfetch
     set -l w (math "min($COLUMNS, 118)")
     command fastfetch --pipe false --separator \x1f $argv | LC_ALL=C.UTF-8 gawk -v W=$w -F'\x1f' '

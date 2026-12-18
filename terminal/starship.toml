@@ -36,8 +36,8 @@ $character\
 add_newline = true
 palette = 'macchiato'
 
-# Catppuccin Macchiato, comme le reste du thème Unsiria. Les couleurs à numéro (39, 76…) ne
-# suivent pas le thème du terminal : tout passe par ces noms.
+# Catppuccin Macchiato, like the rest of the Unsiria theme. Numbered colors (39, 76…) do not
+# follow the terminal theme: everything goes through these names.
 [palettes.macchiato]
 color_bg = '#363a4f'   # surface0
 color_fg = '#8087a2'   # overlay1

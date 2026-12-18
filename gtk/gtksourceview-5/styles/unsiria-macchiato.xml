@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Catppuccin Macchiato pour l'Éditeur de texte (et les autres applis GtkSourceView 5).
-  Pas de fond pour le texte : la zone d'écriture garde le fond translucide du thème des
-  applis (gtk.css), que l'extension Unsiria Islands floute, comme les autres fenêtres.
+  Catppuccin Macchiato for Text Editor (and other GtkSourceView 5 apps).
+  No background for the text: the editing area keeps the translucent background of the app
+  theme (gtk.css), which the Unsiria Islands extension blurs, like the other windows.
 -->
 <style-scheme id="unsiria-macchiato" name="Unsiria Macchiato" version="1.0">
   <author>Unsiria</author>
-  <description>Catppuccin Macchiato, fond du thème des applis</description>
+  <description>Catppuccin Macchiato, background of the app theme</description>
 
   <color name="rosewater" value="#f4dbd6"/>
   <color name="pink"      value="#f5bde6"/>
@@ -41,7 +41,7 @@
   <style name="right-margin"            foreground="surface1"/>
   <style name="background-pattern"      background="surface0"/>
 
-  <!-- Coloration du code -->
+  <!-- Syntax highlighting -->
   <style name="def:comment"             foreground="overlay1" italic="true"/>
   <style name="def:shebang"             foreground="overlay1" bold="true"/>
   <style name="def:doc-comment-element" foreground="subtext0" italic="true"/>

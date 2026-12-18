@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exécute une commande dans la session GNOME de test (son bus D-Bus, réglages keyfile).
+# Runs a command in the GNOME test session (its D-Bus bus, keyfile settings).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/remote.conf
