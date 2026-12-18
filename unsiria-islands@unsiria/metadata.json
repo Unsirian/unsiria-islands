@@ -1,0 +1,11 @@
+{
+  "uuid": "unsiria-islands@unsiria",
+  "name": "Unsiria Islands",
+  "description": "Unsiria Islands turns the GNOME top bar and dash into two floating, translucent islands that stay out of your way.\n\n• Top island: the clock and your status icons (network, sound, power…) gathered in one centered pill, including icons added by other extensions. Quick Settings and the calendar open right below it.\n• Floating dock: your favorite and running apps at the bottom of the screen, with no \"Show Apps\" button. The same dock stays in the overview.\n• Smart hiding: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge. Nothing covers fullscreen apps and games.\n• Frosted glass: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included, under a Catppuccin Macchiato tint with a Blue accent and consistent rounded corners.\n• Matching system popups: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette, and sit clear of the dock and the island.\n• Real blur behind apps: when your GTK theme makes GNOME (libadwaita) app windows translucent, they blur what is really behind them, other windows included.\n• Rounded corners everywhere: windows that are square or only rounded at the top (Qt, older apps, windowed games…) get the same rounded corners as GNOME apps.\n• Tidy Quick Settings: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.\n• Minimize and maximize buttons on every window.\n• Starts on the desktop instead of the overview.\n• Login screen: installed with the Unsiria pack, the login screen shows your own wallpaper, blurred and dimmed like the lock screen, and follows it when you change it. On its own, the extension leaves the login screen untouched.\n\nNo settings to tweak: enable it and it just works. Disabling it restores GNOME exactly as it was.",
+  "shell-version": [
+    "51"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.unsiria-islands",
+  "version-name": "1.0",
+  "url": "https://github.com/Unsirian/unsiria-islands"
+}

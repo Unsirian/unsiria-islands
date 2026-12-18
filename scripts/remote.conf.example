@@ -1,0 +1,4 @@
+# Machine GNOME de test, jointe par SSH. À copier en scripts/remote.conf, puis à adapter.
+HOST=utilisateur@adresse-du-pc
+SSH_OPTS=(-i "$HOME/.ssh/ma_cle" -o BatchMode=yes)
+UUID=unsiria-islands@unsiria

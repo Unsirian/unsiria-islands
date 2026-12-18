@@ -1,0 +1,588 @@
+/*
+ * Catppuccin Macchiato, accent Blue.
+ *   crust    #181926   mantle   #1e2030   base     #24273a (36, 39, 58)
+ *   surface0 #363a4f   surface1 #494d64 (73, 77, 100)   surface2 #5b6078
+ *   text     #cad3f5 (202, 211, 245)   subtext0 #a5adcb
+ *   blue     #8aadf4 (138, 173, 244)   yellow   #eed49f
+ *   peach    #f5a97f   red      #ed8796
+ * Matière : base à 80 % sur un vrai flou de ce qu'il y a derrière (fenêtres comprises) pour
+ * l'îlot, le dock et leurs menus ; base à 94 % pour les fenêtres passagères (volume, Alt+Tab) ;
+ * base opaque pour les menus ouverts dans la vue d'ensemble, où il n'y a pas de flou.
+ * Arrondis : 16 px pour l'îlot, le dock, les menus, Alt+Tab, les cartes de recherche et les
+ * dialogues ; 12 px pour les cartes et les tuiles à l'intérieur ; pilules pour les boutons,
+ * le volume et les info-bulles, comme dans GNOME.
+ * Voile clair (text) : 12 % au survol, 20 % pour l'élément enfoncé ou choisi ; 10 % pour les
+ * contours.
+ * Accent : GNOME n'accepte pas d'accent sur mesure, son bleu est remplacé règle par règle.
+ */
+
+/* Îlot */
+
+#panel.unsiria-islands-panel {
+  background-color: transparent;
+  box-shadow: none;
+  margin-top: 4px;
+}
+
+/* Pas de marge sur les côtés : les zones de survol (pilules de GNOME, en retrait de 3 px
+   dans leur bouton) arrivent à 3 px des bords de l'îlot, comme en haut et en bas. */
+#panel.unsiria-islands-panel #panelCenter {
+  background-color: rgba(36, 39, 58, 0.8);
+  border-radius: 16px;
+  padding: 0;
+}
+
+/* L'heure porte déjà sa pilule de survol : sans la marge du bouton autour, elle touche le bord
+   gauche et se rapproche des icônes. */
+#panel.unsiria-islands-panel #panelCenter .clock-display {
+  -natural-hpadding: 0;
+  -minimum-hpadding: 0;
+}
+
+#panel.unsiria-islands-panel #panelCenter .panel-button {
+  color: #cad3f5;
+}
+
+/* Survol et menu ouvert : voile clair Macchiato au lieu du blanc de GNOME, aux mêmes forces
+   que dans le dock et les menus. */
+#panel.unsiria-islands-panel #panelCenter .panel-button:hover,
+#panel.unsiria-islands-panel #panelCenter .panel-button:focus,
+#panel.unsiria-islands-panel #panelCenter .clock-display:hover .clock,
+#panel.unsiria-islands-panel #panelCenter .clock-display:focus .clock {
+  box-shadow: inset 0 0 0 100px rgba(202, 211, 245, 0.12);
+}
+
+#panel.unsiria-islands-panel #panelCenter .panel-button:active,
+#panel.unsiria-islands-panel #panelCenter .panel-button:checked,
+#panel.unsiria-islands-panel #panelCenter .clock-display:active .clock,
+#panel.unsiria-islands-panel #panelCenter .clock-display:checked .clock {
+  box-shadow: inset 0 0 0 100px rgba(202, 211, 245, 0.2);
+}
+
+/* Partage et enregistrement d'écran : pêche et rouge Macchiato, texte sombre. */
+#panel.unsiria-islands-panel #panelCenter .panel-button.screen-sharing-indicator {
+  box-shadow: inset 0 0 0 100px #f5a97f;
+  color: #181926;
+}
+
+#panel.unsiria-islands-panel #panelCenter .panel-button.screen-sharing-indicator:hover {
+  box-shadow: inset 0 0 0 100px #f8bf9f;
+}
+
+#panel.unsiria-islands-panel #panelCenter .panel-button.screen-recording-indicator {
+  box-shadow: inset 0 0 0 100px #ed8796;
+  color: #181926;
+}
+
+#panel.unsiria-islands-panel #panelCenter .panel-button.screen-recording-indicator:hover {
+  box-shadow: inset 0 0 0 100px #f2a3ae;
+}
+
+#panel.unsiria-islands-panel #panelCenter .privacy-indicator {
+  color: #f5a97f;
+}
+
+/* Vue d'ensemble : fond Macchiato (mantle), recherche sous l'îlot (4 + 32 px + marge habituelle). */
+#overviewGroup {
+  background-color: #1e2030;
+}
+
+.search-entry.unsiria-islands-search {
+  margin-top: 48px;
+  background-color: #363a4f;
+  color: #cad3f5;
+}
+
+.search-entry.unsiria-islands-search:hover,
+.search-entry.unsiria-islands-search:focus {
+  background-color: #494d64;
+}
+
+/* Champ où l'on écrit (recherche, mot de passe, Alt+F2) : contour et texte sélectionné en
+   bleu Macchiato au lieu du bleu de GNOME. */
+.search-entry.unsiria-islands-search:focus,
+.modal-dialog StEntry:focus {
+  box-shadow: inset 0 0 0 2px rgba(138, 173, 244, 0.8) !important;
+}
+
+.search-entry.unsiria-islands-search,
+.modal-dialog StEntry {
+  selection-background-color: rgba(138, 173, 244, 0.3);
+}
+
+/* Résultats de recherche : carte de la couleur de la recherche, aux arrondis des menus, textes
+   Macchiato, et pour les applis comme pour les lignes, le voile clair du dock au survol et sur
+   le résultat choisi. */
+.search-section-content {
+  background-color: #363a4f;
+  color: #cad3f5;
+  border-radius: 16px;
+}
+
+.list-search-result,
+.search-provider-icon {
+  border-radius: 12px;
+}
+
+.list-search-result-title,
+.list-search-provider-details {
+  color: #cad3f5;
+}
+
+.list-search-result-description,
+.search-statustext {
+  color: #a5adcb;
+}
+
+#overviewGroup .overview-tile:hover,
+#overviewGroup .overview-tile:focus,
+#overviewGroup .overview-tile:selected,
+.list-search-result:hover,
+.list-search-result:focus,
+.list-search-result:selected,
+.search-provider-icon:hover,
+.search-provider-icon:focus,
+.search-provider-icon:selected {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+#overviewGroup .overview-tile:active,
+#overviewGroup .overview-tile:checked,
+.list-search-result:active,
+.search-provider-icon:active {
+  background-color: rgba(202, 211, 245, 0.2);
+}
+
+/* Dossiers d'applis, bouton de fermeture des fenêtres et vignettes des espaces de travail :
+   surfaces Macchiato au lieu des gris de GNOME. */
+#overviewGroup .app-folder,
+.app-folder-dialog,
+.window-close,
+.workspace-thumbnails .workspace-thumbnail {
+  background-color: #363a4f;
+  color: #cad3f5;
+}
+
+#overviewGroup .app-folder:hover,
+#overviewGroup .app-folder:focus,
+#overviewGroup .app-folder:selected,
+.window-close:hover {
+  background-color: #494d64;
+}
+
+#overviewGroup .app-folder:active,
+#overviewGroup .app-folder:checked,
+.window-close:active {
+  background-color: #5b6078;
+}
+
+/* Espace de travail choisi, aperçu d'une fenêtre qu'on colle à un bord et zone tracée pour une
+   capture : bleu Macchiato au lieu du bleu de GNOME. */
+.workspace-thumbnail-indicator {
+  border-color: #8aadf4;
+}
+
+.tile-preview {
+  background-color: rgba(138, 173, 244, 0.5);
+  border-color: #8aadf4;
+}
+
+.select-area-rubberband {
+  background-color: rgba(138, 173, 244, 0.3);
+  border-color: #8aadf4;
+}
+
+/* Cases à cocher (« Se souvenir du mot de passe »…). */
+.check-box:focus StBin {
+  box-shadow: inset 0 0 0 2px rgba(138, 173, 244, 0.35);
+}
+
+.check-box:checked StIcon {
+  background-color: #8aadf4;
+  color: #181926;
+}
+
+.check-box:checked:hover StIcon,
+.check-box:checked:active StIcon {
+  background-color: #a0bcf6;
+  color: #181926;
+}
+
+/* Menus : réglages rapides, sous-menus et calendrier */
+
+.popup-menu-content.unsiria-islands-menu {
+  background-color: rgba(36, 39, 58, 0.8);
+  border-radius: 16px;
+  color: #cad3f5;
+  border-color: rgba(202, 211, 245, 0.1);
+}
+
+/* Vue d'ensemble : pas de flou derrière, le verre devient opaque pour rester lisible. */
+.popup-menu-content.unsiria-islands-menu.unsiria-islands-solid,
+.message.notification-banner.unsiria-islands-solid {
+  background-color: #24273a;
+}
+
+.message.notification-banner.unsiria-islands-solid:hover {
+  background-color: #363a4f;
+}
+
+.unsiria-islands-menu .quick-toggle,
+.unsiria-islands-menu .icon-button,
+.unsiria-islands-menu .button,
+.unsiria-islands-menu .events-button,
+.unsiria-islands-menu .world-clocks-button,
+.unsiria-islands-menu .weather-button,
+.unsiria-islands-menu .datemenu-today-button,
+.unsiria-islands-menu .calendar {
+  background-color: rgba(54, 58, 79, 0.85);
+  color: #cad3f5;
+}
+
+.unsiria-islands-menu .icon-button.flat {
+  background-color: transparent;
+}
+
+.unsiria-islands-menu .quick-toggle:hover,
+.unsiria-islands-menu .icon-button:hover,
+.unsiria-islands-menu .button:hover,
+.unsiria-islands-menu .events-button:hover,
+.unsiria-islands-menu .world-clocks-button:hover,
+.unsiria-islands-menu .weather-button:hover,
+.unsiria-islands-menu .datemenu-today-button:hover {
+  background-color: rgba(73, 77, 100, 0.9);
+}
+
+.unsiria-islands-menu .quick-toggle-menu-button {
+  background-color: rgba(73, 77, 100, 0.9);
+}
+
+/* Sous-menus (Éteindre, Son, Réseau…) : carte Macchiato posée sur le menu. */
+.quick-toggle-menu.unsiria-islands-menu {
+  background-color: rgba(54, 58, 79, 0.92);
+  border-radius: 12px;
+  color: #cad3f5;
+}
+
+.quick-toggle-menu.unsiria-islands-menu .header .icon {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+.unsiria-islands-menu .popup-menu-item {
+  color: #cad3f5;
+}
+
+.unsiria-islands-menu .popup-menu-item:hover,
+.unsiria-islands-menu .popup-menu-item:focus {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+.unsiria-islands-menu .popup-menu-item:active {
+  background-color: rgba(202, 211, 245, 0.2);
+}
+
+.unsiria-islands-menu .popup-separator-menu-item-separator {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+/* Cartes du calendrier et notifications : même arrondi intérieur. */
+.unsiria-islands-menu .calendar,
+.unsiria-islands-menu .events-button,
+.unsiria-islands-menu .world-clocks-button,
+.unsiria-islands-menu .weather-button,
+.unsiria-islands-menu .datemenu-today-button,
+.unsiria-islands-menu .message {
+  border-radius: 12px;
+}
+
+.unsiria-islands-menu .message {
+  background-color: rgba(54, 58, 79, 0.85);
+  color: #cad3f5;
+}
+
+/* Réglage actif : bleu Macchiato, texte sombre. */
+.unsiria-islands-menu .quick-toggle-menu .header .icon.active,
+.quick-toggle-menu.unsiria-islands-menu .header .icon.active,
+.unsiria-islands-menu .toggle-switch:checked {
+  background-color: #8aadf4;
+  color: #181926;
+}
+
+.unsiria-islands-menu .quick-toggle:checked {
+  background-color: #8aadf4;
+  color: #181926;
+}
+
+.unsiria-islands-menu .quick-toggle:checked:hover,
+.unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+  background-color: #a0bcf6;
+  color: #181926;
+}
+
+.unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
+  background-color: #b5cbf8;
+}
+
+.unsiria-islands-menu .quick-toggle-has-menu:checked .quick-toggle-separator {
+  background-color: rgba(24, 25, 38, 0.25);
+}
+
+.unsiria-islands-menu .slider {
+  -barlevel-active-background-color: #8aadf4;
+  -barlevel-background-color: rgba(202, 211, 245, 0.15);
+  color: #cad3f5;
+}
+
+/* Textes que GNOME colore lui-même (sombres en style clair) : toujours clairs sur le verre. */
+.unsiria-islands-menu .calendar .calendar-month-label {
+  color: #cad3f5 !important;
+}
+
+.unsiria-islands-menu .calendar .calendar-day,
+.unsiria-islands-menu .calendar .pager-button,
+.unsiria-islands-menu .message-close-button,
+.unsiria-islands-menu .message-collapse-button,
+.unsiria-islands-menu .message-media-control,
+.unsiria-islands-menu .no-world-clocks,
+.unsiria-islands-menu .no-location,
+.unsiria-islands-menu .popup-inactive-menu-item,
+.message.notification-banner .message-close-button,
+.message.notification-banner .message-media-control {
+  color: #cad3f5;
+}
+
+.unsiria-islands-menu .calendar .calendar-day-heading,
+.unsiria-islands-menu .calendar .calendar-week-number,
+.unsiria-islands-menu .events-title,
+.unsiria-islands-menu .event-time,
+.unsiria-islands-menu .event-placeholder,
+.unsiria-islands-menu .world-clocks-header,
+.unsiria-islands-menu .world-clocks-timezone,
+.unsiria-islands-menu .weather-header,
+.unsiria-islands-menu .message-header,
+.unsiria-islands-menu .device-subtitle,
+.unsiria-islands-menu .message-list-placeholder,
+.message.notification-banner .message-header {
+  color: #a5adcb;
+}
+
+.unsiria-islands-menu .calendar .calendar-day.calendar-weekend,
+.unsiria-islands-menu .popup-menu-item:insensitive {
+  color: rgba(202, 211, 245, 0.55);
+}
+
+.unsiria-islands-menu .calendar .calendar-day.calendar-other-month {
+  color: rgba(202, 211, 245, 0.35);
+}
+
+/* Calendrier : grille sans fond propre, aujourd'hui en bleu. */
+.unsiria-islands-menu .calendar .calendar-day,
+.unsiria-islands-menu .calendar .calendar-day-heading,
+.unsiria-islands-menu .calendar .calendar-month-label,
+.unsiria-islands-menu .calendar .pager-button {
+  background-color: transparent;
+}
+
+.unsiria-islands-menu .calendar .calendar-day:hover {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+.unsiria-islands-menu .calendar .calendar-day.calendar-today,
+.unsiria-islands-menu .calendar .calendar-day.calendar-today:hover {
+  background-color: #8aadf4;
+  color: #181926 !important;
+}
+
+/* Dock compact */
+
+.unsiria-islands-dock #dash {
+  padding: 0;
+}
+
+.unsiria-islands-dock #dash .dash-background {
+  background-color: rgba(36, 39, 58, 0.8);
+  border-radius: 16px;
+  margin-bottom: 0;
+  padding: 4px 2px;
+}
+
+.unsiria-islands-dock #dash .dash-separator {
+  margin-bottom: 0;
+  background-color: rgba(202, 211, 245, 0.2);
+}
+
+.unsiria-islands-dock #dash .dash-item-container .overview-tile {
+  margin: 0 2px;
+  padding-bottom: 0;
+}
+
+/* Pas de fond derrière chaque icône. Arrondi intérieur = arrondi du dock moins sa marge. */
+.unsiria-islands-dock #dash .dash-item-container .overview-tile .overview-icon {
+  padding: 4px;
+  border-radius: 12px;
+  background-color: transparent;
+}
+
+.unsiria-islands-dock #dash .dash-item-container .overview-tile:hover .overview-icon,
+.unsiria-islands-dock #dash .dash-item-container .overview-tile:focus .overview-icon {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+.unsiria-islands-dock #dash .dash-item-container .overview-tile:active .overview-icon,
+.unsiria-islands-dock #dash .dash-item-container .overview-tile:checked .overview-icon {
+  background-color: rgba(202, 211, 245, 0.2);
+}
+
+.unsiria-islands-dock #dash .dash-item-container .app-grid-running-dot {
+  offset-y: -2px;
+  background-color: #8aadf4;
+}
+
+/* Info-bulle des icônes du dock et des fenêtres de la vue d'ensemble. */
+.dash-label,
+.window-caption {
+  background-color: rgba(36, 39, 58, 0.94);
+  border: 1px solid rgba(202, 211, 245, 0.1);
+  color: #cad3f5;
+}
+
+/* Notifications : sous l'îlot (4 + 32 px + 8 px d'écart), en carte Macchiato. */
+.message.notification-banner {
+  margin-top: 44px;
+  border-radius: 16px;
+  background-color: rgba(36, 39, 58, 0.8);
+  color: #cad3f5;
+  border-color: rgba(202, 211, 245, 0.1);
+}
+
+.message.notification-banner:hover {
+  background-color: rgba(54, 58, 79, 0.8);
+}
+
+.message.notification-banner .message-close-button,
+.message.notification-banner .notification-button {
+  background-color: rgba(202, 211, 245, 0.12);
+  color: #cad3f5;
+}
+
+.message.notification-banner .message-close-button:hover,
+.message.notification-banner .notification-button:hover {
+  background-color: rgba(202, 211, 245, 0.2);
+}
+
+/* Fenêtres passagères : volume, luminosité, changement d'espace de travail, Alt+Tab.
+   Placées au-dessus du dock (72 px + 4 px de marge + 12 px d'écart). */
+.osd-window,
+.workspace-switcher,
+.resize-popup,
+.switcher-list {
+  background-color: rgba(36, 39, 58, 0.94);
+  border-color: rgba(202, 211, 245, 0.1);
+  color: #cad3f5;
+}
+
+.osd-window,
+.workspace-switcher {
+  margin-bottom: 88px;
+}
+
+/* Alt+Tab : mêmes arrondis que les menus (GNOME lui donne 28 px, et 16 px à ses tuiles). */
+.switcher-list {
+  border-radius: 16px;
+}
+
+.switcher-list .item-box {
+  border-radius: 12px;
+}
+
+.osd-window .level {
+  -barlevel-background-color: rgba(202, 211, 245, 0.15);
+  -barlevel-active-background-color: #8aadf4;
+  -barlevel-overdrive-color: #ed8796;
+}
+
+.ws-switcher-indicator {
+  background-color: rgba(202, 211, 245, 0.4);
+}
+
+.ws-switcher-indicator:active {
+  background-color: #8aadf4;
+}
+
+.switcher-list .item-box:selected {
+  background-color: rgba(202, 211, 245, 0.2);
+}
+
+.switcher-arrow {
+  border-color: rgba(202, 211, 245, 0.7);
+  color: rgba(202, 211, 245, 0.7);
+}
+
+.switcher-arrow:highlighted {
+  border-color: #cad3f5;
+  color: #cad3f5;
+}
+
+.cycler-highlight {
+  border-color: #8aadf4;
+}
+
+.osd-monitor-label {
+  background-color: #8aadf4;
+  color: #181926;
+}
+
+/* Dialogues (Éteindre, mot de passe, Alt+F2…) : base Macchiato, boutons en pilule de surface. */
+.modal-dialog {
+  background-color: #24273a;
+  border-radius: 16px;
+  color: #cad3f5;
+}
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button {
+  background-color: #363a4f;
+  color: #cad3f5;
+}
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:hover,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:focus {
+  background-color: #494d64;
+}
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default {
+  background-color: #8aadf4;
+  color: #181926;
+}
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:hover,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:focus {
+  background-color: #a0bcf6;
+}
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:insensitive {
+  background-color: rgba(54, 58, 79, 0.5);
+  color: rgba(202, 211, 245, 0.5);
+}
+
+.modal-dialog StEntry {
+  background-color: #363a4f;
+  color: #cad3f5;
+}
+
+.modal-dialog .run-dialog-description,
+.modal-dialog .dialog-list-item-title-description {
+  color: #a5adcb;
+}
+
+/* Avertissements (mot de passe refusé, verrouillage des majuscules, applis qui retiennent
+   l'arrêt) : jaune Macchiato, comme dans les applis. */
+.modal-dialog .prompt-dialog-error-label,
+.end-session-dialog .end-session-dialog-battery-warning,
+.end-session-dialog .dialog-list-title {
+  color: #eed49f;
+  background-color: rgba(238, 212, 159, 0.1);
+}
+
+.caps-lock-warning-label {
+  color: #eed49f;
+}

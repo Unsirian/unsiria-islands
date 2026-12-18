@@ -1,0 +1,73 @@
+/* Catppuccin Macchiato, accent Blue — applis GTK 4 / libadwaita.
+ Fonds translucides : l'extension Unsiria Islands floute ce qui se trouve derrière les fenêtres.
+ Version opaque : gtk.css.opaque.
+ Créé avec l'extension Unsiria Islands. Supprimer ce fichier pour revenir au thème GNOME. */
+
+:root {
+  --accent-bg-color: #8aadf4;
+  --accent-fg-color: #181926;
+  --accent-color: #8aadf4;
+
+  --destructive-bg-color: #ed8796;
+  --destructive-fg-color: #181926;
+  --destructive-color: #ed8796;
+  --success-bg-color: #a6da95;
+  --success-fg-color: #181926;
+  --success-color: #a6da95;
+  --warning-bg-color: #eed49f;
+  --warning-fg-color: #181926;
+  --warning-color: #eed49f;
+  --error-bg-color: #ed8796;
+  --error-fg-color: #181926;
+  --error-color: #ed8796;
+
+  --window-bg-color: rgb(36 39 58 / 78%);
+  --window-fg-color: #cad3f5;
+  --view-bg-color: rgb(30 32 48 / 40%);
+  --view-fg-color: #cad3f5;
+  --headerbar-bg-color: rgb(30 32 48 / 40%);
+  --headerbar-fg-color: #cad3f5;
+  --headerbar-border-color: #cad3f5;
+  --headerbar-backdrop-color: rgb(36 39 58 / 0%);
+  --headerbar-shade-color: rgb(0 0 6 / 36%);
+  --headerbar-darker-shade-color: rgb(0 0 12 / 90%);
+  --sidebar-bg-color: rgb(30 32 48 / 40%);
+  --sidebar-fg-color: #cad3f5;
+  --sidebar-backdrop-color: rgb(30 32 48 / 25%);
+  --sidebar-border-color: rgb(0 0 6 / 36%);
+  --sidebar-shade-color: rgb(0 0 6 / 25%);
+  --secondary-sidebar-bg-color: rgb(24 25 38 / 40%);
+  --secondary-sidebar-fg-color: #cad3f5;
+  --secondary-sidebar-backdrop-color: rgb(24 25 38 / 25%);
+  --secondary-sidebar-border-color: rgb(0 0 6 / 36%);
+  --secondary-sidebar-shade-color: rgb(0 0 6 / 25%);
+  --card-bg-color: rgb(54 58 79 / 60%);
+  --card-fg-color: #cad3f5;
+  --card-shade-color: rgb(0 0 6 / 36%);
+  --dialog-bg-color: #363a4f;
+  --dialog-fg-color: #cad3f5;
+  --popover-bg-color: #24273a;
+  --popover-fg-color: #cad3f5;
+  --popover-shade-color: rgb(0 0 6 / 25%);
+  --thumbnail-bg-color: #363a4f;
+  --thumbnail-fg-color: #cad3f5;
+  --shade-color: rgb(0 0 6 / 25%);
+  --scrollbar-outline-color: rgb(0 0 12 / 50%);
+}
+
+/* Barres de titre que GNOME dessine lui-même pour les anciennes applis : opaques,
+ l'extension ne floute rien derrière ces fenêtres. */
+window.ssd-frame headerbar {
+  background-color: #1e2030;
+}
+
+/* Dialogues ouverts dans une fenêtre (Préférences, À propos…) : libadwaita leur donne le fond
+ translucide des fenêtres, mais rien n'est flouté derrière eux. Opaques, comme les dialogues du bureau. */
+dialog-host > dialog.background sheet {
+  background-color: #24273a;
+}
+
+/* Seuls éléments que libadwaita peint avec un gris écrit en dur : on leur redonne les couleurs du thème
+ (bandeau en bas des fenêtres comme les dialogues, infobulles comme les menus). */
+toast { background: var(--dialog-bg-color); color: var(--dialog-fg-color); }
+tooltip.background { background-color: var(--popover-bg-color); color: var(--popover-fg-color); }

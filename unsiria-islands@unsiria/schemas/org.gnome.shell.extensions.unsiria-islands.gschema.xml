@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.unsiria-islands" path="/org/gnome/shell/extensions/unsiria-islands/">
+    <key name="original-button-layout" type="s">
+      <default>''</default>
+      <summary>Window button layout before the extension added minimize and maximize</summary>
+      <description>Restored when the extension is disabled, even after a logout or a reboot. Empty when nothing needs restoring.</description>
+    </key>
+  </schema>
+</schemalist>

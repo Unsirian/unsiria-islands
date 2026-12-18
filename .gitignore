@@ -1,0 +1,9 @@
+*.compiled
+/tmp/
+.superpowers/
+dist/
+.DS_Store
+# Propres à ma machine ou hors sujet : adresse du PC de test, documents de travail, sauvegardes de jeux.
+scripts/remote.conf
+docs/superpowers/
+jeux/

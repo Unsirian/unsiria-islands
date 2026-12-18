@@ -1,0 +1,10 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Target = usr/share/gnome-shell/gnome-shell-theme.gresource
+
+[Action]
+Description = Fond flouté de l'écran de connexion (Unsiria)
+When = PostTransaction
+Exec = /usr/bin/gjs -m /usr/local/lib/unsiria/connexion-theme.js

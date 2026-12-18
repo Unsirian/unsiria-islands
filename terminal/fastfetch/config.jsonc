@@ -1,0 +1,123 @@
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    // Encart écrit pour 118 colonnes : la fonction fish « fastfetch » du pack le ramène à la largeur de la fenêtre.
+    "logo": {
+        "type": "none"
+    },
+    "display": {
+        "separator": " "
+    },
+    "modules": [
+        {
+            "type": "custom",
+            "format": "\u001b[0;90m╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮"
+        },
+        {
+            "type": "os",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;33m OS",
+            "keyColor": "yellow"
+        },
+        {
+            "type": "kernel",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;33m├ Kernel",
+            "keyColor": "yellow"
+        },
+        {
+            "type": "gpu",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;33m├󰏖 GPU Driver",
+            "format": "{driver}",
+            "driverSpecific": true,
+            "keyColor": "yellow"
+        },
+        {
+            "type": "shell",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;33m├ Shell",
+            "keyColor": "yellow"
+        },
+        {
+            "type": "localIP",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;33m├󰩟 Local IP",
+            "keyColor": "yellow"
+        },
+        {
+            "type": "uptime",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;33m└󰅐 Start Time",
+            "keyColor": "yellow"
+        },
+        {
+            "type": "custom",
+            "format": "\u001b[0;90m│\u001b[118G│"
+        },
+        {
+            "type": "de",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;34m DE",
+            "keyColor": "blue"
+        },
+        {
+            "type": "wm",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;34m├󰧨 Window Manager",
+            "keyColor": "blue"
+        },
+        {
+            "type": "lm",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;34m├󰧨 Login Manager",
+            "keyColor": "blue"
+        },
+        {
+            "type": "wmtheme",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;34m├󰉼 WM Theme",
+            "keyColor": "blue"
+        },
+        {
+            "type": "terminal",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;34m└ Terminal",
+            "keyColor": "blue"
+        },
+        {
+            "type": "custom",
+            "format": "\u001b[0;90m│\u001b[118G│"
+        },
+        {
+            "type": "chassis",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;32m󰌢 PC",
+            "keyColor": "green"
+        },
+        {
+            "type": "board",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;32m├ Board",
+            "keyColor": "green"
+        },
+        {
+            "type": "cpu",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;32m├󰻠 CPU",
+            "keyColor": "green",
+            "temp": true,
+            "freqNdigits": 1
+        },
+        {
+            "type": "gpu",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;32m├󰢮 GPU",
+            "keyColor": "green",
+            "temp": true
+        },
+        {
+            "type": "memory",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;32m├󰑭 RAM",
+            "keyColor": "green"
+        },
+        {
+            "type": "disk",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;32m├ Disk",
+            "keyColor": "green"
+        },
+        {
+            "type": "display",
+            "key": "\u001b[0;90m│\u001b[118G│\u001b[3G\u001b[1;32m└󰍹 Display(s)",
+            "keyColor": "green"
+             },
+        {
+            "type": "custom",
+            "format": "\u001b[0;90m╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯"
+        }
+    ]
+}

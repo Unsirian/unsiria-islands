@@ -1,0 +1,315 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+format = """
+[](color_bg)\
+$os\
+[╱ ](fg:color_fg bg:color_bg)\
+$directory\
+([╱ ](fg:color_fg bg:color_bg)$git_branch)\
+$git_status\
+[](fg:color_bg)\
+$fill\
+[](fg:color_bg)\
+[ ](bg:color_bg)\
+($status[╱ ](fg:color_fg bg:color_bg))\
+($cmd_duration[╱ ](fg:color_fg bg:color_bg))\
+($direnv[╱ ](fg:color_fg bg:color_bg))\
+($package[╱ ](fg:color_fg bg:color_bg))\
+($c[╱ ](fg:color_fg bg:color_bg))\
+($cmake[╱ ](fg:color_fg bg:color_bg))\
+($conda[╱ ](fg:color_fg bg:color_bg))\
+($container[╱ ](fg:color_fg bg:color_bg))\
+($docker_context[╱ ](fg:color_fg bg:color_bg))\
+($java[╱ ](fg:color_fg bg:color_bg))\
+($lua[╱ ](fg:color_fg bg:color_bg))\
+($nodejs[╱ ](fg:color_fg bg:color_bg))\
+($python[╱ ](fg:color_fg bg:color_bg))\
+($ruby[╱ ](fg:color_fg bg:color_bg))\
+($rust[╱ ](fg:color_fg bg:color_bg))\
+($username$hostname[╱ ](fg:color_fg bg:color_bg))\
+$time\
+([╱ ](fg:color_fg bg:color_bg)$battery)\
+[](fg:color_bg)
+$character\
+"""
+
+add_newline = true
+palette = 'macchiato'
+
+# Catppuccin Macchiato, comme le reste du thème Unsiria. Les couleurs à numéro (39, 76…) ne
+# suivent pas le thème du terminal : tout passe par ces noms.
+[palettes.macchiato]
+color_bg = '#363a4f'   # surface0
+color_fg = '#8087a2'   # overlay1
+rosewater = '#f4dbd6'
+pink = '#f5bde6'
+red = '#ed8796'
+yellow = '#eed49f'
+green = '#a6da95'
+teal = '#8bd5ca'
+sapphire = '#7dc4e4'
+blue = '#8aadf4'
+text = '#cad3f5'
+subtext0 = '#a5adcb'
+overlay2 = '#939ab7'
+surface2 = '#5b6078'
+
+[cmd_duration]
+min_time = 3000
+format = '[$duration  ]($style)'
+style = 'fg:subtext0 bg:color_bg'
+
+[status]
+disabled = false
+format = '[$symbol( $common_meaning)( $signal_name)( $signal_number)( $maybe_int) ]($style)'
+style = 'bold fg:red bg:color_bg'
+success_style = 'bold fg:green bg:color_bg'
+symbol = '✘'
+map_symbol = false
+pipestatus = true
+pipestatus_format = '[$pipestatus]($style)'
+
+[character]
+success_symbol = '[❯](bold fg:green)'
+error_symbol = '[❯](bold fg:red)'
+vimcmd_symbol = '[❮](bold fg:green)'
+vimcmd_replace_one_symbol = '[▶](bold fg:green)'
+vimcmd_replace_symbol = '[▶](bold fg:green)'
+vimcmd_visual_symbol = '[V](bold fg:green)'
+
+[time]
+disabled = false
+format = '[$time  ]($style)'
+style = 'fg:teal bg:color_bg'
+
+[fill]
+symbol = '─'
+style = 'fg:surface2'
+
+[os]
+format = '[ $symbol]($style)'
+style = 'fg:text bg:color_bg'
+disabled = false
+
+[directory]
+format ='[$read_only]($read_only_style)[ ](fg:sapphire bg:color_bg)[$path ]($style)'
+style = 'fg:blue bg:color_bg'
+read_only_style = 'bold fg:sapphire bg:color_bg'
+repo_root_format = '[$read_only]($read_only_style)[$before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path ]($style)'
+before_repo_root_style = 'bold fg:sapphire bg:color_bg'
+repo_root_style = 'bold fg:blue bg:color_bg'
+read_only = "󰌾 "
+home_symbol = '~'
+truncate_to_repo = false
+fish_style_pwd_dir_length = 2
+
+[git_branch]
+format = '[$symbol$branch(:$remote_branch) ]($style)'
+symbol = " "
+style = 'bold fg:green bg:color_bg'
+
+[git_status]
+format = '([$all_status$ahead_behind]($style))'
+style = 'bold fg:overlay2 bg:color_bg'
+conflicted = '~${count} '
+stashed = '*${count} '
+ahead = '⇡${count} '
+behind = '⇣${count} '
+diverged = '⇠${behind_count} ⇢${ahead_count} '
+untracked = '?${count} '
+modified = '!${count} '
+staged = '+${count} '
+renamed = '»${count} '
+deleted = '✘${count} '
+
+[direnv]
+format = '[$symbol$loaded/$allowed ]($style)'
+style = 'bold fg:yellow bg:color_bg'
+
+[c]
+format = '[$symbol($version(-$name) )]($style)'
+style = 'bold fg:green bg:color_bg'
+symbol = " "
+
+[cmake]
+format = '[$symbol($version )]($style)'
+style = 'bold fg:blue bg:color_bg'
+symbol = " "
+
+[conda]
+format = '[$symbol$environment ]($style)'
+style = 'bold fg:green bg:color_bg'
+symbol = " "
+
+[container]
+format = '[$symbol \[$name\] ]($style)'
+style = 'bold dimmed fg:red bg:color_bg'
+
+[docker_context]
+format = '[$symbol$context ]($style)'
+style = 'bold fg:blue bg:color_bg'
+symbol = " "
+
+[username]
+format = '[$user]($style)'
+style_root = 'bold fg:yellow bg:color_bg'
+style_user = 'fg:rosewater bg:color_bg'
+
+[hostname]
+format = '[$ssh_symbol$hostname]($style)'
+style = 'fg:rosewater bg:color_bg'
+ssh_symbol = '@'
+
+[java]
+format = '[${symbol}(${version} )]($style)'
+style = 'dimmed fg:red bg:color_bg'
+symbol = " "
+
+[lua]
+format = '[$symbol($version )]($style)'
+style = 'bold fg:blue bg:color_bg'
+symbol = " "
+
+[nodejs]
+format = '[$symbol($version )]($style)'
+style = 'bold fg:red bg:color_bg'
+symbol = " "
+
+[os.symbols]
+Alpaquita = " "
+Alpine = " "
+AlmaLinux = " "
+Amazon = " "
+Android = " "
+Arch = ""
+Artix = " "
+CachyOS = " "
+CentOS = " "
+Debian = " "
+DragonFly = " "
+Emscripten = " "
+EndeavourOS = " "
+Fedora = " "
+FreeBSD = " "
+Garuda = "󰛓 "
+Gentoo = " "
+HardenedBSD = "󰞌 "
+Illumos = "󰈸 "
+Kali = " "
+Linux = " "
+Mabox = " "
+Macos = " "
+Manjaro = " "
+Mariner = " "
+MidnightBSD = " "
+Mint = " "
+NetBSD = " "
+NixOS = " "
+Nobara = " "
+OpenBSD = "󰈺 "
+openSUSE = " "
+OracleLinux = "󰌷 "
+Pop = " "
+Raspbian = " "
+Redhat = " "
+RedHatEnterprise = " "
+RockyLinux = " "
+Redox = "󰀘 "
+Solus = "󰠳 "
+SUSE = " "
+Ubuntu = " "
+Unknown = " "
+Void = " "
+Windows = "󰍲 "
+
+[package]
+format = '[$symbol$version ]($style)'
+style = 'bold fg:pink bg:color_bg'
+symbol = "󰏗 "
+
+[python]
+format = '[${symbol}${pyenv_prefix}(${version} )(\($virtualenv\) )]($style)'
+style = 'bold fg:yellow bg:color_bg'
+symbol = " "
+
+[ruby]
+format = '[$symbol($version )]($style)'
+style = 'bold fg:red bg:color_bg'
+symbol = " "
+
+[rust]
+format = '[$symbol($version )]($style)'
+style = 'bold fg:red bg:color_bg'
+symbol = "󱘗 "
+
+[battery]
+format = '[$symbol ]($style)'
+full_symbol = '[󰁹 $percentage](bold fg:green bg:color_bg)'
+unknown_symbol = '[󰂑 ](bold fg:color_fg bg:color_bg)'
+empty_symbol = '[󰂎 $percentage](bold fg:red bg:color_bg)'
+
+[[battery.display]]
+threshold = 100
+charging_symbol = '[󰁹 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰁹 $percentage](bold fg:yellow bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 95
+charging_symbol = '[󰂂 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰂂 $percentage](bold fg:yellow bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 85
+charging_symbol = '[󰂁 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰂁 $percentage](bold fg:yellow bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 75
+charging_symbol = '[󰂀 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰂀 $percentage](bold fg:yellow bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 65
+charging_symbol = '[󰁿 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰁿 $percentage](bold fg:yellow bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 55
+charging_symbol = '[󰁾 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰁾 $percentage](bold fg:yellow bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 45
+charging_symbol = '[󰁽 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰁽 $percentage](bold fg:yellow bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 35
+charging_symbol = '[󰁼 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰁼 $percentage](bold fg:yellow bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 25
+charging_symbol = '[󰁻 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰁻 $percentage](bold fg:red bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 15
+charging_symbol = '[󰁺 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰁺 $percentage](bold fg:red bg:color_bg)'
+style = 'bg:color_bg'
+
+[[battery.display]]
+threshold = 5
+charging_symbol = '[󰂎 $percentage](bold fg:green bg:color_bg)'
+discharging_symbol = '[󰂎 $percentage](bold fg:red bg:color_bg)'
+style = 'bg:color_bg'
