@@ -10,22 +10,22 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {capacity, downscale, refreshGroup, visibleArea} from './lib/blurArea.js';
 
 export const BLUR_RADIUS = 30;
-// Assombri un peu : une fenêtre blanche derrière ne délave pas le verre.
+// Slightly dimmed: a white window behind does not wash out the glass.
 export const BLUR_BRIGHTNESS = 0.85;
-// Marge autour de la zone floutée : le flou y puise ses couleurs, sans bord sombre.
+// Margin around the blurred area: the blur samples its colors there, with no dark edge.
 const PADDING = 40;
-// Un flou est recalculé au plus toutes les 16 ms (60 fois par seconde), même sur un écran plus
-// rapide : à travers le verre, la différence ne se voit pas. Entre deux, il est gardé en mémoire.
+// A blur is recomputed at most every 16 ms (60 times per second), even on a faster display:
+// through the glass, the difference cannot be seen. In between, it is kept in memory.
 const REFRESH_INTERVAL = 16;
-// Clutter redessine quelques pixels de plus que le rectangle demandé.
+// Clutter repaints a few more pixels than the requested rectangle.
 const REDRAW_MARGIN = 4;
-// Posée sur l'élément quand il n'y a pas de flou derrière lui : son verre devient opaque (stylesheet.css).
+// Set on the actor when there is no blur behind it: its glass becomes opaque (stylesheet.css).
 const SOLID_CLASS = 'unsiria-islands-solid';
 
-// Flou gaussien en deux passes (horizontale puis verticale), le même calcul que celui de
-// GNOME (clutter-blur.c), chacune dans une image de travail : faite directement à l'écran,
-// la seconde floutait un peu moins. `blur_max_*` : dernier point de l'image de travail qui contient
-// la zone à flouter, pour ne pas puiser dans ce qui traîne autour.
+// Two-pass gaussian blur (horizontal, then vertical), the same math as GNOME's
+// (clutter-blur.c), each pass into a working buffer: done straight onto the screen, the
+// second pass blurred slightly less. `blur_max_*`: last texel of the working buffer that
+// holds the area to blur, so as not to sample whatever lies around it.
 const BLUR_DECLARATIONS = `
 uniform float blur_sigma;
 uniform float blur_step_x;
@@ -59,8 +59,8 @@ for (int i = 1; i <= blur_steps; i += 2) {
 cogl_color_out = blurred / gauss_total;
 `;
 
-// Dernière étape : le flou est assombri puis découpé en rectangle arrondi. `shape_x`,
-// `shape_y` : où se trouve, dans ce rectangle, le coin de la partie dessinée.
+// Last step: the blur is dimmed, then clipped to a rounded rectangle. `shape_x`,
+// `shape_y`: where the corner of the painted part sits within that rectangle.
 const SHAPE_DECLARATIONS = `
 uniform float shape_span_u;
 uniform float shape_span_v;
@@ -85,23 +85,22 @@ float inside = clamp(0.5 - d, 0.0, 1.0) * shape_opacity;
 cogl_color_out = vec4(cogl_color_out.rgb * shape_brightness * inside, inside);
 `;
 
-// Images de travail du flou, gardées d'une image à l'autre ; un seul jeu sert à tous les
-// flous, dessinés l'un après l'autre. Le flou de GNOME en recrée à chaque dessin : dès
-// que quelque chose bouge, sur un écran à 360 images par seconde, le bureau n'arrivait
-// plus à suivre.
+// Working buffers of the blur, kept from one frame to the next; a single set serves all
+// blurs, painted one after the other. GNOME's blur recreates them on every paint: as soon
+// as something moved, on a 360 Hz display, the desktop could no longer keep up.
 class BlurBuffers {
     constructor() {
         this._context = global.stage.context.get_backend().get_cogl_context();
         this.width = 0;
         this.height = 0;
         this._sent = new WeakMap();
-        // Sert à remplir une image de travail : rien n'est dessiné avec.
+        // Used to fill a working buffer: nothing is painted with it.
         this.blank = Cogl.Pipeline.new(this._context);
         this.reduce = this._pipeline();
         this.horizontal = this._pipeline(BLUR_DECLARATIONS, BLUR_CODE);
         this.vertical = this._pipeline(BLUR_DECLARATIONS, BLUR_CODE);
         this.shape = this._pipeline(SHAPE_DECLARATIONS, SHAPE_CODE);
-        // La dernière étape se pose sur l'écran ; les autres remplacent ce qu'il y a dessous.
+        // The last step blends onto the screen; the others replace what is underneath.
         for (const pipeline of [this.reduce, this.horizontal, this.vertical])
             pipeline.set_blend('RGBA = ADD(SRC_COLOR, 0)');
     }
@@ -115,10 +114,10 @@ class BlurBuffers {
         return pipeline;
     }
 
-    // Images de travail assez grandes pour une zone de `width` × `height` pixels : `full`
-    // reçoit l'image à flouter ; `small`, `pass` et `blurred` (moitié moins grandes) sa
-    // réduction, puis le flou après chaque passe. Une image par étape : la carte graphique
-    // ne garantit pas l'ordre si on en relit une qu'on réécrit dans le même dessin.
+    // Working buffers large enough for an area of `width` × `height` pixels: `full` receives
+    // the image to blur; `small`, `pass` and `blurred` (half the size) its downscaled copy,
+    // then the blur after each pass. One buffer per step: the GPU does not guarantee the
+    // order if a buffer is read while it is written in the same paint.
     reserve(width, height) {
         width = capacity(width, this.width);
         height = capacity(height, this.height);
@@ -134,7 +133,7 @@ class BlurBuffers {
         this.blurred = this.target(this.smallWidth, this.smallHeight, this.shape);
     }
 
-    // Réglages d'un dessin, envoyés à la carte graphique seulement quand ils changent.
+    // Uniforms of a paint, sent to the GPU only when they change.
     setUniforms(pipeline, values) {
         if (!this._sent.has(pipeline))
             this._sent.set(pipeline, {});
@@ -147,9 +146,9 @@ class BlurBuffers {
         }
     }
 
-    // Image de travail, lue ensuite par `reader`.
+    // Working buffer, later read by `reader`.
     target(width, height, reader) {
-        // Même précision que l'image d'un écran HDR ; ordinaire si la carte ne sait pas faire.
+        // Same precision as an HDR screen's framebuffer; a regular one if the GPU cannot do it.
         let texture = Cogl.Texture2D.new_with_format(
             this._context, width, height, Cogl.PixelFormat.RGBA_FP_16161616_PRE);
         let framebuffer = Cogl.Offscreen.new_with_texture(texture);
@@ -165,8 +164,8 @@ class BlurBuffers {
     }
 }
 
-// Ce que tous les flous affichés partagent : les images de travail, et le rythme auquel ils
-// sont refaits.
+// What all the blurs on screen share: the working buffers, and the pace at which they are
+// refreshed.
 class BlurPool {
     constructor() {
         this.buffers = null;
@@ -186,15 +185,15 @@ class BlurPool {
         this._asked.delete(effect);
         if (this._effects.size > 0)
             return;
-        // Plus aucun flou : tout est rendu.
+        // No blur left: everything is released.
         if (this._timer)
             GLib.source_remove(this._timer);
         this._timer = 0;
         this.buffers = null;
     }
 
-    // `effect` vient d'être redessiné depuis sa mémoire : quelque chose a bougé à cet endroit,
-    // peut-être derrière lui. Il sera refait, REFRESH_INTERVAL au plus tôt après la dernière fois.
+    // `effect` was just repainted from memory: something moved at that spot, maybe behind it.
+    // It will be refreshed, no sooner than REFRESH_INTERVAL after the last time.
     ask(effect) {
         this._asked.add(effect);
         if (this._timer)
@@ -220,19 +219,19 @@ class BlurPool {
 
 const pool = new BlurPool();
 
-// Flou aux coins arrondis de ce qui est déjà dessiné à l'écran sous son élément : cette image
-// est réduite, floutée en deux passes, puis posée à l'écran, assombrie et découpée.
-// Le flou est gardé en mémoire : tant que rien ne bouge derrière, le redessiner ne coûte rien.
+// Rounded-corner blur of what is already painted on screen under its actor: that image is
+// downscaled, blurred in two passes, then put on screen, dimmed and clipped.
+// The blur is kept in memory: as long as nothing moves behind it, repainting it is free.
 export const BackgroundBlur = GObject.registerClass(
 class BackgroundBlur extends Clutter.Effect {
-    // Marge de l'élément laissée hors du rectangle arrondi : le flou y puise ses couleurs.
+    // Margin of the actor left outside the rounded rectangle: the blur samples its colors there.
     inset = 0;
-    // Rayon des coins, 0 pour des coins carrés.
+    // Corner radius, 0 for square corners.
     cornerRadius = 0;
-    // Rayon du flou et assombrissement, comme pour le flou de GNOME.
+    // Blur radius and brightness, as for GNOME's blur.
     radius = 0;
     brightness = 1;
-    // Flou gardé, pour l'image de chaque écran où l'élément se dessine.
+    // Kept blur, for the framebuffer of each screen the actor is painted on.
     _kept = new Map();
 
     vfunc_set_actor(actor) {
@@ -245,16 +244,16 @@ class BackgroundBlur extends Clutter.Effect {
         }
     }
 
-    // Le flou sera refait au prochain dessin. Ce dessin porte sur tout l'élément : l'écran
-    // relu dessous est alors à jour partout (dessiné en partie, il garderait ailleurs l'image
-    // précédente, avec l'élément lui-même dessus).
+    // The blur will be redone on the next paint. That paint covers the whole actor: the screen
+    // read underneath is then up to date everywhere (painted in part, it would keep the
+    // previous frame elsewhere, with the actor itself on top).
     refresh() {
         for (const kept of this._kept.values())
             kept.stale = true;
         this.get_actor()?.queue_redraw();
     }
 
-    // Rectangle de l'élément à l'écran, null s'il n'est pas affiché.
+    // Rectangle of the actor on screen, null if it is not shown.
     stageRect() {
         const actor = this.get_actor();
         if (!actor?.mapped)
@@ -266,9 +265,9 @@ class BackgroundBlur extends Clutter.Effect {
 
     vfunc_paint_node(node, paintContext, _flags) {
         const actor = this.get_actor();
-        // Dans une copie de l'élément (vignette de la vue d'ensemble, changement d'espace de
-        // travail), ce qui est dessiné dessous n'est pas ce qu'il y a derrière lui : la copie
-        // reprend le dernier flou gardé, pour rester en verre dépoli.
+        // In a clone of the actor (overview thumbnail, workspace switch), what is painted
+        // underneath is not what lies behind it: the clone reuses the last kept blur, to stay
+        // frosted.
         if (actor.is_in_clone_paint()) {
             const [kept] = this._kept.values();
             if (kept?.rect)
@@ -281,9 +280,9 @@ class BackgroundBlur extends Clutter.Effect {
         const opacity = actor.get_paint_opacity();
         const geometry = [x, y, width, height, opacity];
 
-        // Cas de loin le plus fréquent, à chaque image quand l'élément ou ce qui est posé dessus
-        // se redessine : rien n'a bougé, le flou gardé est reposé tel quel. Ce qu'il y a
-        // derrière a peut-être changé : il sera refait sous peu.
+        // By far the most common case, on every frame when the actor or something on top of it
+        // repaints: nothing moved, the kept blur is put back as is. What lies behind may have
+        // changed: it will be refreshed shortly.
         let kept = this._kept.get(framebuffer);
         if (kept && !kept.stale && geometry.every((value, i) => value === kept.geometry[i])) {
             pool.ask(this);
@@ -291,7 +290,7 @@ class BackgroundBlur extends Clutter.Effect {
             return;
         }
 
-        // Pas d'écran pour une capture ou un enregistrement : le flou est fait pour l'occasion.
+        // No screen for a screenshot or a recording: the blur is made for the occasion.
         const view = kept?.view ?? global.stage.peek_stage_views().find(v => v.get_framebuffer() === framebuffer);
         const box = this._screenBox(x, y, width, height, view);
         const [actorWidth, actorHeight] = actor.get_size();
@@ -309,17 +308,17 @@ class BackgroundBlur extends Clutter.Effect {
         if (view)
             kept = this._keptFor(framebuffer, view, reducedWidth, reducedHeight);
 
-        // Refait si on l'a demandé, ou si l'élément a changé de place ou de taille. Dans les deux
-        // cas ce dessin porte sur tout l'élément : l'écran relu dessous est à jour partout.
+        // Redone if asked, or if the actor moved or changed size. In both cases this paint covers
+        // the whole actor: the screen read underneath is up to date everywhere.
         const areaKey = [area.x, area.y, area.width, area.height];
         if (!kept || kept.stale || !areaKey.every((value, i) => value === kept.area[i])) {
-            // GNOME floute avec un écart-type égal à la moitié du rayon demandé.
+            // GNOME blurs with a standard deviation equal to half the requested radius.
             this._blur(node, framebuffer, area, reduction, this.radius * scaleX / 2 / reduction, kept?.framebuffer);
         } else {
             pool.ask(this);
         }
 
-        // Le flou, assombri et découpé, est posé à l'écran sur la partie visible de l'élément.
+        // The blur, dimmed and clipped, is put on screen over the visible part of the actor.
         const shown = kept ?? {pipeline: buffers.shape, width: buffers.smallWidth, height: buffers.smallHeight};
         shown.u = reducedWidth / shown.width;
         shown.v = reducedHeight / shown.height;
@@ -350,20 +349,20 @@ class BackgroundBlur extends Clutter.Effect {
         }
     }
 
-    // Le flou `shown` est posé à l'écran.
+    // The blur `shown` is put on screen.
     _put(node, shown) {
         const shape = Clutter.PipelineNode.new(shown.pipeline);
         shape.add_texture_rectangle(shown.rect, 0, 0, shown.u, shown.v);
         node.add_child(shape);
     }
 
-    // Image qui garde le flou pour l'écran `view`, dessiné dans `screen`, assez grande pour
-    // `width` × `height` pixels.
+    // Buffer that keeps the blur for the screen `view`, painted into `screen`, large enough
+    // for `width` × `height` pixels.
     _keptFor(screen, view, width, height) {
         let kept = this._kept.get(screen);
         if (kept && kept.width >= width && kept.height >= height)
             return kept;
-        // Écrans débranchés : leurs images sont rendues.
+        // Unplugged screens: their buffers are released.
         const screens = global.stage.peek_stage_views().map(v => v.get_framebuffer());
         for (const old of this._kept.keys()) {
             if (!screens.includes(old))
@@ -384,8 +383,8 @@ class BackgroundBlur extends Clutter.Effect {
         return kept;
     }
 
-    // La partie `area` de l'écran est recopiée, réduite, puis floutée en deux passes dans
-    // `target` (par défaut l'image de travail commune).
+    // The part `area` of the screen is copied, downscaled, then blurred in two passes into
+    // `target` (the shared working buffer by default).
     _blur(node, screen, area, reduction, sigma, target) {
         const {buffers} = pool;
         buffers.reserve(area.width, area.height);
@@ -394,24 +393,24 @@ class BackgroundBlur extends Clutter.Effect {
         const reducedBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: reducedWidth, y2: reducedHeight});
         const u = reducedWidth / buffers.smallWidth;
         const v = reducedHeight / buffers.smallHeight;
-        // `blur_max_*` : dernier point de l'image de travail qui contient la zone à flouter.
+        // `blur_max_*`: last texel of the working buffer that holds the area to blur.
         const blur = {
             blur_sigma: sigma,
             blur_max_u: (reducedWidth - 0.5) / buffers.smallWidth,
             blur_max_v: (reducedHeight - 0.5) / buffers.smallHeight,
         };
 
-        // 1. L'écran, là où se trouve l'élément.
+        // 1. The screen, where the actor is.
         const source = Clutter.BlitNode.new(screen);
         source.add_blit_rectangle(area.x, area.y, 0, 0, area.width, area.height);
         this._fill(node, buffers.full, source);
 
-        // 2. Il est réduit.
+        // 2. It is downscaled.
         const reduce = Clutter.PipelineNode.new(buffers.reduce);
         reduce.add_texture_rectangle(reducedBox, 0, 0, area.width / buffers.width, area.height / buffers.height);
         this._fill(node, buffers.small, reduce);
 
-        // 3. Flou horizontal, puis vertical.
+        // 3. Horizontal blur, then vertical.
         buffers.setUniforms(buffers.horizontal, {...blur, blur_step_x: 1 / buffers.smallWidth, blur_step_y: 0});
         const horizontal = Clutter.PipelineNode.new(buffers.horizontal);
         horizontal.add_texture_rectangle(reducedBox, 0, 0, u, v);
@@ -423,14 +422,14 @@ class BackgroundBlur extends Clutter.Effect {
         this._fill(node, target ?? buffers.blurred, vertical);
     }
 
-    // `content` est dessiné dans l'image de travail `framebuffer`.
+    // `content` is painted into the working buffer `framebuffer`.
     _fill(node, framebuffer, content) {
         const layer = Clutter.LayerNode.new_to_framebuffer(framebuffer, pool.buffers.blank);
         layer.add_child(content);
         node.add_child(layer);
     }
 
-    // Place dans l'image de l'écran `view`, en pixels, d'un rectangle du bureau.
+    // Position of a stage rectangle within the framebuffer of the screen `view`, in pixels.
     _screenBox(x, y, width, height, view) {
         let scale = 1;
         if (view) {
@@ -444,8 +443,8 @@ class BackgroundBlur extends Clutter.Effect {
     }
 });
 
-// Flou de l'écran sous un rectangle arrondi. Il déborde de PADDING autour du rectangle pour
-// que le flou garde des bords nets.
+// Blur of the screen under a rounded rectangle. It extends PADDING beyond the rectangle so
+// that the blur keeps clean edges.
 class BlurLayer {
     constructor() {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
@@ -457,11 +456,11 @@ class BlurLayer {
         this.actor.add_effect(this._effect);
     }
 
-    // Rectangle (x, y, width, height) dans le parent du flou, et rayon de ses coins.
-    // Appelé à chaque image : ne fait rien tant que rien ne bouge.
+    // Rectangle (x, y, width, height) in the blur's parent, and its corner radius.
+    // Called on every frame: does nothing as long as nothing moves.
     place(...values) {
         const geometry = values.map(Math.round);
-        // Élément pas encore mis en page : sa position est inconnue, on attend l'image suivante.
+        // Actor not laid out yet: its position is unknown, we wait for the next frame.
         if (geometry.some(Number.isNaN) || this._geometry?.every((value, i) => value === geometry[i]))
             return;
         this._geometry = geometry;
@@ -477,8 +476,8 @@ class BlurLayer {
     }
 }
 
-// Flou de ce qui se trouve derrière `target` (fenêtres et fond d'écran), aux coins arrondis.
-// `top` est l'élément affiché qui glisse, s'efface ou s'ouvre : le flou le suit.
+// Rounded-corner blur of what lies behind `target` (windows and wallpaper).
+// `top` is the shown actor that slides, fades or opens: the blur follows it.
 export class BackdropBlur {
     constructor({target, top, radius}) {
         this._target = target;
@@ -487,8 +486,8 @@ export class BackdropBlur {
     }
 
     enable() {
-        // Le flou n'existe que tant que `top` se voit : rien ne tourne pour un menu fermé ou
-        // un îlot caché. Pas de flou dans la vue d'ensemble, qui a son propre fond.
+        // The blur only exists while `top` is visible: nothing runs for a closed menu or a hidden
+        // island. No blur in the overview, which has its own background.
         const syncVisible = () => this._syncVisible();
         Main.overview.connectObject('showing', syncVisible, 'hidden', syncVisible, this);
         this._top.connectObject('notify::visible', syncVisible, 'notify::opacity', syncVisible, this);
@@ -521,8 +520,8 @@ export class BackdropBlur {
         this._bindings = ['translation-x', 'translation-y', 'opacity'].map(property =>
             this._top.bind_property(property, this._layer.actor, property, GObject.BindingFlags.SYNC_CREATE));
 
-        // Recalé à la fin de chaque image, une fois la mise en page finie : les signaux de
-        // taille arrivent parfois avant la position finale et laissaient le flou décalé.
+        // Realigned at the end of each frame, once layout is done: size signals sometimes arrive
+        // before the final position and used to leave the blur offset.
         global.stage.connectObject('after-update', () => this._sync(), this);
         this._sync();
     }
@@ -535,13 +534,13 @@ export class BackdropBlur {
         this._layer = null;
     }
 
-    // Sur `target` à sa place de repos, sans le glissement ni l'animation en cours.
+    // On `target` at its resting place, without the slide or the animation in progress.
     _sync() {
         const [x, y] = this._target.get_transformed_position();
         const [width, height] = this._target.get_transformed_size();
         const left = x - this._top.translation_x;
         const top = y - this._top.translation_y;
-        // Le flou est placé dans le parent de `top`, qui n'est pas toujours en haut à gauche de l'écran.
+        // The blur is placed in the parent of `top`, which is not always at the screen's top left.
         const [parentX, parentY] = this._layer.actor.get_parent().get_transformed_position();
         this._layer.place(left - parentX, top - parentY, width, height, this._radius);
     }

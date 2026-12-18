@@ -6,9 +6,9 @@ import St from 'gi://St';
 
 import {analyze, composeRound, placeLogo, RADIUS_RATIO, TILE_INSET} from './lib/roundIcon.js';
 
-// Taille des icônes arrondies, gardées en cache sur le disque.
+// Size of the rounded icons, cached on disk.
 const SIZE = 256;
-// Icônes déjà rondes, dessinées pour le thème : laissées telles quelles.
+// Icons that are already round, drawn for the theme: left as they are.
 const ROUND_THEME = '/Unsiria-Rond/';
 
 function toImage(pixbuf) {
@@ -21,8 +21,8 @@ function toImage(pixbuf) {
     };
 }
 
-// Une tuile (carrée, arrondie…) est découpée en rond ; un logo sans fond est posé, centré,
-// sur un rond. null pour une image vide.
+// A tile (square, rounded…) is cut into a circle; a logo with no background is centered
+// on a disc. null for an empty image.
 function roundPixbuf(pixbuf) {
     const info = analyze(toImage(pixbuf));
     if (!info)
@@ -49,14 +49,14 @@ function roundPixbuf(pixbuf) {
         GdkPixbuf.Colorspace.RGB, true, 8, SIZE, SIZE, SIZE * 4);
 }
 
-// Toutes les icônes d'applis du dock, de la grille et d'Alt+Tab deviennent rondes, comme
-// celles du thème : celles qu'il n'a pas sont arrondies ici, quelle que soit l'appli.
+// Every app icon in the dock, the app grid and Alt+Tab becomes round, like the theme's
+// icons: the ones the theme lacks are rounded here, whatever the app.
 export class RoundAppIcons {
     enable() {
         this._theme = new St.IconTheme();
         this._dir = `${GLib.get_user_cache_dir()}/unsiria-islands/icones`;
         GLib.mkdir_with_parents(this._dir, 0o755);
-        // Image d'origine → icône ronde (null : à laisser telle quelle).
+        // Original image → round icon (null: leave it as it is).
         this._round = new Map();
 
         const original = Shell.App.prototype.create_icon_texture;
@@ -69,7 +69,7 @@ export class RoundAppIcons {
                 icon.gicon = round;
             return icon;
         };
-        // Les icônes déjà affichées sont refaites.
+        // Icons already on screen are rebuilt.
         St.TextureCache.get_default().emit('icon-theme-changed');
     }
 
@@ -95,7 +95,7 @@ export class RoundAppIcons {
         return this._round.get(path);
     }
 
-    // Faite une fois par image d'origine (et refaite si elle change), puis lue sur le disque.
+    // Made once per original image (and again if it changes), then read from disk.
     _makeRound(path) {
         try {
             const modified = Gio.File.new_for_path(path)
@@ -111,7 +111,7 @@ export class RoundAppIcons {
             }
             return new Gio.FileIcon({file});
         } catch (e) {
-            console.warn(`Unsiria Islands : icône ronde impossible pour ${path} : ${e.message}`);
+            console.warn(`Unsiria Islands: could not round the icon ${path}: ${e.message}`);
             return null;
         }
     }

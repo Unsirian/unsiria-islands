@@ -1,4 +1,4 @@
-// Le CSS GTK 4 de l'utilisateur donne-t-il un fond translucide aux fenêtres libadwaita ?
+// Does the user's GTK 4 CSS give libadwaita windows a translucent background?
 export function windowBackgroundIsTranslucent(css) {
     const [, color = ''] = css.replace(/\/\*[\s\S]*?\*\//g, '')
         .match(/(?:--window-bg-color\s*:|@define-color\s+window_bg_color\s)\s*([^;}]+)/) ?? [];
@@ -9,7 +9,7 @@ export function windowBackgroundIsTranslucent(css) {
     if (hexAlpha)
         return hexAlpha.toLowerCase() !== 'ff';
 
-    // rgb(r g b / a) ou rgba(r, g, b, a) : la quatrième valeur est l'opacité.
+    // rgb(r g b / a) or rgba(r, g, b, a): the fourth value is the opacity.
     const alpha = color.match(/\(([^)]*)\)/)?.[1].match(/[\d.]+%?/g)?.[3];
     return alpha !== undefined && parseFloat(alpha) < (alpha.endsWith('%') ? 100 : 1);
 }

@@ -1,13 +1,13 @@
-// Logique pure de l'arrondi des icônes d'applis. Une image = {pixels, width, height,
-// rowstride, channels} : octets RVB ou RVBA, comme GdkPixbuf.
+// Pure logic for rounding app icons. An image = {pixels, width, height, rowstride,
+// channels}: RGB or RGBA bytes, as in GdkPixbuf.
 
-// Rayon du rond, en part du côté de l'icône : celui des icônes Tela Circle (27 sur 64).
+// Radius of the disc, as a fraction of the icon's side: that of Tela Circle icons (27 out of 64).
 export const RADIUS_RATIO = 27 / 64;
-// Côté le plus long d'un logo sans fond, en part du diamètre du rond.
+// Longest side of a logo with no background, as a fraction of the disc's diameter.
 const LOGO_RATIO = 0.62;
-// Le rond est découpé un peu à l'intérieur de la tuile, pour ne pas garder son bord.
+// The disc is cut slightly inside the tile, so as not to keep its edge.
 export const TILE_INSET = 0.96;
-// Fonds du rond pour un logo sans fond (Catppuccin Macchiato) : sombre, ou clair si le logo est sombre.
+// Disc backgrounds for a logo with no background (Catppuccin Macchiato): dark, or light if the logo is dark.
 const DARK_PLATE = [54, 58, 79];
 const LIGHT_PLATE = [202, 211, 245];
 
@@ -15,8 +15,8 @@ function alphaAt(img, x, y) {
     return img.channels === 4 ? img.pixels[y * img.rowstride + x * 4 + 3] : 255;
 }
 
-// Où est le dessin, et est-ce une tuile (le rond inscrit dans le dessin est entièrement
-// plein) ou un logo sans fond ? null pour une image vide.
+// Where is the artwork, and is it a tile (the circle inscribed in the artwork is fully
+// opaque) or a logo with no background? null for an empty image.
 export function analyze(img) {
     let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
     for (let y = 0; y < img.height; y++) {
@@ -58,15 +58,15 @@ export function analyze(img) {
     };
 }
 
-// Taille et place d'un logo de `width`×`height`, centré dans le rond d'une icône de `size`.
+// Size and position of a `width`×`height` logo, centered in the disc of a `size` icon.
 export function placeLogo(width, height, size) {
     const scale = LOGO_RATIO * 2 * RADIUS_RATIO * size / Math.max(width, height);
     const w = width * scale, h = height * scale;
     return {width: w, height: h, x: (size - w) / 2, y: (size - h) / 2};
 }
 
-// Icône RVBA `size`×`size` : le rond (bord adouci), rempli de `plate` s'il y en a un, avec
-// par-dessus `layer` (une image déjà à la bonne taille, placée en layer.x, layer.y).
+// `size`×`size` RGBA icon: the disc (soft edge), filled with `plate` if there is one, with
+// `layer` on top (an image already at the right size, placed at layer.x, layer.y).
 export function composeRound(size, layer, plate) {
     const out = new Uint8Array(size * size * 4);
     const radius = RADIUS_RATIO * size;

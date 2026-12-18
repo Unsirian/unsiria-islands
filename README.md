@@ -189,7 +189,7 @@ Disabling the extension restores GNOME exactly as it was: top bar, dash and wind
 | `scripts/` | Working tools: `pack.sh` builds the pack, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |
 | `tests/` | Tests of the logic (blur geometry, hiding, icons, scripts). |
 
-Code comments and the documents inside the folders are in French.
+The extension's code is commented in English; the tests, the scripts and the documents inside the other folders are in French.
 
 The scripts work on a GNOME PC reached over SSH: copy `scripts/remote.conf.example` to `scripts/remote.conf` and fill in your machine.
 

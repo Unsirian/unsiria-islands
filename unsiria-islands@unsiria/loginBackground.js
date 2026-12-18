@@ -1,6 +1,6 @@
-// Tient à jour le fond de l'écran de connexion : le fond d'écran flouté, déposé dans le dossier
-// que le pack Unsiria prépare (connexion/connexion.sh). Sans ce dossier, ne fait rien.
-// L'image n'est refaite que si le fond d'écran, sa date ou la taille de l'écran ont changé.
+// Keeps the login screen background up to date: the blurred wallpaper, written to the folder
+// that the Unsiria pack prepares (connexion/connexion.sh). Without that folder, does nothing.
+// The image is only redone if the wallpaper, its date or the screen size changed.
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -10,7 +10,7 @@ import {activeUri, sourceKey, usableUri} from './lib/loginBlur.js';
 import {renderLoginImage} from './lib/loginImage.js';
 
 const DIR = '/var/lib/unsiria-connexion';
-// Attente après un changement : changer de fond modifie souvent deux réglages d'un coup.
+// Wait after a change: changing the wallpaper often modifies two settings at once.
 const DELAY_MS = 1000;
 
 export class LoginBackground {
@@ -72,10 +72,10 @@ export class LoginBackground {
             source.replace_contents(new TextEncoder().encode(key), null, false,
                 Gio.FileCreateFlags.REPLACE_DESTINATION, null);
             const ms = Math.round((GLib.get_monotonic_time() - start) / 1000);
-            console.log(`Unsiria Islands : fond de connexion refait en ${ms} ms`);
+            console.log(`Unsiria Islands: login background redone in ${ms} ms`);
         } catch (e) {
             if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                console.warn(`Unsiria Islands : fond de connexion non refait : ${e.message}`);
+                console.warn(`Unsiria Islands: login background not redone: ${e.message}`);
         } finally {
             if (this._cancellable === cancellable)
                 this._cancellable = null;

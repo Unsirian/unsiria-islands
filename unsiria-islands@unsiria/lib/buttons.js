@@ -1,5 +1,5 @@
-// Ajoute « réduire » et « agrandir » à la disposition des boutons de fenêtre
-// (format GNOME « gauche:droite »), à côté du bouton fermer.
+// Adds minimize and maximize to the window button layout (GNOME "left:right" format),
+// next to the close button.
 export function withMinMax(layout) {
     const [left = '', right = ''] = layout.split(':');
     const split = side => side.split(',').filter(Boolean);

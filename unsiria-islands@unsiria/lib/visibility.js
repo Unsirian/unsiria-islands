@@ -1,5 +1,5 @@
-// Doit-on afficher l'élément (îlot ou dock) ? Toujours dans la vue d'ensemble,
-// sinon seulement s'il n'est pas recouvert, sauf survol ou menu ouvert.
+// Should the actor (island or dock) be shown? Always in the overview, otherwise only if
+// it is not covered, unless hovered or with a menu open.
 export function shouldShow({covered, hovered, menuOpen, inOverview}) {
     return inOverview || menuOpen || hovered || !covered;
 }

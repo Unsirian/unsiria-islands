@@ -9,18 +9,18 @@ import {BackdropBlur} from './blur.js';
 const ICON_SIZE = 48;
 const MARGIN = 4;
 
-// Dock flottant en bas de l'écran : le dash GNOME (favoris + applis ouvertes),
-// sans bouton Applications, translucide, qui se cache quand une fenêtre le recouvre.
+// Floating dock at the bottom of the screen: the GNOME dash (favorites + running apps),
+// without the Show Apps button, translucent, hiding when a window covers it.
 export class Dock {
     enable() {
         this._dash = new Dash.Dash();
 
-        // Icônes 48 px fixes (le dash choisit sinon sa taille selon la place).
+        // Fixed 48 px icons (otherwise the dash picks its size from the available room).
         this._dash.iconSize = ICON_SIZE;
         this._dash._adjustIconSize = () => {};
 
-        // Bouton Applications : invisible et sans largeur. Il reste en place
-        // car le fond du dash prend sa hauteur sur lui.
+        // Show Apps button: invisible and with no width. It stays in place because the dash
+        // background takes its height from it.
         const showApps = this._dash._showAppsIcon;
         showApps.icon.setIconSize(ICON_SIZE);
         showApps.set({width: 0, opacity: 0, reactive: false});
@@ -33,8 +33,8 @@ export class Dock {
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
         this._place();
 
-        // Vue d'ensemble : le dash de GNOME est caché, notre dock prend sa place
-        // (même hauteur réservée, pour que les fenêtres ne passent pas dessous).
+        // Overview: GNOME's dash is hidden, our dock takes its place (same reserved height, so
+        // that windows do not slip under it).
         const overviewDash = Main.overview.dash;
         overviewDash.hide();
         overviewDash.height = this._bin.height + MARGIN;

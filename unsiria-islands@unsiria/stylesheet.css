@@ -1,22 +1,22 @@
 /*
- * Catppuccin Macchiato, accent Blue.
+ * Catppuccin Macchiato, Blue accent.
  *   crust    #181926   mantle   #1e2030   base     #24273a (36, 39, 58)
  *   surface0 #363a4f   surface1 #494d64 (73, 77, 100)   surface2 #5b6078
  *   text     #cad3f5 (202, 211, 245)   subtext0 #a5adcb
  *   blue     #8aadf4 (138, 173, 244)   yellow   #eed49f
  *   peach    #f5a97f   red      #ed8796
- * Matière : base à 80 % sur un vrai flou de ce qu'il y a derrière (fenêtres comprises) pour
- * l'îlot, le dock et leurs menus ; base à 94 % pour les fenêtres passagères (volume, Alt+Tab) ;
- * base opaque pour les menus ouverts dans la vue d'ensemble, où il n'y a pas de flou.
- * Arrondis : 16 px pour l'îlot, le dock, les menus, Alt+Tab, les cartes de recherche et les
- * dialogues ; 12 px pour les cartes et les tuiles à l'intérieur ; pilules pour les boutons,
- * le volume et les info-bulles, comme dans GNOME.
- * Voile clair (text) : 12 % au survol, 20 % pour l'élément enfoncé ou choisi ; 10 % pour les
- * contours.
- * Accent : GNOME n'accepte pas d'accent sur mesure, son bleu est remplacé règle par règle.
+ * Material: base at 80 % over a real blur of what lies behind (windows included) for the
+ * island, the dock and their menus; base at 94 % for transient popups (volume, Alt+Tab);
+ * opaque base for menus opened in the overview, where there is no blur.
+ * Corners: 16 px for the island, the dock, menus, Alt+Tab, search cards and dialogs;
+ * 12 px for the cards and tiles inside them; pills for buttons, the volume popup and
+ * tooltips, as in GNOME.
+ * Light veil (text): 12 % on hover, 20 % for the pressed or selected item; 10 % for
+ * borders.
+ * Accent: GNOME does not accept a custom accent, its blue is replaced rule by rule.
  */
 
-/* Îlot */
+/* Island */
 
 #panel.unsiria-islands-panel {
   background-color: transparent;
@@ -24,16 +24,16 @@
   margin-top: 4px;
 }
 
-/* Pas de marge sur les côtés : les zones de survol (pilules de GNOME, en retrait de 3 px
-   dans leur bouton) arrivent à 3 px des bords de l'îlot, comme en haut et en bas. */
+/* No margin on the sides: the hover areas (GNOME's pills, inset by 3 px in their button)
+   reach 3 px from the island's edges, as at the top and bottom. */
 #panel.unsiria-islands-panel #panelCenter {
   background-color: rgba(36, 39, 58, 0.8);
   border-radius: 16px;
   padding: 0;
 }
 
-/* L'heure porte déjà sa pilule de survol : sans la marge du bouton autour, elle touche le bord
-   gauche et se rapproche des icônes. */
+/* The clock already carries its hover pill: without the button margin around it, it would
+   touch the left edge and sit too close to the icons. */
 #panel.unsiria-islands-panel #panelCenter .clock-display {
   -natural-hpadding: 0;
   -minimum-hpadding: 0;
@@ -43,8 +43,8 @@
   color: #cad3f5;
 }
 
-/* Survol et menu ouvert : voile clair Macchiato au lieu du blanc de GNOME, aux mêmes forces
-   que dans le dock et les menus. */
+/* Hover and open menu: Macchiato light veil instead of GNOME's white, at the same
+   strengths as in the dock and the menus. */
 #panel.unsiria-islands-panel #panelCenter .panel-button:hover,
 #panel.unsiria-islands-panel #panelCenter .panel-button:focus,
 #panel.unsiria-islands-panel #panelCenter .clock-display:hover .clock,
@@ -59,7 +59,7 @@
   box-shadow: inset 0 0 0 100px rgba(202, 211, 245, 0.2);
 }
 
-/* Partage et enregistrement d'écran : pêche et rouge Macchiato, texte sombre. */
+/* Screen sharing and recording: Macchiato peach and red, dark text. */
 #panel.unsiria-islands-panel #panelCenter .panel-button.screen-sharing-indicator {
   box-shadow: inset 0 0 0 100px #f5a97f;
   color: #181926;
@@ -82,7 +82,7 @@
   color: #f5a97f;
 }
 
-/* Vue d'ensemble : fond Macchiato (mantle), recherche sous l'îlot (4 + 32 px + marge habituelle). */
+/* Overview: Macchiato background (mantle), search below the island (4 + 32 px + usual margin). */
 #overviewGroup {
   background-color: #1e2030;
 }
@@ -98,8 +98,8 @@
   background-color: #494d64;
 }
 
-/* Champ où l'on écrit (recherche, mot de passe, Alt+F2) : contour et texte sélectionné en
-   bleu Macchiato au lieu du bleu de GNOME. */
+/* Text entries (search, password, Alt+F2): border and selected text in Macchiato blue
+   instead of GNOME's blue. */
 .search-entry.unsiria-islands-search:focus,
 .modal-dialog StEntry:focus {
   box-shadow: inset 0 0 0 2px rgba(138, 173, 244, 0.8) !important;
@@ -110,9 +110,9 @@
   selection-background-color: rgba(138, 173, 244, 0.3);
 }
 
-/* Résultats de recherche : carte de la couleur de la recherche, aux arrondis des menus, textes
-   Macchiato, et pour les applis comme pour les lignes, le voile clair du dock au survol et sur
-   le résultat choisi. */
+/* Search results: card in the color of the search entry, with the menus' corners, Macchiato
+   text, and for apps as for rows, the dock's light veil on hover and on the selected
+   result. */
 .search-section-content {
   background-color: #363a4f;
   color: #cad3f5;
@@ -153,8 +153,8 @@
   background-color: rgba(202, 211, 245, 0.2);
 }
 
-/* Dossiers d'applis, bouton de fermeture des fenêtres et vignettes des espaces de travail :
-   surfaces Macchiato au lieu des gris de GNOME. */
+/* App folders, window close button and workspace thumbnails: Macchiato surfaces instead of
+   GNOME's grays. */
 #overviewGroup .app-folder,
 .app-folder-dialog,
 .window-close,
@@ -176,8 +176,8 @@
   background-color: #5b6078;
 }
 
-/* Espace de travail choisi, aperçu d'une fenêtre qu'on colle à un bord et zone tracée pour une
-   capture : bleu Macchiato au lieu du bleu de GNOME. */
+/* Selected workspace, preview of a window being snapped to an edge and area drawn for a
+   screenshot: Macchiato blue instead of GNOME's blue. */
 .workspace-thumbnail-indicator {
   border-color: #8aadf4;
 }
@@ -192,7 +192,7 @@
   border-color: #8aadf4;
 }
 
-/* Cases à cocher (« Se souvenir du mot de passe »…). */
+/* Check boxes ("Remember Password"…). */
 .check-box:focus StBin {
   box-shadow: inset 0 0 0 2px rgba(138, 173, 244, 0.35);
 }
@@ -208,7 +208,7 @@
   color: #181926;
 }
 
-/* Menus : réglages rapides, sous-menus et calendrier */
+/* Menus: Quick Settings, submenus and calendar */
 
 .popup-menu-content.unsiria-islands-menu {
   background-color: rgba(36, 39, 58, 0.8);
@@ -217,7 +217,7 @@
   border-color: rgba(202, 211, 245, 0.1);
 }
 
-/* Vue d'ensemble : pas de flou derrière, le verre devient opaque pour rester lisible. */
+/* Overview: no blur behind, the glass becomes opaque to stay readable. */
 .popup-menu-content.unsiria-islands-menu.unsiria-islands-solid,
 .message.notification-banner.unsiria-islands-solid {
   background-color: #24273a;
@@ -257,7 +257,7 @@
   background-color: rgba(73, 77, 100, 0.9);
 }
 
-/* Sous-menus (Éteindre, Son, Réseau…) : carte Macchiato posée sur le menu. */
+/* Submenus (Power Off, Sound, Network…): Macchiato card laid on the menu. */
 .quick-toggle-menu.unsiria-islands-menu {
   background-color: rgba(54, 58, 79, 0.92);
   border-radius: 12px;
@@ -285,7 +285,7 @@
   background-color: rgba(202, 211, 245, 0.12);
 }
 
-/* Cartes du calendrier et notifications : même arrondi intérieur. */
+/* Calendar cards and notifications: same inner corners. */
 .unsiria-islands-menu .calendar,
 .unsiria-islands-menu .events-button,
 .unsiria-islands-menu .world-clocks-button,
@@ -300,7 +300,7 @@
   color: #cad3f5;
 }
 
-/* Réglage actif : bleu Macchiato, texte sombre. */
+/* Active toggle: Macchiato blue, dark text. */
 .unsiria-islands-menu .quick-toggle-menu .header .icon.active,
 .quick-toggle-menu.unsiria-islands-menu .header .icon.active,
 .unsiria-islands-menu .toggle-switch:checked {
@@ -333,7 +333,7 @@
   color: #cad3f5;
 }
 
-/* Textes que GNOME colore lui-même (sombres en style clair) : toujours clairs sur le verre. */
+/* Text that GNOME colors itself (dark in the light style): always light on the glass. */
 .unsiria-islands-menu .calendar .calendar-month-label {
   color: #cad3f5 !important;
 }
@@ -375,7 +375,7 @@
   color: rgba(202, 211, 245, 0.35);
 }
 
-/* Calendrier : grille sans fond propre, aujourd'hui en bleu. */
+/* Calendar: grid with no background of its own, today in blue. */
 .unsiria-islands-menu .calendar .calendar-day,
 .unsiria-islands-menu .calendar .calendar-day-heading,
 .unsiria-islands-menu .calendar .calendar-month-label,
@@ -393,7 +393,7 @@
   color: #181926 !important;
 }
 
-/* Dock compact */
+/* Compact dock */
 
 .unsiria-islands-dock #dash {
   padding: 0;
@@ -416,7 +416,7 @@
   padding-bottom: 0;
 }
 
-/* Pas de fond derrière chaque icône. Arrondi intérieur = arrondi du dock moins sa marge. */
+/* No background behind each icon. Inner radius = dock radius minus its padding. */
 .unsiria-islands-dock #dash .dash-item-container .overview-tile .overview-icon {
   padding: 4px;
   border-radius: 12px;
@@ -438,7 +438,7 @@
   background-color: #8aadf4;
 }
 
-/* Info-bulle des icônes du dock et des fenêtres de la vue d'ensemble. */
+/* Tooltip of the dock icons and of the overview windows. */
 .dash-label,
 .window-caption {
   background-color: rgba(36, 39, 58, 0.94);
@@ -446,7 +446,7 @@
   color: #cad3f5;
 }
 
-/* Notifications : sous l'îlot (4 + 32 px + 8 px d'écart), en carte Macchiato. */
+/* Notifications: below the island (4 + 32 px + 8 px gap), as a Macchiato card. */
 .message.notification-banner {
   margin-top: 44px;
   border-radius: 16px;
@@ -470,8 +470,8 @@
   background-color: rgba(202, 211, 245, 0.2);
 }
 
-/* Fenêtres passagères : volume, luminosité, changement d'espace de travail, Alt+Tab.
-   Placées au-dessus du dock (72 px + 4 px de marge + 12 px d'écart). */
+/* Transient popups: volume, brightness, workspace switcher, Alt+Tab.
+   Placed above the dock (72 px + 4 px margin + 12 px gap). */
 .osd-window,
 .workspace-switcher,
 .resize-popup,
@@ -486,7 +486,7 @@
   margin-bottom: 88px;
 }
 
-/* Alt+Tab : mêmes arrondis que les menus (GNOME lui donne 28 px, et 16 px à ses tuiles). */
+/* Alt+Tab: same corners as the menus (GNOME gives it 28 px, and 16 px to its tiles). */
 .switcher-list {
   border-radius: 16px;
 }
@@ -532,7 +532,7 @@
   color: #181926;
 }
 
-/* Dialogues (Éteindre, mot de passe, Alt+F2…) : base Macchiato, boutons en pilule de surface. */
+/* Dialogs (Power Off, password, Alt+F2…): Macchiato base, surface pill buttons. */
 .modal-dialog {
   background-color: #24273a;
   border-radius: 16px;
@@ -574,8 +574,8 @@
   color: #a5adcb;
 }
 
-/* Avertissements (mot de passe refusé, verrouillage des majuscules, applis qui retiennent
-   l'arrêt) : jaune Macchiato, comme dans les applis. */
+/* Warnings (wrong password, Caps Lock, apps blocking shutdown): Macchiato yellow, as in
+   apps. */
 .modal-dialog .prompt-dialog-error-label,
 .end-session-dialog .end-session-dialog-battery-warning,
 .end-session-dialog .dialog-list-title {
