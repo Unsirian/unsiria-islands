@@ -88,7 +88,7 @@ Run it without `sudo`: it refuses to run as administrator, otherwise everything 
 
 ## What the script does
 
-First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme ghostty starship`), and removes the apps shipped with GNOME that are not needed here: Ptyxis (replaced by Ghostty, and only if Ghostty is really there), `malcontent` (parental controls), `gnome-power-manager`, `simple-scan`, `snapshot`, `gvfs-gphoto2` and `gvfs-nfs`. An app that another package needs is left in place.
+First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme ghostty starship`). It never uninstalls anything: your apps stay as they are.
 
 1. **Extension**: installs it with `gnome-extensions install`, then enables it.
 2. **App colors**:

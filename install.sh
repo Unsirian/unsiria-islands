@@ -42,7 +42,7 @@ has_adw_gtk3() {
 
 packages=()
 has_adw_gtk3 || packages+=(adw-gtk-theme)
-# Ghostty is offered, not imposed: without it, its config is skipped and Ptyxis stays the terminal.
+# Ghostty is offered, not imposed: without it, its config is skipped and the current terminal stays.
 if ! command -v ghostty >/dev/null && command -v pacman >/dev/null; then
     echo "The Ghostty terminal is not installed. Install it with its Unsiria config? [Y/n]"
     read -r answer || true
@@ -52,22 +52,6 @@ command -v starship >/dev/null || packages+=(starship)
 if [ ${#packages[@]} -gt 0 ] && command -v pacman >/dev/null; then
     echo "Packages to install: ${packages[*]} (your password is asked)"
     sudo pacman -S --needed --noconfirm "${packages[@]}" || true
-fi
-
-# Apps shipped with GNOME that are not needed here: Ptyxis (replaced by Ghostty), parental
-# controls, battery statistics, scanning, webcam, cameras, NFS shares.
-# Only the ones no other package needs are removed.
-unused=()
-if command -v pacman >/dev/null; then
-    for app in ptyxis malcontent gnome-power-manager simple-scan snapshot gvfs-gphoto2 gvfs-nfs; do
-        # Without Ghostty, Ptyxis stays: a terminal is needed after all.
-        [ "$app" = ptyxis ] && ! command -v ghostty >/dev/null && continue
-        LC_ALL=C pacman -Qi "$app" 2>/dev/null | grep -q '^Required By *: None' && unused+=("$app")
-    done
-fi
-if [ ${#unused[@]} -gt 0 ]; then
-    echo "Unneeded apps removed: ${unused[*]}"
-    sudo pacman -Rns --noconfirm "${unused[@]}" || true
 fi
 
 echo "1/5 Unsiria Islands extension"

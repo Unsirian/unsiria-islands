@@ -11,7 +11,7 @@ mkdir -p "$W/base"
 for c in bash grep cmp cp mv rm mkdir chmod sed cat dirname id python3 gjs glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
 check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 
-# Fake system. INSTALLED: packages present; REQUIRED: packages another one needs.
+# Fake system. INSTALLED: packages present.
 setup() {
     rm -rf "$W/bin" "$W/home" "$W/log"; mkdir -p "$W/bin" "$W/home"; touch "$W/log"
     for c in gsettings gnome-extensions gtk-update-icon-cache flatpak; do
@@ -26,8 +26,6 @@ setup() {
 echo "pacman \$*" >> "$W/log"
 case "\$1" in
     -Q) [[ " \$INSTALLED " == *" \$2 "* ]] ;;
-    -Qi) [[ " \$INSTALLED " == *" \$2 "* ]] || exit 1
-         if [[ " \$REQUIRED " == *" \$2 "* ]]; then echo "Required By     : other"; else echo "Required By     : None"; fi ;;
     -S) for p in "\$@"; do case "\$p" in rsync|ghostty) printf '#!/bin/sh\nexit 0\n' > "$W/bin/\$p" && chmod +x "$W/bin/\$p" ;; esac; done; exit 0 ;;
 esac
 SH
@@ -41,31 +39,27 @@ cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/terminal" "$ROOT/login" "$PACK/"
 touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Round/scalable/places/default-folder.svg"
 ln -s default-folder.svg "$PACK/icons/Unsiria-Round/scalable/places/folder.svg"
 # ANSWER: what is typed when the script asks a question (nothing = Enter).
-install() { (cd "$PACK" && printf '%s\n' "${ANSWER:-}" | env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="$INSTALLED" REQUIRED="$REQUIRED" bash install.sh > "$W/output" 2>&1); }
+install() { (cd "$PACK" && printf '%s\n' "${ANSWER:-}" | env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="$INSTALLED" bash install.sh > "$W/output" 2>&1); }
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
-INSTALLED="ptyxis simple-scan malcontent gvfs-nfs gvfs-mtp" REQUIRED="malcontent" install
-check "install.sh removes the unneeded apps that nothing uses" \
-    'grep -qx "pacman -Rns --noconfirm ptyxis simple-scan gvfs-nfs" "$W/log"'
+INSTALLED="ptyxis simple-scan malcontent snapshot gvfs-nfs gvfs-mtp" install
+check "install.sh removes no app" '! grep -qE "pacman -R|Rns" "$W/log"'
 
-setup   # Ghostty missing and declined: Ptyxis stays, otherwise no terminal would be left
-INSTALLED="ptyxis snapshot" REQUIRED="" ANSWER=n install
-check "install.sh keeps Ptyxis when Ghostty is declined" \
-    'grep -qx "pacman -Rns --noconfirm snapshot" "$W/log"'
+setup   # Ghostty missing and declined
+INSTALLED="ptyxis snapshot" ANSWER=n install
 check "install.sh does not install a declined Ghostty, skips its config and runs to the end" \
     '! grep -q "pacman -S.*ghostty" "$W/log" && [ ! -e "$W/home/.config/ghostty/config.ghostty" ] &&
      grep -q "Ghostty missing" "$W/output" && grep -q "^Done" "$W/output"'
 
-setup   # Ghostty missing, Enter: installed with its config, Ptyxis removed
-INSTALLED="ptyxis" REQUIRED="" install
+setup   # Ghostty missing, Enter: installed with its config, Ptyxis left in place
+INSTALLED="ptyxis" install
 check "install.sh offers Ghostty when it is missing and installs it with its config on Enter" \
     'grep -q "Ghostty terminal is not installed" "$W/output" && grep -q "pacman -S.*ghostty" "$W/log" &&
      cmp -s "$ROOT/terminal/ghostty/config.ghostty" "$W/home/.config/ghostty/config.ghostty" &&
-     grep -qx "pacman -Rns --noconfirm ptyxis" "$W/log"'
+     ! grep -qE "pacman -R|Rns" "$W/log"'
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
-INSTALLED="gvfs-mtp" REQUIRED="" install
-check "install.sh removes nothing when everything is already clean" '! grep -q -- "-Rns" "$W/log"'
+INSTALLED="gvfs-mtp" install
 check "install.sh asks nothing when Ghostty is already there, and installs its config" \
     '! grep -q "Ghostty terminal is not installed" "$W/output" && [ -f "$W/home/.config/ghostty/config.ghostty" ]'
 check "install.sh keeps the Log Out button, which GNOME hides when there is a single account" \
@@ -82,7 +76,7 @@ check "install.sh tries to make the first login image, and runs to the end when 
     'grep -q "^Login screen: first image not made" "$W/output" && grep -q "^Done" "$W/output"'
 
 setup; rm "$W/base/gjs"   # system without gjs: the step is skipped, the rest goes on
-INSTALLED="" REQUIRED="" install
+INSTALLED="" install
 ln -s "$(command -v gjs)" "$W/base/gjs"
 check "install.sh skips the login screen when gjs is missing, and runs to the end" \
     '! grep -q "login.sh" "$W/log" && grep -q "^Done" "$W/output"'
@@ -218,7 +212,7 @@ restore() { # Faugus, umu, Proton and PowerShell already there: only the copy an
     for f in "$W/home/.local/share/faugus-launcher/umu-run" "$W/home/.local/share/Steam/compatibilitytools.d/Proton-GE Latest/proton"; do
         printf '#!/bin/sh\n' > "$f"; chmod +x "$f"
     done
-    env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="faugus-launcher" REQUIRED="" bash "$KEY/restaure.sh" > "$W/output" 2>&1
+    env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="faugus-launcher" bash "$KEY/restaure.sh" > "$W/output" 2>&1
 }
 
 setup; restore
