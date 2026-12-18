@@ -1,136 +1,136 @@
 # Unsiria Islands
 
-Un bureau GNOME 51 en îlots de verre dépoli, aux couleurs [Catppuccin Macchiato](https://catppuccin.com) : la barre du haut et le dash deviennent deux îlots flottants, les fenêtres, les menus et les notifications floutent ce qui se trouve derrière eux, et tout partage les mêmes couleurs, les mêmes arrondis et le même flou — jusqu'au terminal et à l'écran de connexion.
+A GNOME 51 desktop made of frosted-glass islands, in [Catppuccin Macchiato](https://catppuccin.com) colors: the top bar and the dash become two floating islands, windows, menus and notifications blur whatever sits behind them, and everything shares the same colors, the same rounded corners and the same blur — down to the terminal and the login screen.
 
-![Le bureau : îlot en haut, dock en bas, fenêtres en verre dépoli](docs/captures/bureau.jpg)
+![The desktop: island at the top, dock at the bottom, frosted-glass windows](docs/captures/bureau.jpg)
 
-Le projet réunit une extension GNOME Shell (`unsiria-islands@unsiria`) et un pack qui installe tout le reste en une commande : couleurs des applis, icônes rondes, terminal, écran de connexion. Aucun réglage à faire ; désactiver l'extension remet GNOME exactement comme avant.
+The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a pack that installs everything else with one command: app colors, round icons, terminal, login screen. There are no settings to tweak, and disabling the extension restores GNOME exactly as it was.
 
-## Aperçu
+## Preview
 
 | | |
 |---|---|
-| ![Réglages rapides](docs/captures/reglages-rapides.png) | ![Calendrier et notifications](docs/captures/calendrier.png) |
-| Les réglages rapides s'ouvrent sous l'îlot, en verre dépoli. | Le calendrier et les notifications, même verre, mêmes arrondis. |
-| ![Bannière de notification](docs/captures/notification.png) | ![Alt+Tab](docs/captures/alt-tab.png) |
-| Les bannières floutent ce qu'elles recouvrent. | Alt+Tab : icônes rondes, tuile sélectionnée en voile clair. |
+| ![Quick Settings](docs/captures/reglages-rapides.png) | ![Calendar and notifications](docs/captures/calendrier.png) |
+| Quick Settings open right below the island, in frosted glass. | The calendar and notifications: same glass, same corners. |
+| ![Notification banner](docs/captures/notification.png) | ![Alt+Tab](docs/captures/alt-tab.png) |
+| Banners blur what they cover. | Alt+Tab: round icons, selected tile under a light veil. |
 
-![La vue d'ensemble : les fenêtres restent en verre dépoli](docs/captures/vue-ensemble.jpg)
+![The overview: windows stay frosted](docs/captures/vue-ensemble.jpg)
 
-![La grille d'applis : toutes les icônes sont rondes](docs/captures/grille-applis.jpg)
+![The app grid: every icon is round](docs/captures/grille-applis.jpg)
 
-## Ce que ça change
+## What it changes
 
-- **Îlot du haut** : l'horloge et les icônes d'état (réseau, son, alimentation…) réunies dans une pastille centrée, y compris celles ajoutées par d'autres extensions. Les réglages rapides et le calendrier s'ouvrent juste dessous.
-- **Dock flottant** : les applis favorites et ouvertes en bas de l'écran, sans bouton « Afficher les applications ». Le même dock reste dans la vue d'ensemble.
-- **Masquage intelligent** : l'îlot et le dock glissent hors de l'écran dès qu'une fenêtre les touche, et reviennent quand le pointeur pousse le bord. Rien ne recouvre les applis et les jeux en plein écran.
-- **Verre dépoli** : l'îlot, le dock, leurs menus, les menus des icônes et les notifications floutent ce qui se trouve derrière eux, fenêtres comprises.
-- **Vrai flou derrière les applis** : les fenêtres des applis GNOME (libadwaita) sont translucides et floutent ce qui est réellement derrière elles, autres fenêtres comprises — y compris dans la vue d'ensemble.
-- **Coins arrondis partout** : les fenêtres carrées ou arrondies seulement en haut (Qt, anciennes applis, jeux en fenêtre…) reçoivent les mêmes coins que les applis GNOME.
-- **Icônes toutes rondes** : un thème d'icônes rond, et les applis qu'il ne connaît pas sont arrondies automatiquement dans le dock, la grille et Alt+Tab.
-- **Fenêtres système assorties** : infobulles, indicateur de volume et de luminosité, Alt+Tab, changement d'espace de travail et dialogues partagent la même palette.
-- **Réglages rapides allégés** : Mode nuit, Style sombre, Ne pas déranger et le bouton de capture sont retirés.
-- **Boutons réduire et agrandir** sur toutes les fenêtres, et arrivée sur le bureau plutôt que sur la vue d'ensemble.
-- **Terminal assorti** : Ghostty, le prompt starship et fastfetch aux mêmes couleurs.
-- **Écran de connexion** : ton fond d'écran, flouté et assombri comme l'écran de verrouillage.
+- **Top island**: the clock and your status icons (network, sound, power…) gathered in one centered pill, including icons added by other extensions. Quick Settings and the calendar open right below it.
+- **Floating dock**: your favorite and running apps at the bottom of the screen, with no "Show Apps" button. The same dock stays in the overview.
+- **Smart hiding**: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge. Nothing covers fullscreen apps and games.
+- **Frosted glass**: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included.
+- **Real blur behind apps**: GNOME (libadwaita) app windows are translucent and blur what is really behind them, other windows included — in the overview too.
+- **Rounded corners everywhere**: windows that are square or only rounded at the top (Qt, older apps, windowed games…) get the same corners as GNOME apps.
+- **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically in the dock, the app grid and Alt+Tab.
+- **Matching system popups**: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette.
+- **Tidy Quick Settings**: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
+- **Minimize and maximize buttons** on every window, and the session starts on the desktop instead of the overview.
+- **Matching terminal**: Ghostty, the starship prompt and fastfetch in the same colors.
+- **Login screen**: your own wallpaper, blurred and dimmed like the lock screen.
 
-## Le design en bref
+## The design in short
 
-| Règle | Valeur |
+| Rule | Value |
 |---|---|
-| Palette | Catppuccin Macchiato, accent bleu `#8aadf4` |
-| Verre | fond `#24273a` à 80 % sur un vrai flou (îlot, dock, menus, bannières) ; opaque là où rien n'est flouté (vue d'ensemble, dialogues) |
-| Flou | rayon 30, légèrement assombri, le même pour le bureau et les fenêtres |
-| Arrondis | 16 px pour les surfaces, 12 px pour les cartes et tuiles à l'intérieur, pastilles pour les boutons ; 15 px pour les fenêtres, comme libadwaita |
-| Voiles | 12 % au survol, 20 % à l'appui ou à la sélection, 10 % pour les contours |
+| Palette | Catppuccin Macchiato, Blue accent `#8aadf4` |
+| Glass | `#24273a` at 80 % over a real blur (island, dock, menus, banners); opaque where nothing is blurred (overview, dialogs) |
+| Blur | radius 30, slightly dimmed, the same for the desktop and for windows |
+| Corners | 16 px for surfaces, 12 px for the cards and tiles inside them, pills for buttons; 15 px for windows, like libadwaita |
+| Veils | 12 % on hover, 20 % when pressed or selected, 10 % for borders |
 
-## Performances
+## Performance
 
-Le flou est calculé une fois puis gardé en mémoire : il n'est refait que si quelque chose bouge à son endroit, et au plus 60 fois par seconde, même sur un écran plus rapide. Au repos, rien ne tourne.
+The blur is computed once and then kept in memory: it is only redone when something moves where it sits, and at most 60 times per second, even on a faster display. When the desktop is idle, nothing runs.
 
-Mesuré sur un écran 3440×1440 à 360 Hz (temps du fil principal de GNOME Shell) :
+Measured on a 3440×1440 display at 360 Hz (time spent by the GNOME Shell main thread):
 
-| Situation | Sans l'extension | Avec |
+| Situation | Without the extension | With it |
 |---|---|---|
-| Bureau au repos | 0 % | 0 % |
-| Un terminal qui défile en continu | 8 % | 10 % |
-| Une fenêtre floutée posée devant ce terminal | 7 % | 12 % |
+| Idle desktop | 0 % | 0 % |
+| A terminal scrolling continuously | 8 % | 10 % |
+| A blurred window in front of that terminal | 7 % | 12 % |
 
-## Prérequis
+## Requirements
 
-GNOME 51 (Wayland). Le script d'installation vise Arch Linux et CachyOS ; l'extension seule s'installe sur n'importe quel GNOME 51. Pas besoin du Gestionnaire d'extensions : tout passe par une commande fournie avec GNOME.
+GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the extension alone installs on any GNOME 51. You do not need the Extension Manager app: everything goes through a command that ships with GNOME.
 
-## Contenu du pack
+## What is in the pack
 
-| Élément | Rôle |
+| Item | Role |
 |---|---|
-| `unsiria-islands@unsiria.shell-extension.zip` | L'extension : îlot, dock, menus en verre, flou, coins arrondis des fenêtres, icônes d'applis toutes rondes. |
-| `gtk/` | Les couleurs Catppuccin Macchiato à l'intérieur des applis. |
-| `icons/Unsiria-Rond/` | Thème d'icônes rondes : Tela Circle sombre et les icônes ajoutées (Faugus, CachyOS…). |
-| `terminal/` | Le terminal Ghostty et sa config, fastfetch à la largeur de la fenêtre, prompt starship. |
-| `connexion/` | Le fond d'écran flouté sur l'écran de connexion. |
-| `install.sh` | Installe le tout en une fois. |
+| `unsiria-islands@unsiria.shell-extension.zip` | The extension: island, dock, glass menus, blur, rounded window corners, round app icons. |
+| `gtk/` | Catppuccin Macchiato colors inside apps. |
+| `icons/Unsiria-Rond/` | Round icon theme: Tela Circle dark plus a few added icons (Faugus, CachyOS…). |
+| `terminal/` | The Ghostty terminal and its config, fastfetch fitted to the window width, starship prompt. |
+| `connexion/` | The blurred wallpaper on the login screen. |
+| `install.sh` | Installs all of it in one go. |
 
-## Installer
+## Install
 
-1. Télécharge `unsiria-pack.zip` depuis la [dernière version](https://github.com/Unsirian/unsiria-islands/releases/latest), copie-le dans ton dossier personnel, décompresse-le **là** (pas sur la clé USB : elle perdrait les liens du thème d'icônes, et le script refuserait de continuer), puis ouvre un terminal dans le dossier obtenu.
-2. Lance :
+1. Download `unsiria-pack.zip` from the [latest release](https://github.com/Unsirian/unsiria-islands/releases/latest), copy it to your home folder and extract it **there** (not on a USB stick: it would lose the links of the icon theme, and the script would refuse to go on), then open a terminal in the extracted folder.
+2. Run:
 
    ```bash
    bash install.sh
    ```
 
-3. Ferme ta session, puis rouvre-la.
+3. Log out, then log back in.
 
-Tout est dans le pack et posé dans ton dossier personnel, sauf deux choses qui touchent au système : trois paquets, s'ils manquent (le thème `adw-gtk3` pour les couleurs des anciennes applis GTK 3, le terminal `ghostty` si tu le veux, et `starship` pour le prompt), et le fond de l'écran de connexion. Le script te demande pour cela ton mot de passe ; Internet ne sert qu'aux paquets. Il peut être relancé sans risque, par exemple pour mettre à jour.
+Everything is in the pack and goes into your home folder, except two things that touch the system: three packages, if they are missing (the `adw-gtk3` theme for the colors of older GTK 3 apps, the `ghostty` terminal if you want it, and `starship` for the prompt), and the login screen background. The script asks for your password for those; Internet is only needed for the packages. It can safely be run again, for example to update.
 
-Lance-le sans `sudo` devant : il refuse de tourner en administrateur, sinon tout irait dans le mauvais compte.
+Run it without `sudo`: it refuses to run as administrator, otherwise everything would land in the wrong account. The script's messages are in French.
 
-## Ce que fait le script
+## What the script does
 
-Avant tout, si Ghostty n'est pas installé, il te demande si tu le veux (Entrée pour oui, `n` pour non : sa config est alors sautée et ton terminal actuel reste). Il installe ensuite les paquets qui manquent (`sudo pacman -S adw-gtk-theme ghostty starship`), puis retire les applis livrées avec GNOME qui ne servent pas ici : Ptyxis (remplacé par Ghostty, et seulement si Ghostty est bien là), `malcontent` (contrôle parental), `gnome-power-manager`, `simple-scan`, `snapshot`, `gvfs-gphoto2` et `gvfs-nfs`. Une appli dont un autre paquet a besoin est laissée en place.
+First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme ghostty starship`), and removes the apps shipped with GNOME that are not needed here: Ptyxis (replaced by Ghostty, and only if Ghostty is really there), `malcontent` (parental controls), `gnome-power-manager`, `simple-scan`, `snapshot`, `gvfs-gphoto2` and `gvfs-nfs`. An app that another package needs is left in place.
 
-1. **Extension** : l'installe avec `gnome-extensions install`, puis l'active.
-2. **Couleurs des applis** :
-   - copie `gtk/gtk-4.0/gtk.css` et `gtk/gtk-3.0/gtk.css` dans `~/.config/` ;
-   - si un fichier différent s'y trouvait déjà, il est gardé à côté sous le nom `gtk.css.avant-unsiria` ;
-   - passe GNOME en style sombre ;
-   - donne aux applis Flatpak le droit de lire ces deux fichiers.
-3. **Icônes** : pose le thème `Unsiria-Rond` dans `~/.local/share/icons/` et le choisit comme thème d'icônes. Les applis que ce thème ne connaît pas, même installées plus tard, sont arrondies par l'extension dans le dock, la grille d'applis et Alt+Tab : une tuile carrée est découpée en rond, un logo sans fond est posé au centre d'un rond.
-4. **Terminal** :
-   - si Ghostty est là, pose ta config dans `~/.config/ghostty/config.ghostty` : thème Catppuccin Macchiato, police JetBrains Mono (fournie avec Ghostty), Ctrl+C/Ctrl+V pour copier-coller et Ctrl+Maj+C pour interrompre ;
-   - pose `~/.config/fastfetch/config.jsonc`, `~/.config/fish/functions/fastfetch.fish` (l'encadré suit la largeur de la fenêtre), `~/.config/starship.toml` et `~/.config/fish/conf.d/unsiria-starship.fish` (lance le prompt) ;
-   - comme pour les couleurs, un fichier différent déjà présent est gardé sous `….avant-unsiria`.
-5. **Écran de connexion** : affiche ton fond d'écran, flouté et assombri comme l'écran de verrouillage, au lieu du fond gris. Ce thème étant commun à tout le système, le script :
-   - garde une copie du thème d'origine de GNOME Shell dans `/usr/local/lib/unsiria/` ;
-   - remplace dans ce thème la règle du fond de l'écran de connexion, et y ajoute les couleurs Unsiria : boutons ronds, « Absent de la liste ? » et ligne du compte transparents sur le fond flouté (lisibles sur tout écran), encart du mot de passe en voile clair ;
-   - pose une règle pacman (`/etc/pacman.d/hooks/unsiria-connexion.hook`) qui refait ce remplacement après chaque mise à jour de GNOME ;
-   - crée `/var/lib/unsiria-connexion/`, où l'extension dépose l'image floutée : elle la refait seule quand tu changes de fond d'écran (les diaporamas `.xml` de GNOME sont ignorés).
-   Si plusieurs comptes installent le pack, c'est le fond du dernier qui s'affiche. Étape sautée hors d'Arch ou de CachyOS.
+1. **Extension**: installs it with `gnome-extensions install`, then enables it.
+2. **App colors**:
+   - copies `gtk/gtk-4.0/gtk.css` and `gtk/gtk-3.0/gtk.css` to `~/.config/`;
+   - if a different file was already there, it is kept next to it as `gtk.css.avant-unsiria`;
+   - switches GNOME to the dark style;
+   - lets Flatpak apps read these two files.
+3. **Icons**: puts the `Unsiria-Rond` theme in `~/.local/share/icons/` and selects it as the icon theme. Apps this theme does not know, even ones installed later, are rounded by the extension in the dock, the app grid and Alt+Tab: a square tile is cut into a circle, a logo with no background is centered on a disc.
+4. **Terminal**:
+   - if Ghostty is there, puts its config in `~/.config/ghostty/config.ghostty`: Catppuccin Macchiato theme, JetBrains Mono font (bundled with Ghostty), Ctrl+C/Ctrl+V to copy and paste and Ctrl+Shift+C to interrupt;
+   - puts `~/.config/fastfetch/config.jsonc`, `~/.config/fish/functions/fastfetch.fish` (the box follows the window width), `~/.config/starship.toml` and `~/.config/fish/conf.d/unsiria-starship.fish` (starts the prompt);
+   - as with the colors, a different file already there is kept as `….avant-unsiria`.
+5. **Login screen**: shows your wallpaper, blurred and dimmed like the lock screen, instead of the gray background. Since this theme is shared by the whole system, the script:
+   - keeps a copy of the original GNOME Shell theme in `/usr/local/lib/unsiria/`;
+   - replaces the login screen background rule in that theme, and adds the Unsiria colors: round buttons, "Not listed?" and the account row transparent over the blurred background (readable on any screen), password box under a light veil;
+   - adds a pacman hook (`/etc/pacman.d/hooks/unsiria-connexion.hook`) that redoes this replacement after each GNOME update;
+   - creates `/var/lib/unsiria-connexion/`, where the extension drops the blurred image: it redoes it on its own when you change your wallpaper (GNOME `.xml` slideshows are ignored).
+   If several accounts install the pack, the last one's wallpaper is shown. This step is skipped outside Arch and CachyOS.
 
-## Installer l'extension seule, à la main
+## Install the extension alone, by hand
 
 ```bash
 gnome-extensions install --force unsiria-islands@unsiria.shell-extension.zip
 ```
 
-Ferme ta session, rouvre-la, puis :
+Log out, log back in, then:
 
 ```bash
 gnome-extensions enable unsiria-islands@unsiria
 ```
 
-## Fenêtres opaques plutôt que translucides
+## Opaque windows instead of translucent ones
 
-Le flou derrière les applis vient du fichier `~/.config/gtk-4.0/gtk.css`. Pour des fenêtres opaques, remplace-le par sa variante :
+The blur behind apps comes from the file `~/.config/gtk-4.0/gtk.css`. For opaque windows, replace it with its variant:
 
 ```bash
 cp ~/.config/gtk-4.0/gtk.css.opaque ~/.config/gtk-4.0/gtk.css
 ```
 
-Les applis prennent le changement à leur prochain lancement.
+Apps pick up the change the next time they start.
 
-## Tout retirer
+## Remove everything
 
 ```bash
 gnome-extensions uninstall unsiria-islands@unsiria
@@ -172,24 +172,26 @@ rm ~/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml
 gsettings reset org.gnome.TextEditor style-scheme
 ```
 
-Un fichier que tu avais avant le pack est resté à côté, sous le nom `….avant-unsiria` : renomme-le pour le retrouver.
+A file you had before the pack is still next to the new one, as `….avant-unsiria`: rename it to get it back.
 
-Désactiver l'extension remet GNOME exactement comme avant : barre du haut, dash et boutons des fenêtres.
+Disabling the extension restores GNOME exactly as it was: top bar, dash and window buttons.
 
-## Le dépôt
+## The repository
 
-| Dossier | Contenu |
+| Folder | Contents |
 |---|---|
-| `unsiria-islands@unsiria/` | L'extension : `stylesheet.css` (couleurs et arrondis du bureau), `blur.js` (flou), `windows.js` (flou et coins des fenêtres), `panelLook.js` (îlot), `dock.js`, `glass.js` (menus et bannières), `autoHider.js` (masquage), `appIcons.js` (icônes rondes). |
-| `gtk/` | Couleurs des applis GTK 4 (translucide ou opaque) et GTK 3, thème de l'Éditeur de texte. |
-| `terminal/` | Config Ghostty, fastfetch, starship et fish. |
-| `connexion/` | Fond flouté et couleurs de l'écran de connexion. |
-| `icons/mes-icones/` | Icônes ajoutées au thème Tela Circle. |
-| `install.sh` | Le script d'installation du pack. |
-| `scripts/` | Outils de travail : `pack.sh` assemble le pack, `deploy.sh` copie l'extension sur le PC de test, `test.sh` lance les tests, `nested.sh` ouvre une session GNOME de test. |
-| `tests/` | Tests de la logique (géométrie du flou, masquage, icônes, scripts). |
+| `unsiria-islands@unsiria/` | The extension: `stylesheet.css` (desktop colors and corners), `blur.js` (blur), `windows.js` (window blur and corners), `panelLook.js` (island), `dock.js`, `glass.js` (menus and banners), `autoHider.js` (hiding), `appIcons.js` (round icons). |
+| `gtk/` | App colors for GTK 4 (translucent or opaque) and GTK 3, Text Editor color scheme. |
+| `terminal/` | Ghostty, fastfetch, starship and fish config. |
+| `connexion/` | Blurred background and colors of the login screen. |
+| `icons/mes-icones/` | Icons added to the Tela Circle theme. |
+| `install.sh` | The pack's install script. |
+| `scripts/` | Working tools: `pack.sh` builds the pack, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |
+| `tests/` | Tests of the logic (blur geometry, hiding, icons, scripts). |
 
-Les scripts travaillent sur un PC GNOME joint par SSH : copie `scripts/remote.conf.example` en `scripts/remote.conf` et indique-y ta machine.
+Code comments and the documents inside the folders are in French.
+
+The scripts work on a GNOME PC reached over SSH: copy `scripts/remote.conf.example` to `scripts/remote.conf` and fill in your machine.
 
 ```bash
 scripts/test.sh
@@ -199,21 +201,21 @@ scripts/test.sh
 scripts/pack.sh
 ```
 
-## Crédits et licences
+## Credits and licenses
 
-Unsiria Islands est distribué sous licence [GPL-3.0](LICENSE) : chacun peut l'utiliser et le modifier, à condition de partager ses modifications sous la même licence.
+Unsiria Islands is released under the [GPL-3.0](LICENSE) license: anyone may use and modify it, provided they share their changes under the same license.
 
-Il repose sur le travail d'autres projets. Rien de ce qui suit n'est de moi, et tout le mérite en revient à leurs auteurs :
+It builds on the work of other projects. None of what follows is mine, and all credit for it goes to their authors:
 
-| Projet | Ce qui en vient | Licence |
+| Project | What comes from it | License |
 |---|---|---|
-| [Catppuccin](https://github.com/catppuccin/catppuccin) | La palette Macchiato, utilisée partout : bureau, applis, terminal, écran de connexion. | MIT |
-| [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme), de Vince Liuice | Le thème d'icônes `Unsiria-Rond` du pack **est** Tela Circle sombre, tel quel, complété par les quelques icônes de `icons/mes-icones/`. `steam.svg` est une icône Tela retouchée. Les icônes Tela ne sont pas dans ce dépôt : elles sont récupérées chez leur auteur à l'assemblage du pack, et sa liste d'auteurs (`AUTHORS`) est jointe au thème. | Dérivé de [Tela](https://github.com/vinceliuice/Tela-icon-theme) (GPL-3.0), [Numix Circle](https://github.com/numixproject/numix-icon-theme-circle) (GPL-3.0), [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (GPL-3.0) et [Paper](https://github.com/snwh/paper-icon-theme) (CC BY-SA 4.0) |
-| [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) et [Mutter](https://gitlab.gnome.org/GNOME/mutter) | Le bureau que l'extension habille. Le calcul du flou reprend celui de Mutter (`clutter-blur.c`). | Licences libres du projet GNOME (GPL et LGPL) |
-| [Faugus Launcher](https://github.com/Faugus/faugus-launcher) | Son logo, mis à la taille des autres icônes. | MIT |
-| [CachyOS](https://cachyos.org) | Les logos de CachyOS Hello, du gestionnaire de noyaux et de l'installateur de paquets, redessinés en rond. | Logos de leur projet |
-| Steam | Son logo, marque de Valve. | — |
+| [Catppuccin](https://github.com/catppuccin/catppuccin) | The Macchiato palette, used everywhere: desktop, apps, terminal, login screen. | MIT |
+| [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme), by Vince Liuice | The pack's `Unsiria-Rond` icon theme **is** Tela Circle dark, as is, plus the few icons in `icons/mes-icones/`. `steam.svg` is a retouched Tela icon. The Tela icons are not in this repository: they are fetched from their author when the pack is built, and its list of authors (`AUTHORS`) is shipped with the theme. | Derived from [Tela](https://github.com/vinceliuice/Tela-icon-theme) (GPL-3.0), [Numix Circle](https://github.com/numixproject/numix-icon-theme-circle) (GPL-3.0), [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (GPL-3.0) and [Paper](https://github.com/snwh/paper-icon-theme) (CC BY-SA 4.0) |
+| [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) and [Mutter](https://gitlab.gnome.org/GNOME/mutter) | The desktop this extension dresses up. The blur math follows Mutter's (`clutter-blur.c`). | Free licenses of the GNOME project (GPL and LGPL) |
+| [Faugus Launcher](https://github.com/Faugus/faugus-launcher) | Its logo, resized to match the other icons. | MIT |
+| [CachyOS](https://cachyos.org) | The logos of CachyOS Hello, the kernel manager and the package installer, redrawn as round icons. | Logos of their project |
+| Steam | Its logo, a trademark of Valve. | — |
 
-Le pack règle aussi des logiciels qu'il ne contient pas : [Ghostty](https://github.com/ghostty-org/ghostty) (MIT), [starship](https://github.com/starship/starship) (ISC), [fastfetch](https://github.com/fastfetch-cli/fastfetch) (MIT) et le thème [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) (LGPL-2.1), installés depuis les dépôts de la distribution.
+The pack also configures software it does not contain: [Ghostty](https://github.com/ghostty-org/ghostty) (MIT), [starship](https://github.com/starship/starship) (ISC), [fastfetch](https://github.com/fastfetch-cli/fastfetch) (MIT) and the [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) theme (LGPL-2.1), installed from the distribution's repositories.
 
-Le fond d'écran visible sur les captures ne fait pas partie du projet.
+The wallpaper visible in the screenshots is not part of the project.
