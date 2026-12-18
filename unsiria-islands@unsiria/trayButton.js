@@ -1,0 +1,332 @@
+import Clutter from 'gi://Clutter';
+import Cogl from 'gi://Cogl';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import St from 'gi://St';
+
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+
+import {menuTree} from './lib/dbusMenu.js';
+import {TRAY_CLASS} from './lib/islandOrder.js';
+import {choosePixmap} from './lib/trayLogic.js';
+
+// Written with "AppIndicator and KStatusNotifierItem Support" as the reference
+// (https://github.com/ubuntu/gnome-shell-extension-appindicator, GPL-2.0-or-later): turning
+// off the panel's click gesture on GNOME 51, showing an app's raw image through
+// St.ImageContent, asking for the menu before reading it, and the activation token.
+
+const ITEM_INTERFACE = 'org.kde.StatusNotifierItem';
+const MENU_INTERFACE = 'com.canonical.dbusmenu';
+const ICON_SIZE = 16;
+
+// The icon of one app in the island, as the app describes it over D-Bus (StatusNotifierItem),
+// with its menu (dbusmenu). Left click: the app's main action, or its menu when it has none;
+// right click: its menu; middle click and wheel are passed on.
+// An app that answers badly or leaves mid-call only loses its icon or its menu: nothing is logged.
+export const TrayButton = GObject.registerClass(
+class TrayButton extends PanelMenu.Button {
+    // `iconTheme`: an St.IconTheme, to tell whether an icon name exists.
+    _init({busName, path}, iconTheme) {
+        super._init(0.5, busName, false);
+        this._busName = busName;
+        this._path = path;
+        this._iconTheme = iconTheme;
+        this._cancellable = new Gio.Cancellable();
+        this.add_style_class_name(TRAY_CLASS);
+        // Clicks are sorted out below, not by the panel's "any click opens the menu".
+        this._clickGesture.set_enabled(false);
+
+        this._icon = new St.Icon({style_class: 'system-status-icon', icon_size: ICON_SIZE});
+        this.add_child(this._icon);
+        // Shown once the app has told what its icon is.
+        this.hide();
+
+        // Most apps do not send the standard "properties changed" signal: any signal of theirs
+        // (new icon, new status…) is a reason to read them again.
+        this._signalId = Gio.DBus.session.signal_subscribe(busName, ITEM_INTERFACE, null, path, null,
+            Gio.DBusSignalFlags.NONE, () => this._queueRefresh());
+        this.menu.connect('open-state-changed', (menu, open) => {
+            // The app may want to update its menu before it shows.
+            if (open)
+                this._callMenu('AboutToShow', new GLib.Variant('(i)', [0]), reply => reply?.deepUnpack()[0] && this._loadMenu());
+        });
+        this.connect('destroy', () => this._onTrayDestroy());
+        this.refresh();
+    }
+
+    // Calls the app, then `done` with its answer, or with null when it failed or left.
+    _call(path, iface, method, params, done) {
+        const cancellable = this._cancellable;
+        Gio.DBus.session.call(this._busName, path, iface, method, params, null,
+            Gio.DBusCallFlags.NONE, -1, cancellable, (connection, result) => {
+                let reply = null;
+                try {
+                    reply = connection.call_finish(result);
+                } catch {
+                    // App gone, not answering, or without that method.
+                }
+                if (!cancellable.is_cancelled())
+                    done?.(reply);
+            });
+    }
+
+    _callItem(method, params, done) {
+        this._call(this._path, ITEM_INTERFACE, method, params, done);
+    }
+
+    _callMenu(method, params, done) {
+        if (this._menuPath)
+            this._call(this._menuPath, MENU_INTERFACE, method, params, done);
+    }
+
+    // Several signals in a row: one single read.
+    _queueRefresh() {
+        this._refreshId ??= GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._refreshId = null;
+            this.refresh();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    refresh() {
+        this._call(this._path, 'org.freedesktop.DBus.Properties', 'GetAll',
+            new GLib.Variant('(s)', [ITEM_INTERFACE]), reply => {
+                let props = null;
+                try {
+                    [props] = reply.recursiveUnpack();
+                } catch {
+                    // No answer, or not the expected one.
+                }
+                this._show(props);
+            });
+    }
+
+    _show(props) {
+        // An app asking for attention may have a second icon for that; else its usual one.
+        const icons = props ? [[props.IconName, props.IconPixmap]] : [];
+        if (props?.Status === 'NeedsAttention')
+            icons.unshift([props.AttentionIconName, props.AttentionIconPixmap]);
+        let gicon = null;
+        for (const [name, pixmaps] of icons)
+            gicon ??= this._namedIcon(name, props.IconThemePath) ?? this._pixmapIcon(pixmaps);
+        if (gicon)
+            this._icon.gicon = gicon;
+        this.visible = Boolean(gicon) && props.Status !== 'Passive';
+
+        this._itemIsMenu = props?.ItemIsMenu === true;
+        // "/NO_DBUSMENU" is how KDE apps say they have no menu to read.
+        const hasMenu = typeof props?.Menu === 'string' && !['/', '/NO_DBUSMENU'].includes(props.Menu);
+        this._setMenuPath(hasMenu ? props.Menu : null);
+    }
+
+    // An icon given by name: a file, a name looked up in the app's own folder (flat, or laid
+    // out like an icon theme), or a name of the icon theme.
+    _namedIcon(name, themePath) {
+        if (typeof name !== 'string' || !name)
+            return null;
+        if (name.startsWith('/'))
+            return this._fileIcon(name);
+        if (typeof themePath === 'string' && themePath) {
+            const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
+            const file = ['png', 'svg'].map(extension => `${themePath}/${name}.${extension}`)
+                .find(path => GLib.file_test(path, GLib.FileTest.EXISTS)) ??
+                this._appIconTheme(themePath)
+                    .lookup_icon_for_scale(name, ICON_SIZE, scaleFactor, St.IconLookupFlags.FORCE_SIZE)
+                    ?.get_filename();
+            if (file)
+                return this._fileIcon(file);
+        }
+        return this._iconTheme.has_icon(name) ? new Gio.ThemedIcon({name}) : null;
+    }
+
+    _fileIcon(path) {
+        return GLib.file_test(path, GLib.FileTest.EXISTS) ? Gio.FileIcon.new(Gio.File.new_for_path(path)) : null;
+    }
+
+    // The app's own folder as an icon theme, kept while the app keeps pointing to it.
+    _appIconTheme(themePath) {
+        if (this._appThemePath !== themePath) {
+            this._appThemePath = themePath;
+            this._appTheme = new St.IconTheme();
+            this._appTheme.append_search_path(themePath);
+        }
+        return this._appTheme;
+    }
+
+    // An icon given as raw images (ARGB, several sizes).
+    _pixmapIcon(pixmaps) {
+        const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
+        const pixmap = choosePixmap(pixmaps, ICON_SIZE * scaleFactor);
+        if (!pixmap)
+            return null;
+        const [width, height, bytes] = pixmap;
+        const image = new St.ImageContent({preferredWidth: width, preferredHeight: height});
+        image.set_bytes(global.stage.context.get_backend().get_cogl_context(), bytes,
+            Cogl.PixelFormat.ARGB_8888, width, height, width * 4);
+        return image;
+    }
+
+    // The app's menu lives at `path`; it is read now, then each time the app says it changed.
+    _setMenuPath(path) {
+        if (path === this._menuPath)
+            return;
+        if (this._menuSignalId)
+            Gio.DBus.session.signal_unsubscribe(this._menuSignalId);
+        this._menuSignalId = null;
+        this._menuPath = path;
+        this.menu.removeAll();
+        if (!path)
+            return;
+        this._menuSignalId = Gio.DBus.session.signal_subscribe(this._busName, MENU_INTERFACE, null, path, null,
+            Gio.DBusSignalFlags.NONE, () => this._queueMenu());
+        this._prepareMenu();
+    }
+
+    // Some apps only fill their menu once told it is about to show.
+    _prepareMenu(done) {
+        this._callMenu('AboutToShow', new GLib.Variant('(i)', [0]), () => this._loadMenu(done));
+    }
+
+    _queueMenu() {
+        this._menuId ??= GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._menuId = null;
+            this._loadMenu();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _loadMenu(done) {
+        this._callMenu('GetLayout', new GLib.Variant('(iias)', [0, -1, []]), reply => {
+            let nodes = [];
+            try {
+                nodes = menuTree(reply.recursiveUnpack()[1]);
+            } catch {
+                // No answer, or not the expected one: no menu.
+            }
+            this._fill(this.menu, nodes);
+            if (this.menu.isEmpty())
+                this.menu.close();
+            done?.();
+        });
+    }
+
+    _fill(menu, nodes) {
+        menu.removeAll();
+        for (const node of nodes) {
+            let item;
+            if (node.kind === 'separator') {
+                item = new PopupMenu.PopupSeparatorMenuItem();
+            } else if (node.kind === 'submenu') {
+                item = new PopupMenu.PopupSubMenuMenuItem(node.label);
+                this._fill(item.menu, node.children);
+            } else {
+                item = new PopupMenu.PopupMenuItem(node.label);
+                if (node.toggle === 'check')
+                    item.setOrnament(node.checked ? PopupMenu.Ornament.CHECK : PopupMenu.Ornament.NONE);
+                else if (node.toggle === 'radio')
+                    item.setOrnament(node.checked ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NO_DOT);
+                item.connect('activate', () => this._callMenu('Event',
+                    new GLib.Variant('(isvu)', [node.id, 'clicked', new GLib.Variant('i', 0), global.get_current_time()])));
+            }
+            if (node.kind !== 'separator')
+                item.setSensitive(node.enabled);
+            menu.addMenuItem(item);
+        }
+    }
+
+    // The app's menu, or its own way of showing one when it gave none to read.
+    _toggleMenu(position) {
+        if (!this._menuPath) {
+            this._callItem('ContextMenu', position);
+        } else if (!this.menu.isEmpty()) {
+            this.menu.toggle();
+        } else {
+            // Still empty: asked once more, in case the app was waiting for this click.
+            this._prepareMenu(() => {
+                if (this.menu.isEmpty())
+                    this._callItem('ContextMenu', position);
+                else
+                    this.menu.open();
+            });
+        }
+    }
+
+    // The app's main action. On Wayland an app may only raise its window with a token from
+    // the shell, so it gets one first.
+    _activate(position, time) {
+        const token = global.create_app_launch_context(time, -1).get_startup_notify_id(null, []);
+        this._callItem('ProvideXdgActivationToken', new GLib.Variant('(s)', [token ?? '']), () =>
+            this._callItem('Activate', position, reply => reply ?? this._toggleMenu(position)));
+    }
+
+    vfunc_button_press_event(event) {
+        const position = new GLib.Variant('(ii)', event.get_coords().map(Math.round));
+        switch (event.get_button()) {
+        case Clutter.BUTTON_PRIMARY:
+            if (this._itemIsMenu || this.menu.isOpen)
+                this._toggleMenu(position);
+            else
+                this._activate(position, event.get_time());
+            break;
+        case Clutter.BUTTON_MIDDLE:
+            this._callItem('SecondaryActivate', position);
+            break;
+        case Clutter.BUTTON_SECONDARY:
+            this._toggleMenu(position);
+            break;
+        }
+        return Clutter.EVENT_STOP;
+    }
+
+    vfunc_scroll_event(event) {
+        const scroll = {
+            [Clutter.ScrollDirection.UP]: [-1, 'vertical'],
+            [Clutter.ScrollDirection.DOWN]: [1, 'vertical'],
+            [Clutter.ScrollDirection.LEFT]: [-1, 'horizontal'],
+            [Clutter.ScrollDirection.RIGHT]: [1, 'horizontal'],
+        }[event.get_scroll_direction()];
+        if (scroll)
+            this._callItem('Scroll', new GLib.Variant('(is)', scroll));
+        return Clutter.EVENT_STOP;
+    }
+
+    _onTrayDestroy() {
+        this._cancellable.cancel();
+        Gio.DBus.session.signal_unsubscribe(this._signalId);
+        if (this._menuSignalId)
+            Gio.DBus.session.signal_unsubscribe(this._menuSignalId);
+        for (const id of [this._refreshId, this._menuId]) {
+            if (id)
+                GLib.source_remove(id);
+        }
+    }
+});
+
+// The icon of an app that still draws its own little window (XEmbed: Wine apps, older
+// toolkits). GNOME embeds that window; clicks are passed on and the app shows its own menu.
+// Adapted from IndicatorStatusTrayIcon in "AppIndicator and KStatusNotifierItem Support"
+// (https://github.com/ubuntu/gnome-shell-extension-appindicator, GPL-2.0-or-later).
+export const LegacyTrayButton = GObject.registerClass(
+class LegacyTrayButton extends PanelMenu.Button {
+    // `icon`: the Shell.TrayIcon GNOME made for the app.
+    _init(icon) {
+        super._init(0.5, icon.title ?? '', true);
+        this.add_style_class_name(TRAY_CLASS);
+
+        const size = ICON_SIZE * St.ThemeContext.get_for_stage(global.stage).scaleFactor;
+        icon.set({
+            width: size,
+            height: size,
+            xAlign: Clutter.ActorAlign.CENTER,
+            yAlign: Clutter.ActorAlign.CENTER,
+        });
+        // Same room around it as around the other icons.
+        this.add_child(new St.Bin({style_class: 'system-status-icon', child: icon}));
+        this.connect('button-release-event', (actor, event) => {
+            icon.click(event);
+            return Clutter.EVENT_STOP;
+        });
+    }
+});

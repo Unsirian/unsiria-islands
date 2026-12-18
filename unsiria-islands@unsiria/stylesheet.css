@@ -43,6 +43,13 @@
   color: #cad3f5;
 }
 
+/* Tray icons sit closer together than GNOME's panel buttons: with the usual padding, three
+   background apps would take more room than the clock. */
+#panel.unsiria-islands-panel #panelCenter .panel-button.unsiria-islands-tray {
+  -natural-hpadding: 4px;
+  -minimum-hpadding: 4px;
+}
+
 /* Hover and open menu: Macchiato light veil instead of GNOME's white, at the same
    strengths as in the dock and the menus. */
 #panel.unsiria-islands-panel #panelCenter .panel-button:hover,
