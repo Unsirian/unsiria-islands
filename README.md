@@ -105,7 +105,7 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
    - keeps a copy of the original GNOME Shell theme in `/usr/local/lib/unsiria/`;
    - replaces the login screen background rule in that theme, and adds the Unsiria colors: round buttons, "Not listed?" and the account row transparent over the blurred background (readable on any screen), password box under a light veil;
    - adds a pacman hook (`/etc/pacman.d/hooks/unsiria-login.hook`) that redoes this replacement after each GNOME update;
-   - creates `/var/lib/unsiria-login/`, where the extension drops the blurred image: it redoes it on its own when you change your wallpaper (GNOME `.xml` slideshows are ignored).
+   - creates `/var/lib/unsiria-login/`, where the blurred image goes: the install makes the first one, then the extension redoes it on its own when you change your wallpaper (GNOME `.xml` slideshows are ignored).
    If several accounts install the pack, the last one's wallpaper is shown. This step is skipped outside Arch and CachyOS.
 
 ## Install the extension alone, by hand

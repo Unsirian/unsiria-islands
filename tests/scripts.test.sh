@@ -77,6 +77,10 @@ check "install.sh installs the Macchiato color scheme of Text Editor and selects
 check "install.sh sets up the blurred login screen background (a single password prompt)" \
     'grep -qx "sudo bash login/login.sh $(id -un)" "$W/log"'
 
+# The first login image needs a screen to measure: there is none here, the install goes on.
+check "install.sh tries to make the first login image, and runs to the end when it cannot" \
+    'grep -q "^Login screen: first image not made" "$W/output" && grep -q "^Done" "$W/output"'
+
 setup; rm "$W/base/gjs"   # system without gjs: the step is skipped, the rest goes on
 INSTALLED="" REQUIRED="" install
 ln -s "$(command -v gjs)" "$W/base/gjs"
