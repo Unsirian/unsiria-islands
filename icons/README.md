@@ -1,29 +1,29 @@
-# Icônes
+# Icons
 
-Le pack installe un seul thème d'icônes, `Unsiria-Rond` : [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme) sombre, pris sur sa branche master au moment du pack, avec les icônes de `mes-icones/` copiées par-dessus. Elles complètent les applis que Tela ne connaît pas, ou remplacent une de ses icônes.
+The pack installs a single icon theme, `Unsiria-Round`: [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme) dark, taken from its master branch when the pack is built, with the icons of `custom/` copied on top. They cover apps Tela does not know, or replace one of its icons.
 
-Tela Circle est l'œuvre de Vince Liuice, à partir de Tela, Numix Circle, Papirus et Paper : sa liste d'auteurs (`AUTHORS`) est copiée dans le thème du pack.
+Tela Circle is the work of Vince Liuice, based on Tela, Numix Circle, Papirus and Paper: its list of authors (`AUTHORS`) is copied into the pack's theme.
 
-Les applis qui n'ont d'icône ni dans Tela ni ici (Serein, WowUp, Tinker…) sont arrondies automatiquement par l'extension (`appIcons.js`) : rien à ajouter à la main pour une nouvelle appli.
+Apps that have an icon neither in Tela nor here (Serein, WowUp, Tinker…) are rounded automatically by the extension (`appIcons.js`): nothing to add by hand for a new app.
 
-## Icônes ajoutées
+## Added icons
 
-Dans `mes-icones/scalable/apps/`, au style Tela Circle : rond plein, dessin blanc.
+In `custom/scalable/apps/`, in the Tela Circle style: solid disc, white artwork.
 
-| Fichier | Appli |
+| File | App |
 |---|---|
-| `io.github.Faugus.faugus-launcher.svg` | Faugus Launcher : son logo d'origine (déjà rond), mis à la taille des ronds Tela |
-| `cachyos-pi.svg` | Installateur de paquets CachyOS |
+| `io.github.Faugus.faugus-launcher.svg` | Faugus Launcher: its original logo (already round), resized to match the Tela discs |
+| `cachyos-pi.svg` | CachyOS package installer |
 | `org.cachyos.hello.svg` | CachyOS Hello |
-| `org.cachyos.KernelManager.svg` | Gestionnaire de noyaux CachyOS |
-| `steam.svg` | Steam : l'icône Tela, avec un seul bleu nuit sur tout le rond au lieu de deux anneaux, et le logo agrandi pour garder le même poids que les autres |
+| `org.cachyos.KernelManager.svg` | CachyOS kernel manager |
+| `steam.svg` | Steam: the Tela icon, with a single midnight blue over the whole disc instead of two rings, and the logo enlarged to keep the same weight as the others |
 
-Les applis COSMIC (terminal, fichiers, éditeur, moniteur, capture, lecteur, visionneuse) et les lecteurs audio et vidéo de GNOME (Decibels, Showtime) reprennent l'icône Tela de l'appli équivalente. Ce sont de simples raccourcis vers ces icônes : ils suivent Tela si elle change.
+COSMIC apps (terminal, files, editor, monitor, screenshot, player, viewer) and GNOME's audio and video players (Decibels, Showtime) reuse the Tela icon of the equivalent app. They are plain links to those icons: they follow Tela if it changes.
 
-## Ajouter ou remplacer une icône
+## Adding or replacing an icon
 
-1. Nomme-la comme la ligne `Icon=` du fichier `.desktop` de l'appli.
-2. Pose-la dans `mes-icones/scalable/apps/`.
-3. Refais le pack.
+1. Name it like the `Icon=` line of the app's `.desktop` file.
+2. Put it in `custom/scalable/apps/`.
+3. Rebuild the pack.
 
-`scripts/pack.sh` télécharge Tela Circle, en fait un dossier autonome et y copie `mes-icones/`. Une mise à jour de Tela garde donc toujours tes icônes.
+`scripts/pack.sh` downloads Tela Circle, turns it into a standalone folder and copies `custom/` into it. An update of Tela therefore always keeps your icons.

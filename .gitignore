@@ -3,7 +3,7 @@
 .superpowers/
 dist/
 .DS_Store
-# Propres à ma machine ou hors sujet : adresse du PC de test, documents de travail, sauvegardes de jeux.
+# Specific to my machine or off topic: test PC address, working documents, game backups.
 scripts/remote.conf
 docs/superpowers/
 jeux/

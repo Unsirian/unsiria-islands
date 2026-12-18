@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Prépare dans dist/ :
-# - le .zip de l'extension (pour extensions.gnome.org) ;
-# - le pack complet pour un GNOME tout neuf : extension, couleurs des applis, terminal,
-#   thème d'icônes Unsiria-Rond (Tela Circle sombre, master, + icons/mes-icones), fond de
-#   l'écran de connexion (connexion/) et install.sh.
-# Le pack est assemblé sur la machine cible : le script de Tela Circle demande Linux. Tela
-# Circle est récupéré ici puis envoyé là-bas : la machine cible n'a pas besoin de git.
+# Builds in dist/:
+# - the extension .zip (for extensions.gnome.org);
+# - the full pack for a fresh GNOME: extension, app colors, terminal, Unsiria-Round icon
+#   theme (Tela Circle dark, master, + icons/custom), login screen background (login/) and
+#   install.sh.
+# The pack is assembled on the target machine: Tela Circle's script needs Linux. Tela Circle
+# is fetched here and sent over: the target machine does not need git.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/remote.conf
@@ -13,19 +13,19 @@ mkdir -p dist
 rm -f "dist/$UUID.shell-extension.zip" dist/unsiria-pack.zip
 (cd "$UUID" && COPYFILE_DISABLE=1 zip -qrX "../dist/$UUID.shell-extension.zip" . -x '.*' -x '*/.*')
 
-echo "Assemblage du pack sur $HOST (Tela Circle master)…"
+echo "Assembling the pack on $HOST (Tela Circle master)…"
 REMOTE=/tmp/unsiria-pack-build
-ssh "${SSH_OPTS[@]}" "$HOST" bash -s <<< "rm -rf $REMOTE && mkdir -p $REMOTE/pack $REMOTE/mes-icones"
-COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf - README.md LICENSE install.sh gtk terminal connexion "dist/$UUID.shell-extension.zip" \
+ssh "${SSH_OPTS[@]}" "$HOST" bash -s <<< "rm -rf $REMOTE && mkdir -p $REMOTE/pack $REMOTE/custom"
+COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf - README.md LICENSE install.sh gtk terminal login "dist/$UUID.shell-extension.zip" \
     | ssh "${SSH_OPTS[@]}" "$HOST" bash -s -c "'tar -xf - -C $REMOTE/pack && mv $REMOTE/pack/dist/* $REMOTE/pack/ && rmdir $REMOTE/pack/dist'"
-COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -C icons/mes-icones -cf - . \
-    | ssh "${SSH_OPTS[@]}" "$HOST" tar -xf - -C "$REMOTE/mes-icones"
-# Sans copie de travail ici : un disque de Mac confond majuscules et minuscules dans les noms.
+COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -C icons/custom -cf - . \
+    | ssh "${SSH_OPTS[@]}" "$HOST" tar -xf - -C "$REMOTE/custom"
+# No working copy here: a Mac disk does not tell upper and lower case apart in names.
 TELA=$(mktemp -d)
 trap 'rm -rf "$TELA"' EXIT
 git clone -q --bare --depth 1 https://github.com/vinceliuice/Tela-circle-icon-theme "$TELA"
 git -C "$TELA" archive HEAD | ssh "${SSH_OPTS[@]}" "$HOST" bash -s -c "'mkdir $REMOTE/src && tar -xf - -C $REMOTE/src'"
-git -C "$TELA" log -1 --format="Tela-circle master %h du %cs" | ssh "${SSH_OPTS[@]}" "$HOST" bash -s -c "'cat > $REMOTE/version'"
+git -C "$TELA" log -1 --format="Tela-circle master %h, %cs" | ssh "${SSH_OPTS[@]}" "$HOST" bash -s -c "'cat > $REMOTE/version'"
 ssh "${SSH_OPTS[@]}" "$HOST" bash -s <<'EOS' > dist/unsiria-pack.zip
 set -euo pipefail
 REMOTE=/tmp/unsiria-pack-build
@@ -35,10 +35,10 @@ mkdir -p out pack/icons
 src/install.sh -d $REMOTE/out standard >/dev/null
 cd out
 
-# Thème autonome fait de la version sombre : ce qu'elle emprunte à la version de base (par
-# liens) y est copié pour de vrai, une seule fois ; les liens suivants vers la même chose
-# pointent sur cette copie.
-name=Unsiria-Rond
+# Standalone theme made from the dark variant: what it borrows from the base variant (through
+# links) is really copied into it, only once; later links to the same thing point to that
+# copy.
+name=Unsiria-Round
 cp -a Tela-circle-dark $name
 declare -A copied=()
 while read -r link; do
@@ -49,10 +49,10 @@ while read -r link; do
     else cp -a "$real" "$link"; copied[$real]=$link; fi
 done < <(find $name -type l | sort)
 rm -f $name/icon-theme.cache
-sed -i "s/^Name=.*/Name=$name/; s/^Comment=.*/Comment=Tela Circle sombre, complété par les icônes dessinées pour Unsiria/" $name/index.theme
-cp ../version $name/VERSION-ORIGINE
-cp ../src/AUTHORS $name/AUTHORS   # les auteurs de Tela Circle et de ses sources
-cp -R ../mes-icones/. $name/   # tes icônes par-dessus
+sed -i "s/^Name=.*/Name=$name/; s/^Comment=.*/Comment=Tela Circle dark, plus the icons drawn for Unsiria/" $name/index.theme
+cp ../version $name/UPSTREAM-VERSION
+cp ../src/AUTHORS $name/AUTHORS   # the authors of Tela Circle and of its sources
+cp -R ../custom/. $name/   # your icons on top
 mv $name ../pack/icons/
 cd ../pack && bsdtar --format zip -cf - .
 cd / && rm -rf $REMOTE

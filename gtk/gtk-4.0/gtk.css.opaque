@@ -1,5 +1,5 @@
-/* Catppuccin Macchiato, accent Blue — applis GTK 4 / libadwaita.
- Créé avec l'extension Unsiria Islands. Supprimer ce fichier pour revenir au thème GNOME. */
+/* Catppuccin Macchiato, Blue accent — GTK 4 / libadwaita apps.
+ Made with the Unsiria Islands extension. Delete this file to go back to the GNOME theme. */
 
 :root {
   --accent-bg-color: #8aadf4;
@@ -53,7 +53,7 @@
   --scrollbar-outline-color: rgb(0 0 12 / 50%);
 }
 
-/* Seuls éléments que libadwaita peint avec un gris écrit en dur : on leur redonne les couleurs du thème
- (bandeau en bas des fenêtres comme les dialogues, infobulles comme les menus). */
+/* The only elements libadwaita paints with a hard-coded gray: they get the theme colors back
+ (toast at the bottom of windows like the dialogs, tooltips like the menus). */
 toast { background: var(--dialog-bg-color); color: var(--dialog-fg-color); }
 tooltip.background { background-color: var(--popover-bg-color); color: var(--popover-fg-color); }

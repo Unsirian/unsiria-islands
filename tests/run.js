@@ -20,7 +20,7 @@ for (const file of files) {
             passed++;
         } catch (e) {
             failed++;
-            print(`ÉCHEC ${file} › ${name} : ${e.message}`);
+            print(`FAIL ${file} › ${name}: ${e.message}`);
         }
     }
 }

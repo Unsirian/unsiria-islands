@@ -1,14 +1,14 @@
-# Thème Catppuccin Macchiato pour les applis GTK
+# Catppuccin Macchiato theme for GTK apps
 
-Fichiers à poser dans `~/.config/gtk-4.0/` et `~/.config/gtk-3.0/` (le script `install.sh` le fait).
+Files to put in `~/.config/gtk-4.0/` and `~/.config/gtk-3.0/` (the `install.sh` script does it).
 
-- GTK 4 : fonds translucides ; l'extension floute ce qui se trouve derrière les fenêtres (fond d'écran et autres fenêtres).
-  Les barres de titre que GNOME dessine pour les anciennes applis restent opaques.
-  `gtk.css.opaque` est la même palette, sans transparence.
-- GTK 3 : opaque, avec le thème `adw-gtk3-dark`.
-- Éditeur de texte : `gtksourceview-5/styles/unsiria-macchiato.xml` dans `~/.local/share/gtksourceview-5/styles/`,
-  choisi avec `gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato`. Ce thème de coloration
-  n'a pas de fond : la zone d'écriture garde celui du thème des applis.
-- Applis Flatpak : `flatpak override --user --filesystem=xdg-config/gtk-4.0:ro --filesystem=xdg-config/gtk-3.0:ro`.
+- GTK 4: translucent backgrounds; the extension blurs what lies behind the windows (wallpaper and other windows).
+  Title bars that GNOME draws for older apps stay opaque.
+  `gtk.css.opaque` is the same palette, without transparency.
+- GTK 3: opaque, with the `adw-gtk3-dark` theme.
+- Text Editor: `gtksourceview-5/styles/unsiria-macchiato.xml` goes in `~/.local/share/gtksourceview-5/styles/`,
+  selected with `gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato`. This color scheme
+  has no background: the editing area keeps the one of the app theme.
+- Flatpak apps: `flatpak override --user --filesystem=xdg-config/gtk-4.0:ro --filesystem=xdg-config/gtk-3.0:ro`.
 
-Pour revenir au thème GNOME : supprimer ces fichiers, remettre le thème `Adwaita` et, dans l'Éditeur de texte, le style « Adwaita ».
+To go back to the GNOME theme: delete these files, set the `Adwaita` theme again and, in Text Editor, the "Adwaita" style.

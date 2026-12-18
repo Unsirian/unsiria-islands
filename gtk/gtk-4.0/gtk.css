@@ -1,7 +1,7 @@
-/* Catppuccin Macchiato, accent Blue — applis GTK 4 / libadwaita.
- Fonds translucides : l'extension Unsiria Islands floute ce qui se trouve derrière les fenêtres.
- Version opaque : gtk.css.opaque.
- Créé avec l'extension Unsiria Islands. Supprimer ce fichier pour revenir au thème GNOME. */
+/* Catppuccin Macchiato, Blue accent — GTK 4 / libadwaita apps.
+ Translucent backgrounds: the Unsiria Islands extension blurs what lies behind the windows.
+ Opaque variant: gtk.css.opaque.
+ Made with the Unsiria Islands extension. Delete this file to go back to the GNOME theme. */
 
 :root {
   --accent-bg-color: #8aadf4;
@@ -55,19 +55,19 @@
   --scrollbar-outline-color: rgb(0 0 12 / 50%);
 }
 
-/* Barres de titre que GNOME dessine lui-même pour les anciennes applis : opaques,
- l'extension ne floute rien derrière ces fenêtres. */
+/* Title bars that GNOME draws itself for older apps: opaque, the extension blurs nothing
+ behind those windows. */
 window.ssd-frame headerbar {
   background-color: #1e2030;
 }
 
-/* Dialogues ouverts dans une fenêtre (Préférences, À propos…) : libadwaita leur donne le fond
- translucide des fenêtres, mais rien n'est flouté derrière eux. Opaques, comme les dialogues du bureau. */
+/* Dialogs opened inside a window (Preferences, About…): libadwaita gives them the translucent
+ window background, but nothing is blurred behind them. Opaque, like the desktop's dialogs. */
 dialog-host > dialog.background sheet {
   background-color: #24273a;
 }
 
-/* Seuls éléments que libadwaita peint avec un gris écrit en dur : on leur redonne les couleurs du thème
- (bandeau en bas des fenêtres comme les dialogues, infobulles comme les menus). */
+/* The only elements libadwaita paints with a hard-coded gray: they get the theme colors back
+ (toast at the bottom of windows like the dialogs, tooltips like the menus). */
 toast { background: var(--dialog-bg-color); color: var(--dialog-fg-color); }
 tooltip.background { background-color: var(--popover-bg-color); color: var(--popover-fg-color); }

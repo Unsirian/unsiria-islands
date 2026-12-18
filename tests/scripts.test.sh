@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
-# Tests de install.sh et de restaure.sh, avec un faux pacman et un faux sudo qui notent ce
-# qu'on leur demande. Usage, depuis la racine du dépôt, sur Linux : bash tests/scripts.test.sh
+# Tests of install.sh, login.sh and restaure.sh, with a fake pacman and a fake sudo that
+# record what they are asked. Usage, from the repository root, on Linux: bash tests/scripts.test.sh
 set -u
 ROOT=$(pwd)
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 fails=0
-# Commandes de base, sans ghostty ni rsync : seuls les faux outils de $W/bin les simulent.
+# Basic commands, without ghostty or rsync: only the fake tools in $W/bin stand in for them.
 mkdir -p "$W/base"
 for c in bash grep cmp cp mv rm mkdir chmod sed cat dirname id python3 gjs glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
 check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 
-# Faux système. INSTALLED : paquets présents ; REQUIRED : paquets dont un autre a besoin.
+# Fake system. INSTALLED: packages present; REQUIRED: packages another one needs.
 setup() {
     rm -rf "$W/bin" "$W/home" "$W/log"; mkdir -p "$W/bin" "$W/home"; touch "$W/log"
     for c in gsettings gnome-extensions gtk-update-icon-cache flatpak; do
         printf '#!/bin/sh\necho "%s $*" >> "%s"\n[ "$1" = get ] && echo "@as []"\nexit 0\n' "$c" "$W/log" > "$W/bin/$c"
     done
-    # Note ce qu'on lui demande ; lance pacman (faux) mais pas les scripts système du pack.
+    # Records what it is asked; runs the (fake) pacman but not the pack's system scripts.
     printf '#!/bin/sh\necho "sudo $*" >> "%s"\n[ "$1" = bash ] && exit 0\n"$@"\n' "$W/log" > "$W/bin/sudo"
-    # Aucun programme en cours : le vrai pgrep verrait le Faugus ouvert sur cette machine.
+    # No program running: the real pgrep would see the Faugus open on this machine.
     printf '#!/bin/sh\nexit 1\n' > "$W/bin/pgrep"
     cat > "$W/bin/pacman" <<SH
 #!/bin/bash
@@ -27,7 +27,7 @@ echo "pacman \$*" >> "$W/log"
 case "\$1" in
     -Q) [[ " \$INSTALLED " == *" \$2 "* ]] ;;
     -Qi) [[ " \$INSTALLED " == *" \$2 "* ]] || exit 1
-         if [[ " \$REQUIRED " == *" \$2 "* ]]; then echo "Required By     : autre"; else echo "Required By     : None"; fi ;;
+         if [[ " \$REQUIRED " == *" \$2 "* ]]; then echo "Required By     : other"; else echo "Required By     : None"; fi ;;
     -S) for p in "\$@"; do case "\$p" in rsync|ghostty) printf '#!/bin/sh\nexit 0\n' > "$W/bin/\$p" && chmod +x "$W/bin/\$p" ;; esac; done; exit 0 ;;
 esac
 SH
@@ -36,69 +36,69 @@ SH
 
 # --- install.sh -------------------------------------------------------------------------
 PACK=$W/pack
-mkdir -p "$PACK/icons/Unsiria-Rond/scalable/places"
-cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/terminal" "$ROOT/connexion" "$PACK/"
-touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Rond/scalable/places/default-folder.svg"
-ln -s default-folder.svg "$PACK/icons/Unsiria-Rond/scalable/places/folder.svg"
-# REPONSE : ce qu'on tape quand le script pose une question (rien = Entrée).
-install() { (cd "$PACK" && printf '%s\n' "${REPONSE:-}" | env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="$INSTALLED" REQUIRED="$REQUIRED" bash install.sh > "$W/sortie" 2>&1); }
+mkdir -p "$PACK/icons/Unsiria-Round/scalable/places"
+cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/terminal" "$ROOT/login" "$PACK/"
+touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Round/scalable/places/default-folder.svg"
+ln -s default-folder.svg "$PACK/icons/Unsiria-Round/scalable/places/folder.svg"
+# ANSWER: what is typed when the script asks a question (nothing = Enter).
+install() { (cd "$PACK" && printf '%s\n' "${ANSWER:-}" | env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="$INSTALLED" REQUIRED="$REQUIRED" bash install.sh > "$W/output" 2>&1); }
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="ptyxis simple-scan malcontent gvfs-nfs gvfs-mtp" REQUIRED="malcontent" install
-check "install.sh retire les applis inutiles que rien n'utilise" \
+check "install.sh removes the unneeded apps that nothing uses" \
     'grep -qx "pacman -Rns --noconfirm ptyxis simple-scan gvfs-nfs" "$W/log"'
 
-setup   # Ghostty absent et refusé : Ptyxis reste, sinon plus aucun terminal
-INSTALLED="ptyxis snapshot" REQUIRED="" REPONSE=n install
-check "install.sh garde Ptyxis quand on refuse Ghostty" \
+setup   # Ghostty missing and declined: Ptyxis stays, otherwise no terminal would be left
+INSTALLED="ptyxis snapshot" REQUIRED="" ANSWER=n install
+check "install.sh keeps Ptyxis when Ghostty is declined" \
     'grep -qx "pacman -Rns --noconfirm snapshot" "$W/log"'
-check "install.sh n'installe pas Ghostty refusé, saute sa config et va jusqu'au bout" \
+check "install.sh does not install a declined Ghostty, skips its config and runs to the end" \
     '! grep -q "pacman -S.*ghostty" "$W/log" && [ ! -e "$W/home/.config/ghostty/config.ghostty" ] &&
-     grep -q "Ghostty absent" "$W/sortie" && grep -q "Terminé" "$W/sortie"'
+     grep -q "Ghostty missing" "$W/output" && grep -q "^Done" "$W/output"'
 
-setup   # Ghostty absent, Entrée : installé avec sa config, Ptyxis retiré
+setup   # Ghostty missing, Enter: installed with its config, Ptyxis removed
 INSTALLED="ptyxis" REQUIRED="" install
-check "install.sh propose Ghostty quand il manque et l'installe avec sa config sur Entrée" \
-    'grep -q "Ghostty n.est pas installé" "$W/sortie" && grep -q "pacman -S.*ghostty" "$W/log" &&
+check "install.sh offers Ghostty when it is missing and installs it with its config on Enter" \
+    'grep -q "Ghostty terminal is not installed" "$W/output" && grep -q "pacman -S.*ghostty" "$W/log" &&
      cmp -s "$ROOT/terminal/ghostty/config.ghostty" "$W/home/.config/ghostty/config.ghostty" &&
      grep -qx "pacman -Rns --noconfirm ptyxis" "$W/log"'
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="gvfs-mtp" REQUIRED="" install
-check "install.sh ne retire rien quand tout est déjà propre" '! grep -q -- "-Rns" "$W/log"'
-check "install.sh ne pose pas de question quand Ghostty est déjà là, et pose sa config" \
-    '! grep -q "Ghostty n.est pas installé" "$W/sortie" && [ -f "$W/home/.config/ghostty/config.ghostty" ]'
-check "install.sh garde le bouton Fermer la session, que GNOME cache quand il n'y a qu'un compte" \
+check "install.sh removes nothing when everything is already clean" '! grep -q -- "-Rns" "$W/log"'
+check "install.sh asks nothing when Ghostty is already there, and installs its config" \
+    '! grep -q "Ghostty terminal is not installed" "$W/output" && [ -f "$W/home/.config/ghostty/config.ghostty" ]'
+check "install.sh keeps the Log Out button, which GNOME hides when there is a single account" \
     'grep -qx "gsettings set org.gnome.shell always-show-log-out true" "$W/log"'
-check "install.sh pose le thème Macchiato de l'Éditeur de texte et le choisit" \
+check "install.sh installs the Macchiato color scheme of Text Editor and selects it" \
     'cmp -s "$ROOT/gtk/gtksourceview-5/styles/unsiria-macchiato.xml" "$W/home/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml" &&
      grep -qx "gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato" "$W/log"'
 
-check "install.sh pose le fond flouté de l'écran de connexion (une seule demande de mot de passe)" \
-    'grep -qx "sudo bash connexion/connexion.sh $(id -un)" "$W/log"'
+check "install.sh sets up the blurred login screen background (a single password prompt)" \
+    'grep -qx "sudo bash login/login.sh $(id -un)" "$W/log"'
 
-setup; rm "$W/base/gjs"   # système sans gjs : l'étape est sautée, le reste continue
+setup; rm "$W/base/gjs"   # system without gjs: the step is skipped, the rest goes on
 INSTALLED="" REQUIRED="" install
 ln -s "$(command -v gjs)" "$W/base/gjs"
-check "install.sh saute l'écran de connexion quand gjs manque, et va jusqu'au bout" \
-    '! grep -q "connexion.sh" "$W/log" && grep -q "Terminé" "$W/sortie"'
+check "install.sh skips the login screen when gjs is missing, and runs to the end" \
+    '! grep -q "login.sh" "$W/log" && grep -q "^Done" "$W/output"'
 
-# libadwaita peint le bandeau (toast) et les infobulles avec un gris écrit en dur,
-# sans passer par les variables de couleur : les deux thèmes GTK 4 doivent les reprendre.
+# libadwaita paints the toast and the tooltips with a hard-coded gray, bypassing the color
+# variables: both GTK 4 themes must override them.
 for css in gtk.css gtk.css.opaque; do
-    check "$css donne au bandeau la couleur des dialogues et aux infobulles celle des menus" \
+    check "$css gives the toast the dialog color and the tooltips the menu color" \
         'grep -qE "^toast \{ *background: var\(--dialog-bg-color\); *color: var\(--dialog-fg-color\);" "$ROOT/gtk/gtk-4.0/$css" &&
          grep -qE "^tooltip.background \{ *background-color: var\(--popover-bg-color\); *color: var\(--popover-fg-color\);" "$ROOT/gtk/gtk-4.0/$css"'
 done
 
-# --- connexion/connexion.sh --------------------------------------------------------------
-# Faux thème du shell, compilé comme le vrai : les trois styles ont la règle du fond de
-# connexion (écrite comme dans GNOME 51), plus une autre règle et une image à garder intactes.
+# --- login/login.sh ---------------------------------------------------------------------
+# Fake shell theme, compiled like the real one: the three styles have the login background
+# rule (written as in GNOME 51), plus another rule and an image that must stay intact.
 T=$W/theme-src
 mkdir -p "$T/assets"
 for f in dark light high-contrast; do
     printf 'stage { color: white; }\n#lockDialogGroup {\n  background-color: #222226; }\n.login-dialog { color: grey; }\n' > "$T/gnome-shell-$f.css"
-    # Fonds gris de GNOME 51 que nos règles doivent remplacer.
+    # GNOME 51 gray backgrounds that our rules must replace.
     printf '.login-dialog-button.a11y-button { background-color: #404045; }\n.login-dialog-not-listed-button { background-color: #222226; }\n' >> "$T/gnome-shell-$f.css"
     printf '.login-dialog .login-dialog-prompt-entry { background-color: #404045; }\n' >> "$T/gnome-shell-$f.css"
 done
@@ -109,96 +109,104 @@ cat > "$T/theme.xml" <<'XML'
 <file>gnome-shell-dark.css</file><file>gnome-shell-light.css</file><file>gnome-shell-high-contrast.css</file><file>assets/x.svg</file>
 </gresource></gresources>
 XML
-glib-compile-resources --sourcedir="$T" --target="$W/origine.gresource" "$T/theme.xml"
-P=$W/racine
+glib-compile-resources --sourcedir="$T" --target="$W/original.gresource" "$T/theme.xml"
+P=$W/root
 THEME=$P/usr/share/gnome-shell/gnome-shell-theme.gresource
-REGLE='#lockDialogGroup { background-color: #24273a; background-image: url("file:///var/lib/unsiria-connexion/fond.jpg"); background-size: cover; } /* unsiria-connexion */'
-nouveau() { rm -rf "$P"; mkdir -p "$(dirname "$THEME")"; cp "$1" "$THEME"; }
-connexion() { PREFIX="$P" bash "$ROOT/connexion/connexion.sh" "$@" > "$W/sortie" 2>&1; }
-extrait() { gjs -c 'const {Gio} = imports.gi; print(new TextDecoder().decode(Gio.Resource.load(ARGV[0]).lookup_data(`/org/gnome/shell/theme/${ARGV[1]}`, 0).toArray()))' "$THEME" "$1"; }
-a_le_fond() { extrait "$1" | grep -qxF "$REGLE"; }
-# Couleurs calculées par le moteur de styles de GNOME (bibliothèques du shell installé).
-couleurs() {
-    extrait gnome-shell-dark.css > "$W/dark.css"
+RULE='#lockDialogGroup { background-color: #24273a; background-image: url("file:///var/lib/unsiria-login/background.jpg"); background-size: cover; } /* unsiria-login */'
+fresh() { rm -rf "$P"; mkdir -p "$(dirname "$THEME")"; cp "$1" "$THEME"; }
+login() { PREFIX="$P" bash "$ROOT/login/login.sh" "$@" > "$W/output" 2>&1; }
+extract() { gjs -c 'const {Gio} = imports.gi; print(new TextDecoder().decode(Gio.Resource.load(ARGV[0]).lookup_data(`/org/gnome/shell/theme/${ARGV[1]}`, 0).toArray()))' "$THEME" "$1"; }
+has_background() { extract "$1" | grep -qxF "$RULE"; }
+# Colors computed by GNOME's style engine (libraries of the installed shell).
+colors() {
+    extract gnome-shell-dark.css > "$W/dark.css"
     GI_TYPELIB_PATH="/usr/lib/gnome-shell:$(ls -d /usr/lib/mutter-[0-9]* | tail -1)" \
         LD_LIBRARY_PATH="/usr/lib/gnome-shell:$(ls -d /usr/lib/mutter-[0-9]* | tail -1)" \
-        gjs -m "$ROOT/tests/connexion-couleurs.js" "$W/dark.css" 2>/dev/null
+        gjs -m "$ROOT/tests/login-colors.js" "$W/dark.css" 2>/dev/null
 }
 
-nouveau "$W/origine.gresource"; connexion "$(id -un)"
-check "connexion.sh met le fond d'écran flouté dans les styles sombre et clair" \
-    'a_le_fond gnome-shell-dark.css && a_le_fond gnome-shell-light.css'
-check "connexion.sh laisse le style à fort contraste, les autres règles et les images" \
-    '[ "$(extrait gnome-shell-high-contrast.css)" = "$(cat "$T/gnome-shell-high-contrast.css")" ] &&
-     extrait gnome-shell-dark.css | grep -qx ".login-dialog { color: grey; }" && [ "$(extrait assets/x.svg)" = "<svg/>" ]'
-couleurs > "$W/couleurs"
-check "connexion.sh rend transparents le bouton d'accessibilité, « Absent de la liste ? » et le compte" \
-    'grep -qx "accessibilité : transparent" "$W/couleurs" && grep -qx "absent de la liste : transparent" "$W/couleurs" &&
-     grep -qx "compte : transparent" "$W/couleurs" && grep -qx "compte sélectionné : transparent" "$W/couleurs" &&
-     grep -qx "compte avec le focus : transparent" "$W/couleurs"'
-check "connexion.sh garde un voile clair sur le compte survolé, comme sur les boutons" \
-    'grep -qE "^compte survolé : #fafafb (25|26)$" "$W/couleurs"'
-check "connexion.sh remplace le contour bleu du compte par un contour blanc discret" \
-    'grep -qE "^contour du compte : #fafafb (76|77)$" "$W/couleurs"'
-check "connexion.sh met l'encart du mot de passe en voile clair" \
-    'grep -qE "^mot de passe : #fafafb (25|26)$" "$W/couleurs"'
-check "connexion.sh n'imbrique pas de commentaires (ce qui casserait la règle suivante)" \
+fresh "$W/original.gresource"; login "$(id -un)"
+check "login.sh puts the blurred wallpaper in the dark and light styles" \
+    'has_background gnome-shell-dark.css && has_background gnome-shell-light.css'
+check "login.sh leaves the high-contrast style, the other rules and the images alone" \
+    '[ "$(extract gnome-shell-high-contrast.css)" = "$(cat "$T/gnome-shell-high-contrast.css")" ] &&
+     extract gnome-shell-dark.css | grep -qx ".login-dialog { color: grey; }" && [ "$(extract assets/x.svg)" = "<svg/>" ]'
+colors > "$W/colors"
+check "login.sh makes the accessibility button, \"Not listed?\" and the account transparent" \
+    'grep -qx "accessibility: transparent" "$W/colors" && grep -qx "not listed: transparent" "$W/colors" &&
+     grep -qx "account: transparent" "$W/colors" && grep -qx "selected account: transparent" "$W/colors" &&
+     grep -qx "focused account: transparent" "$W/colors"'
+check "login.sh keeps a light veil on the hovered account, as on the buttons" \
+    'grep -qE "^hovered account: #fafafb (25|26)$" "$W/colors"'
+check "login.sh replaces the blue outline of the account with a subtle white one" \
+    'grep -qE "^account outline: #fafafb (76|77)$" "$W/colors"'
+check "login.sh gives the password entry a light veil" \
+    'grep -qE "^password: #fafafb (25|26)$" "$W/colors"'
+check "login.sh does not nest comments (which would break the next rule)" \
     '! grep -qE "/\*([^*]|\*[^/])*/\*" "$W/dark.css"'
-check "connexion.sh garde une copie du thème d'origine" \
-    'cmp -s "$W/origine.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.origine"'
-check "connexion.sh crée le dossier de l'image pour l'utilisateur, lisible par l'écran de connexion" \
-    '[ "$(stat -c %a:%U "$P/var/lib/unsiria-connexion")" = "755:$(id -un)" ]'
-check "connexion.sh pose la règle pacman et les scripts" \
-    'cmp -s "$ROOT/connexion/unsiria-connexion.hook" "$P/etc/pacman.d/hooks/unsiria-connexion.hook" &&
-     cmp -s "$ROOT/connexion/connexion-theme.js" "$P/usr/local/lib/unsiria/connexion-theme.js" &&
-     [ -x "$P/usr/local/lib/unsiria/connexion.sh" ]'
+check "login.sh keeps a copy of the original theme" \
+    'cmp -s "$W/original.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.orig"'
+check "login.sh creates the image folder for the user, readable by the login screen" \
+    '[ "$(stat -c %a:%U "$P/var/lib/unsiria-login")" = "755:$(id -un)" ]'
+check "login.sh installs the pacman hook and the scripts" \
+    'cmp -s "$ROOT/login/unsiria-login.hook" "$P/etc/pacman.d/hooks/unsiria-login.hook" &&
+     cmp -s "$ROOT/login/login-theme.js" "$P/usr/local/lib/unsiria/login-theme.js" &&
+     [ -x "$P/usr/local/lib/unsiria/login.sh" ]'
 
-cp "$THEME" "$W/premier.gresource"; connexion "$(id -un)"
-check "connexion.sh relancé ne change plus rien et garde le vrai original" \
-    'cmp -s "$W/premier.gresource" "$THEME" && cmp -s "$W/origine.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.origine"'
+cp "$THEME" "$W/first.gresource"; login "$(id -un)"
+check "login.sh run again changes nothing more and keeps the real original" \
+    'cmp -s "$W/first.gresource" "$THEME" && cmp -s "$W/original.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.orig"'
 
-# Thème déjà modifié par une version précédente du script : refait depuis la copie d'origine.
-sed 's/#lockDialogGroup {/#lockDialogGroup { \/* unsiria-connexion *\/ /' "$T/gnome-shell-dark.css" > "$W/ancien.css"
-mkdir -p "$W/ancien"; cp -R "$T/." "$W/ancien/"; cp "$W/ancien.css" "$W/ancien/gnome-shell-dark.css"
-glib-compile-resources --sourcedir="$W/ancien" --target="$THEME" "$T/theme.xml"
-connexion "$(id -un)"
-check "connexion.sh met à jour un thème modifié par une version précédente, sans perdre l'original" \
-    'a_le_fond gnome-shell-dark.css && a_le_fond gnome-shell-light.css && [ "$(extrait gnome-shell-dark.css | grep -c unsiria-connexion)" -eq 2 ] &&
-     cmp -s "$W/origine.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.origine"'
+# Theme already patched by an earlier version of the script: redone from the original copy.
+sed 's/#lockDialogGroup {/#lockDialogGroup { \/* unsiria-login *\/ /' "$T/gnome-shell-dark.css" > "$W/older.css"
+mkdir -p "$W/older"; cp -R "$T/." "$W/older/"; cp "$W/older.css" "$W/older/gnome-shell-dark.css"
+glib-compile-resources --sourcedir="$W/older" --target="$THEME" "$T/theme.xml"
+login "$(id -un)"
+check "login.sh updates a theme patched by an earlier version, without losing the original" \
+    'has_background gnome-shell-dark.css && has_background gnome-shell-light.css && [ "$(extract gnome-shell-dark.css | grep -c unsiria-login)" -eq 2 ] &&
+     cmp -s "$W/original.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.orig"'
 
-connexion --retire
-check "connexion.sh --retire remet le thème d'origine et ne laisse rien" \
-    'cmp -s "$W/origine.gresource" "$THEME" && [ ! -e "$P/usr/local/lib/unsiria" ] &&
-     [ ! -e "$P/var/lib/unsiria-connexion" ] && [ ! -e "$P/etc/pacman.d/hooks/unsiria-connexion.hook" ]'
+login --remove
+check "login.sh --remove restores the original theme and leaves nothing behind" \
+    'cmp -s "$W/original.gresource" "$THEME" && [ ! -e "$P/usr/local/lib/unsiria" ] &&
+     [ ! -e "$P/var/lib/unsiria-login" ] && [ ! -e "$P/etc/pacman.d/hooks/unsiria-login.hook" ]'
 
-sed -i 's/#lockDialogGroup/#autreGroupe/' "$T"/*.css   # thème d'une future version de GNOME
-glib-compile-resources --sourcedir="$T" --target="$W/sans-regle.gresource" "$T/theme.xml"
-nouveau "$W/sans-regle.gresource"; connexion "$(id -un)"; code=$?
-check "thème sans la règle : laissé tel quel, sans faire échouer la mise à jour" \
-    '[ "$code" -eq 0 ] && cmp -s "$W/sans-regle.gresource" "$THEME"'
+# 1.0 pack still installed, under its French names: its own script is asked to remove it.
+fresh "$W/original.gresource"; mkdir -p "$P/usr/local/lib/unsiria"
+printf '#!/bin/sh\necho "$1" > "%s"\nrm -rf "$PREFIX/usr/local/lib/unsiria"\n' "$W/old-asked" > "$P/usr/local/lib/unsiria/connexion.sh"
+login "$(id -un)"
+check "login.sh first has a 1.0 install remove itself, then installs" \
+    '[ "$(cat "$W/old-asked")" = --retire ] && [ ! -e "$P/usr/local/lib/unsiria/connexion.sh" ] &&
+     has_background gnome-shell-dark.css && [ -x "$P/usr/local/lib/unsiria/login.sh" ]'
 
-# GNOME mis à jour après l'installation, avec un thème sans la règle : --retire ne doit pas
-# remettre par-dessus le thème sauvegardé de la version précédente.
-nouveau "$W/origine.gresource"; connexion "$(id -un)"
-cp "$W/sans-regle.gresource" "$THEME"; connexion "$(id -un)"; connexion --retire
-check "connexion.sh --retire garde le thème d'une version plus récente de GNOME" \
-    'cmp -s "$W/sans-regle.gresource" "$THEME"'
+sed -i 's/#lockDialogGroup/#otherGroup/' "$T"/*.css   # theme of a future GNOME version
+glib-compile-resources --sourcedir="$T" --target="$W/no-rule.gresource" "$T/theme.xml"
+fresh "$W/no-rule.gresource"; login "$(id -un)"; code=$?
+check "theme without the rule: left as it is, without failing the update" \
+    '[ "$code" -eq 0 ] && cmp -s "$W/no-rule.gresource" "$THEME"'
 
-# Compte à umask 077 : sudo la garde. Le thème doit rester lisible par l'écran de connexion
-# et par la session, sinon GNOME Shell ne démarre plus.
-nouveau "$W/origine.gresource"; (umask 077; connexion "$(id -un)")
-mode_pose=$(stat -c %a "$THEME"); (umask 077; connexion --retire)
-check "connexion.sh laisse le thème lisible par tous, même avec un umask strict" \
-    '[ "$mode_pose" = 644 ] && [ "$(stat -c %a "$THEME")" = 644 ]'
+# GNOME updated after the install, with a theme without the rule: --remove must not put the
+# saved theme of the previous version back over it.
+fresh "$W/original.gresource"; login "$(id -un)"
+cp "$W/no-rule.gresource" "$THEME"; login "$(id -un)"; login --remove
+check "login.sh --remove keeps the theme of a newer GNOME version" \
+    'cmp -s "$W/no-rule.gresource" "$THEME"'
+
+# Account with umask 077: sudo keeps it. The theme must stay readable by the login screen
+# and by the session, otherwise GNOME Shell no longer starts.
+fresh "$W/original.gresource"; (umask 077; login "$(id -un)")
+installed_mode=$(stat -c %a "$THEME"); (umask 077; login --remove)
+check "login.sh leaves the theme readable by everyone, even with a strict umask" \
+    '[ "$installed_mode" = 644 ] && [ "$(stat -c %a "$THEME")" = 644 ]'
 
 # --- restaure.sh ------------------------------------------------------------------------
-# Dossier jeux/ absent (il n'est pas dans le dépôt public) : partie sautée.
+# jeux/ folder missing (it is not in the public repository): section skipped.
 if [ -f "$ROOT/jeux/gta-larp/restaure.sh" ]; then
-CLE=$W/cle
-mkdir -p "$CLE/jeu" "$CLE/larp-frontier/bin" "$CLE/faugus"
-cp "$ROOT/jeux/gta-larp/restaure.sh" "$CLE/"
-echo '{"gameid": "gta-vi", "_home": "/home/x"}' > "$CLE/faugus/gta-vi.json"
-restore() { # Faugus, umu, Proton et PowerShell déjà là : seules la copie et la fin tournent.
+KEY=$W/key
+mkdir -p "$KEY/jeu" "$KEY/larp-frontier/bin" "$KEY/faugus"
+cp "$ROOT/jeux/gta-larp/restaure.sh" "$KEY/"
+echo '{"gameid": "gta-vi", "_home": "/home/x"}' > "$KEY/faugus/gta-vi.json"
+restore() { # Faugus, umu, Proton and PowerShell already there: only the copy and the end run.
     local P=$W/home/Faugus/gta-vi
     mkdir -p "$P/drive_c/Program Files/PowerShell/7" "$W/home/.local/share/faugus-launcher" \
         "$W/home/.local/share/Steam/compatibilitytools.d/Proton-GE Latest"
@@ -206,16 +214,16 @@ restore() { # Faugus, umu, Proton et PowerShell déjà là : seules la copie et 
     for f in "$W/home/.local/share/faugus-launcher/umu-run" "$W/home/.local/share/Steam/compatibilitytools.d/Proton-GE Latest/proton"; do
         printf '#!/bin/sh\n' > "$f"; chmod +x "$f"
     done
-    env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="faugus-launcher" REQUIRED="" bash "$CLE/restaure.sh" > "$W/sortie" 2>&1
+    env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="faugus-launcher" REQUIRED="" bash "$KEY/restaure.sh" > "$W/output" 2>&1
 }
 
 setup; restore
-check "restaure.sh installe rsync puis le retire à la fin" \
-    'grep -q "pacman -S.*rsync" "$W/log" && grep -qx "pacman -Rns --noconfirm rsync" "$W/log" && grep -q "Terminé" "$W/sortie"'
+check "restaure.sh installs rsync, then removes it at the end" \
+    'grep -q "pacman -S.*rsync" "$W/log" && grep -qx "pacman -Rns --noconfirm rsync" "$W/log" && grep -q "Terminé" "$W/output"'
 
 setup; printf '#!/bin/sh\nexit 0\n' > "$W/bin/rsync"; chmod +x "$W/bin/rsync"; restore
-check "restaure.sh laisse rsync s'il était déjà là" '! grep -q -- "-Rns" "$W/log" && grep -q "Terminé" "$W/sortie"'
+check "restaure.sh leaves rsync if it was already there" '! grep -q -- "-Rns" "$W/log" && grep -q "Terminé" "$W/output"'
 fi
 
-echo "$fails échec(s)"
+echo "$fails failure(s)"
 [ "$fails" -eq 0 ]

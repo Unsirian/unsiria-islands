@@ -7,9 +7,9 @@ import {renderLoginImage} from '../unsiria-islands@unsiria/lib/loginImage.js';
 
 const SCREEN = {width: 3440, height: 1440};
 
-// Dossier temporaire avec une source 800×400 : moitié gauche blanche, moitié droite noire.
+// Temporary folder with an 800×400 source: left half white, right half black.
 function setup() {
-    const dir = GLib.dir_make_tmp('unsiria-connexion-XXXXXX');
+    const dir = GLib.dir_make_tmp('unsiria-login-XXXXXX');
     const data = new Uint8Array(800 * 400 * 3);
     for (let y = 0; y < 400; y++)
         data.fill(255, y * 2400, y * 2400 + 1200);
@@ -19,7 +19,7 @@ function setup() {
 }
 
 function cleanup(dir) {
-    for (const name of ['source.png', 'fond.jpg', 'fond.jpg.tmp'])
+    for (const name of ['source.png', 'background.jpg', 'background.jpg.tmp'])
         GLib.unlink(`${dir}/${name}`);
     GLib.rmdir(dir);
 }
@@ -31,39 +31,39 @@ function pixel(pixbuf, x, y) {
 }
 
 export const tests = {
-    'image floutée, assombrie, à la taille de travail, sans fichier provisoire': async () => {
+    'image blurred, dimmed, at the working size, with no temporary file': async () => {
         const dir = setup();
         try {
-            const size = await renderLoginImage(`${dir}/source.png`, `${dir}/fond.jpg`, SCREEN, 1);
+            const size = await renderLoginImage(`${dir}/source.png`, `${dir}/background.jpg`, SCREEN, 1);
             assertEqual(size, {width: 574, height: 287});
-            const out = GdkPixbuf.Pixbuf.new_from_file(`${dir}/fond.jpg`);
+            const out = GdkPixbuf.Pixbuf.new_from_file(`${dir}/background.jpg`);
             assertEqual([out.get_width(), out.get_height()], [574, 287]);
-            assertEqual(GLib.file_test(`${dir}/fond.jpg.tmp`, GLib.FileTest.EXISTS), false, 'provisoire');
-            const mode = Gio.File.new_for_path(`${dir}/fond.jpg`).query_info('unix::mode', 0, null)
+            assertEqual(GLib.file_test(`${dir}/background.jpg.tmp`, GLib.FileTest.EXISTS), false, 'temporary');
+            const mode = Gio.File.new_for_path(`${dir}/background.jpg`).query_info('unix::mode', 0, null)
                 .get_attribute_uint32('unix::mode') & 0o777;
-            assertEqual(mode.toString(8), '644', 'lisible par l\'écran de connexion');
+            assertEqual(mode.toString(8), '644', 'readable by the login screen');
             for (const v of pixel(out, 0, 0))
-                assertEqual(v >= 158 && v <= 174, true, `coin ${v}`);
+                assertEqual(v >= 158 && v <= 174, true, `corner ${v}`);
             for (const v of pixel(out, 287, 143))
-                assertEqual(v > 20 && v < 146, true, `milieu ${v}`);
+                assertEqual(v > 20 && v < 146, true, `middle ${v}`);
         } finally {
             cleanup(dir);
         }
     },
-    'fond d\'écran disparu : échec, l\'image précédente reste intacte': async () => {
+    'wallpaper gone: failure, the previous image stays intact': async () => {
         const dir = setup();
         try {
-            GLib.file_set_contents(`${dir}/fond.jpg`, 'ancien');
+            GLib.file_set_contents(`${dir}/background.jpg`, 'old');
             let failed = false;
             try {
-                await renderLoginImage(`${dir}/absent.png`, `${dir}/fond.jpg`, SCREEN, 1);
+                await renderLoginImage(`${dir}/missing.png`, `${dir}/background.jpg`, SCREEN, 1);
             } catch {
                 failed = true;
             }
-            assertEqual(failed, true, 'échec attendu');
-            const [, contents] = GLib.file_get_contents(`${dir}/fond.jpg`);
-            assertEqual(new TextDecoder().decode(contents), 'ancien');
-            assertEqual(GLib.file_test(`${dir}/fond.jpg.tmp`, GLib.FileTest.EXISTS), false, 'provisoire');
+            assertEqual(failed, true, 'failure expected');
+            const [, contents] = GLib.file_get_contents(`${dir}/background.jpg`);
+            assertEqual(new TextDecoder().decode(contents), 'old');
+            assertEqual(GLib.file_test(`${dir}/background.jpg.tmp`, GLib.FileTest.EXISTS), false, 'temporary');
         } finally {
             cleanup(dir);
         }

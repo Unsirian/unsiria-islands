@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copie lib/ et tests/ sur la machine cible et lance les tests avec gjs.
+# Copies lib/ and tests/ to the target machine and runs the tests with gjs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/remote.conf
