@@ -12,8 +12,10 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 |---|---|
 | ![Quick Settings](docs/screenshots/quick-settings.png) | ![Calendar and notifications](docs/screenshots/calendar.png) |
 | Quick Settings open right below the island, in frosted glass. | The calendar and notifications: same glass, same corners. |
-| ![Notification banner](docs/screenshots/notification.png) | ![Alt+Tab](docs/screenshots/alt-tab.png) |
-| Banners blur what they cover. | Alt+Tab: round icons, selected tile under a light veil. |
+| ![The menu of a tray icon](docs/screenshots/tray-menu.png) | ![Notification banner](docs/screenshots/notification.png) |
+| Background apps get their icon at the right end of the island, and their menu in frosted glass. | Banners blur what they cover. |
+
+![Alt+Tab: round icons, selected tile under a light veil](docs/screenshots/alt-tab.png)
 
 ![The overview: windows stay frosted](docs/screenshots/overview.jpg)
 
@@ -21,7 +23,8 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 
 ## What it changes
 
-- **Top island**: the clock and your status icons (network, sound, power…) gathered in one centered pill, including icons added by other extensions. Quick Settings and the calendar open right below it.
+- **Top island**: one centered pill with Quick Settings on the left (power, network, sound), the clock in the middle, and every other icon on the right, including those added by other extensions. Quick Settings and the calendar open right below it.
+- **Built-in tray icons**: apps that run in the background (chat apps, game launchers, sync tools…) get their icon at the right end of the island, with their own menu in frosted glass. No other extension and no extra package needed: both modern icons (StatusNotifierItem / AppIndicator) and old-style ones (XEmbed, e.g. Wine apps) are handled. If the AppIndicator extension is enabled, Unsiria Islands leaves the job to it.
 - **Floating dock**: your favorite and running apps at the bottom of the screen, with no "Show Apps" button. The same dock stays in the overview.
 - **Smart hiding**: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge. Nothing covers fullscreen apps and games.
 - **Frosted glass**: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included.
@@ -180,7 +183,7 @@ Disabling the extension restores GNOME exactly as it was: top bar, dash and wind
 
 | Folder | Contents |
 |---|---|
-| `unsiria-islands@unsiria/` | The extension: `stylesheet.css` (desktop colors and corners), `blur.js` (blur), `windows.js` (window blur and corners), `panelLook.js` (island), `dock.js`, `glass.js` (menus and banners), `autoHider.js` (hiding), `appIcons.js` (round icons). |
+| `unsiria-islands@unsiria/` | The extension: `stylesheet.css` (desktop colors and corners), `blur.js` (blur), `windows.js` (window blur and corners), `panelLook.js` (island), `tray.js` and `trayButton.js` (tray icons), `dock.js`, `glass.js` (menus and banners), `autoHider.js` (hiding), `appIcons.js` (round icons). |
 | `gtk/` | App colors for GTK 4 (translucent or opaque) and GTK 3, Text Editor color scheme. |
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
 | `login/` | Blurred background and colors of the login screen. |
@@ -210,6 +213,7 @@ It builds on the work of other projects. None of what follows is mine, and all c
 | [Catppuccin](https://github.com/catppuccin/catppuccin) | The Macchiato palette, used everywhere: desktop, apps, terminal, login screen. | MIT |
 | [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme), by Vince Liuice | The pack's `Unsiria-Round` icon theme **is** Tela Circle dark, as is, plus the few icons in `icons/custom/`. `steam.svg` is a retouched Tela icon. The Tela icons are not in this repository: they are fetched from their author when the pack is built, and its list of authors (`AUTHORS`) is shipped with the theme. | Derived from [Tela](https://github.com/vinceliuice/Tela-icon-theme) (GPL-3.0), [Numix Circle](https://github.com/numixproject/numix-icon-theme-circle) (GPL-3.0), [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (GPL-3.0) and [Paper](https://github.com/snwh/paper-icon-theme) (CC BY-SA 4.0) |
 | [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) and [Mutter](https://gitlab.gnome.org/GNOME/mutter) | The desktop this extension dresses up. The blur math follows Mutter's (`clutter-blur.c`). | Free licenses of the GNOME project (GPL and LGPL) |
+| [AppIndicator and KStatusNotifierItem Support](https://github.com/ubuntu/gnome-shell-extension-appindicator), by Ubuntu and its contributors | The reference for the built-in tray icons: how it deals with GNOME 51 clicks, raw app images and old-style (XEmbed) icons. The button for old-style icons is adapted from its `IndicatorStatusTrayIcon`. | GPL-2.0-or-later |
 | [Faugus Launcher](https://github.com/Faugus/faugus-launcher) | Its logo, resized to match the other icons. | MIT |
 | [CachyOS](https://cachyos.org) | The logos of CachyOS Hello, the kernel manager and the package installer, redrawn as round icons. | Logos of their project |
 | Steam | Its logo, a trademark of Valve. | — |

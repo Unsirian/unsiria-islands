@@ -7,3 +7,5 @@ dist/
 scripts/remote.conf
 docs/superpowers/
 jeux/
+# Scratch folders of other tools.
+.tmp-*/

@@ -9,6 +9,7 @@ import {Glass} from './glass.js';
 import {withMinMax} from './lib/buttons.js';
 import {LoginBackground} from './loginBackground.js';
 import {PanelLook} from './panelLook.js';
+import {Tray} from './tray.js';
 import {WindowLook} from './windows.js';
 
 // First enable since the session started (not after a screen lock).
@@ -21,6 +22,8 @@ export default class UnsiriaIslandsExtension extends Extension {
 
         this._panelLook = new PanelLook();
         this._panelLook.enable();
+        this._tray = new Tray();
+        this._tray.enable();
         this._dock = new Dock();
         this._dock.enable();
         this._windowLook = new WindowLook();
@@ -44,6 +47,8 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._windowLook = null;
         this._dock?.disable();
         this._dock = null;
+        this._tray?.disable();
+        this._tray = null;
         this._panelLook?.disable();
         this._panelLook = null;
 

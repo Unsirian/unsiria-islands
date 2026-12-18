@@ -3,10 +3,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {AutoHider} from './autoHider.js';
 import {BackdropBlur} from './blur.js';
+import {islandOrder, indicatorOrder, TRAY_CLASS} from './lib/islandOrder.js';
 
-// The GNOME panel becomes the island: the clock and every icon (including those of other
-// extensions) are gathered in it, then the panel is shrunk to the width of that content,
-// centered at the top of the screen.
+// The GNOME panel becomes the island: Quick Settings, the clock and every other icon (including
+// those of other extensions, and the tray icons last) are gathered in it, then the panel is
+// shrunk to the width of that content, centered at the top of the screen.
 export class PanelLook {
     enable() {
         const panel = Main.panel;
@@ -15,21 +16,35 @@ export class PanelLook {
         this._activities = panel.statusArea.activities?.container;
         this._activities?.hide();
 
-        // Left icons before the clock, right icons after it, in their order.
+        // Every icon joins the clock in the island, including those other extensions add later.
         this._origins = new Map();
-        const clock = panel._centerBox.get_first_child();
+        this._clock = panel._centerBox.get_first_child();
         panel._leftBox.get_children().forEach((child, index) => {
             if (child !== this._activities)
-                this._moveToIsland(child, panel._leftBox, clock, index);
+                this._moveToIsland(child, panel._leftBox, index);
         });
         panel._rightBox.get_children().forEach((child, index) =>
-            this._moveToIsland(child, panel._rightBox, null, index));
-        // Added later by other extensions: on the left just before the clock, on the right just
-        // before the system icons.
+            this._moveToIsland(child, panel._rightBox, index));
         panel._leftBox.connectObject('child-added',
-            (box, child) => this._moveToIsland(child, box, clock), this);
+            (box, child) => this._moveToIsland(child, box), this);
         panel._rightBox.connectObject('child-added',
-            (box, child) => this._moveToIsland(child, box, this._firstRightIcon()), this);
+            (box, child) => this._moveToIsland(child, box), this);
+
+        // Power, network and sound lead the Quick Settings icons. GNOME adds them lazily, each
+        // one at the end: `_indicators` keeps GNOME's own order, to put it back on disable.
+        const indicators = panel.statusArea.quickSettings._indicators;
+        this._indicators = indicators.get_children();
+        indicators.connectObject(
+            'child-added', (box, indicator) => {
+                this._indicators.push(indicator);
+                this._orderIndicators();
+            },
+            // Icon removed by its extension: we forget it.
+            'child-removed', (box, indicator) => {
+                this._indicators = this._indicators.filter(known => known !== indicator);
+            },
+            this);
+        this._orderIndicators();
 
         panel.add_style_class_name('unsiria-islands-panel');
 
@@ -85,26 +100,44 @@ export class PanelLook {
         this._autoHider.enable();
     }
 
-    // Puts `child`, taken from `box` (left or right) at position `index`, into the island
-    // before `before` or at the end.
-    _moveToIsland(child, box, before, index = box.get_children().indexOf(child)) {
-        const panel = Main.panel;
+    // Puts `child`, taken from `box` (left or right) at position `index`, into the island.
+    _moveToIsland(child, box, index = box.get_children().indexOf(child)) {
         this._origins.set(child, {box, index});
         box.remove_child(child);
-        if (before)
-            panel._centerBox.insert_child_below(child, before);
-        else
-            panel._centerBox.add_child(child);
+        Main.panel._centerBox.add_child(child);
         // Icon removed by its extension: we forget it.
         child.connectObject('destroy', () => this._origins.delete(child), this);
+        this._arrange();
     }
 
-    _firstRightIcon() {
-        for (const [child, {box}] of this._origins) {
-            if (box === Main.panel._rightBox && child.get_parent() === Main.panel._centerBox)
-                return child;
-        }
-        return null;
+    // Left to right: icons from the left of the panel, Quick Settings, the clock, the other
+    // icons from the right of the panel, then the tray icons.
+    _arrange() {
+        const panel = Main.panel;
+        const children = panel._centerBox.get_children();
+        const zones = children.map(child => {
+            if (child === this._clock)
+                return 'clock';
+            if (child === panel.statusArea.quickSettings.container)
+                return 'quick';
+            if (this._origins.get(child)?.box === panel._leftBox)
+                return 'left';
+            return child.child?.has_style_class_name(TRAY_CLASS) ? 'tray' : 'right';
+        });
+        islandOrder(zones).forEach((from, to) =>
+            panel._centerBox.set_child_at_index(children[from], to));
+    }
+
+    _orderIndicators() {
+        const quickSettings = Main.panel.statusArea.quickSettings;
+        // An indicator is named after the Quick Settings field that holds it.
+        const fields = Object.entries(quickSettings);
+        const names = new Map(this._indicators
+            .filter(indicator => indicator.get_parent() === quickSettings._indicators)
+            .map((indicator, index) =>
+                [fields.find(([, value]) => value === indicator)?.[0] ?? `${index}`, indicator]));
+        indicatorOrder([...names.keys()]).forEach((name, index) =>
+            quickSettings._indicators.set_child_at_index(names.get(name), index));
     }
 
     _styleSubmenus() {
@@ -165,6 +198,13 @@ export class PanelLook {
             panelBox.set_size(monitor.width, -1);
         }
 
+        // Quick Settings icons back in GNOME's order; those that arrived since go last.
+        const indicators = panel.statusArea.quickSettings._indicators;
+        indicators.disconnectObject(this);
+        this._indicators?.filter(indicator => indicator.get_parent() === indicators)
+            .forEach((indicator, index) => indicators.set_child_at_index(indicator, index));
+        this._indicators = null;
+
         panel.statusArea.quickSettings.menu._grid.disconnectObject(this);
         panel.statusArea.quickSettings.menu._overlay.disconnectObject(this);
         for (const [toggle, visible] of this._hiddenToggles ?? [])
@@ -200,5 +240,6 @@ export class PanelLook {
             box.insert_child_at_index(child, index);
         }
         this._origins = null;
+        this._clock = null;
     }
 }
