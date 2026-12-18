@@ -129,6 +129,9 @@ echo "5/5 Login screen: your wallpaper, blurred"
 if command -v pacman >/dev/null && command -v gjs >/dev/null && command -v glib-compile-resources >/dev/null &&
     [ -f /usr/share/gnome-shell/gnome-shell-theme.gresource ]; then
     sudo bash login/login.sh "$(id -un)" || true
+    # The extension only writes the image at the next login: it is made here once, so that
+    # the login screen is blurred from the very first logout.
+    gjs -m login/login-image.js "$DATA/gnome-shell/extensions/$UUID/lib" /var/lib/unsiria-login || true
 else
     echo "    Step skipped: it needs Arch or CachyOS (pacman), gjs and glib-compile-resources."
 fi
