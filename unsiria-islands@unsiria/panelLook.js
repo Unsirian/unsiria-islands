@@ -4,9 +4,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {AutoHider} from './autoHider.js';
 import {BackdropBlur} from './blur.js';
 
-// La barre GNOME devient l'îlot : on y regroupe l'heure et toutes les icônes (y compris
-// celles des autres extensions), puis on réduit la barre à la largeur de ce contenu,
-// centrée en haut de l'écran.
+// The GNOME panel becomes the island: the clock and every icon (including those of other
+// extensions) are gathered in it, then the panel is shrunk to the width of that content,
+// centered at the top of the screen.
 export class PanelLook {
     enable() {
         const panel = Main.panel;
@@ -15,7 +15,7 @@ export class PanelLook {
         this._activities = panel.statusArea.activities?.container;
         this._activities?.hide();
 
-        // Icônes de gauche avant l'heure, icônes de droite après, dans leur ordre.
+        // Left icons before the clock, right icons after it, in their order.
         this._origins = new Map();
         const clock = panel._centerBox.get_first_child();
         panel._leftBox.get_children().forEach((child, index) => {
@@ -24,8 +24,8 @@ export class PanelLook {
         });
         panel._rightBox.get_children().forEach((child, index) =>
             this._moveToIsland(child, panel._rightBox, null, index));
-        // Ajoutées plus tard par d'autres extensions : à gauche juste avant l'heure,
-        // à droite juste avant les icônes système.
+        // Added later by other extensions: on the left just before the clock, on the right just
+        // before the system icons.
         panel._leftBox.connectObject('child-added',
             (box, child) => this._moveToIsland(child, box, clock), this);
         panel._rightBox.connectObject('child-added',
@@ -33,19 +33,19 @@ export class PanelLook {
 
         panel.add_style_class_name('unsiria-islands-panel');
 
-        // Sous-menus des réglages rapides (Éteindre, son, réseau…) en carte Macchiato
-        // (stylesheet.css). GNOME les ajoute en différé. Les menus eux-mêmes : glass.js.
+        // Quick Settings submenus (Power Off, sound, network…) as a Macchiato card
+        // (stylesheet.css). GNOME adds them lazily. The menus themselves: glass.js.
         this._menuBoxes = new Set();
         panel.statusArea.quickSettings.menu._overlay.connectObject('child-added', () => this._styleSubmenus(), this);
         this._styleSubmenus();
 
-        // Réglages rapides épurés. GNOME les remplit en différé à l'ouverture de
-        // session : on retire aussi ce qui arrive après l'activation.
+        // Tidied Quick Settings. GNOME fills them lazily at session startup: what arrives after
+        // the extension is enabled is removed too.
         this._hiddenToggles = new Map();
         panel.statusArea.quickSettings.menu._grid.connectObject('child-added', () => this._hideToggles(), this);
         this._hideToggles();
 
-        // Menus (réglages rapides, calendrier) centrés sous l'îlot.
+        // Menus (Quick Settings, calendar) centered below the island.
         const {setPosition} = BoxPointer.BoxPointer.prototype;
         this._centered = [panel.statusArea.quickSettings.menu, panel.statusArea.dateMenu.menu]
             .map(menu => menu._boxPointer);
@@ -56,28 +56,28 @@ export class PanelLook {
             };
         }
 
-        // Raccourcis clavier (Super+S, Super+V) : l'îlot caché réapparaît d'abord, sinon GNOME
-        // ignore la demande. Rien en plein écran, comme dans GNOME.
+        // Keyboard shortcuts (Super+S, Super+V): the hidden island comes back first, otherwise
+        // GNOME ignores the request. Nothing in fullscreen, as in GNOME.
         const {_toggleMenu} = Object.getPrototypeOf(panel);
         panel._toggleMenu = indicator => {
             if (this._autoHider?.revealNow() !== false)
                 _toggleMenu.call(panel, indicator);
         };
 
-        // Vue d'ensemble : la recherche descend sous l'îlot au lieu d'être cachée par lui.
+        // Overview: the search entry moves down below the island instead of being hidden by it.
         Main.overview.searchEntry.add_style_class_name('unsiria-islands-search');
 
-        // Largeur = contenu, centrée.
+        // Width = content, centered.
         panel._centerBox.connectObject('notify::width', () => this._fitToContent(), this);
         layoutManager.connectObject('monitors-changed', () => this._fitToContent(), this);
         this._fitToContent();
 
-        // La barre ne réserve plus de place : les fenêtres agrandies prennent tout l'écran.
+        // The panel no longer reserves room: maximized windows take the whole screen.
         const {panelBox} = layoutManager;
         layoutManager.untrackChrome(panelBox);
         layoutManager.trackChrome(panelBox, {affectsStruts: false, trackFullscreen: true});
 
-        // Flou de ce qu'il y a derrière l'îlot.
+        // Blur of what lies behind the island.
         this._blur = new BackdropBlur({target: panel._centerBox, top: panelBox, radius: 16});
         this._blur.enable();
 
@@ -85,8 +85,8 @@ export class PanelLook {
         this._autoHider.enable();
     }
 
-    // Place `child`, venu de `box` (gauche ou droite) à la position `index`, dans l'îlot
-    // avant `before` ou à la fin.
+    // Puts `child`, taken from `box` (left or right) at position `index`, into the island
+    // before `before` or at the end.
     _moveToIsland(child, box, before, index = box.get_children().indexOf(child)) {
         const panel = Main.panel;
         this._origins.set(child, {box, index});
@@ -95,7 +95,7 @@ export class PanelLook {
             panel._centerBox.insert_child_below(child, before);
         else
             panel._centerBox.add_child(child);
-        // Icône retirée par son extension : on l'oublie.
+        // Icon removed by its extension: we forget it.
         child.connectObject('destroy', () => this._origins.delete(child), this);
     }
 
@@ -117,7 +117,7 @@ export class PanelLook {
         }
     }
 
-    // Sans « Mode nuit », « Style sombre », « Ne pas déranger » ni bouton de capture d'écran.
+    // Without Night Light, Dark Style, Do Not Disturb or the screenshot button.
     _hideToggles() {
         const quickSettings = Main.panel.statusArea.quickSettings;
         const items = [quickSettings._nightLight, quickSettings._darkMode, quickSettings._doNotDisturb]
@@ -128,7 +128,7 @@ export class PanelLook {
         for (const item of items) {
             if (this._hiddenToggles.has(item))
                 continue;
-            // Visibilité d'origine gardée : « Mode nuit » est déjà caché sur un écran qui ne le gère pas.
+            // Original visibility kept: Night Light is already hidden on a display that does not support it.
             this._hiddenToggles.set(item, item.visible);
             item.hide();
         }
@@ -183,12 +183,12 @@ export class PanelLook {
         this._menuBoxes = null;
 
         panel.remove_style_class_name('unsiria-islands-panel');
-        // Écran verrouillé : GNOME a déjà retiré « Activités », on ne le remet pas.
+        // Locked screen: GNOME already removed Activities, we do not put it back.
         if (Main.sessionMode.panel.left.includes('activities'))
             this._activities?.show();
         this._activities = null;
 
-        // Les icônes reprennent leur place d'origine, dans leur ordre.
+        // Icons go back to their original place, in their order.
         panel._leftBox.disconnectObject(this);
         panel._rightBox.disconnectObject(this);
         const origins = [...this._origins ?? []].sort(([, a], [, b]) => a.index - b.index);

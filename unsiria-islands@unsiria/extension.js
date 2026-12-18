@@ -11,7 +11,7 @@ import {LoginBackground} from './loginBackground.js';
 import {PanelLook} from './panelLook.js';
 import {WindowLook} from './windows.js';
 
-// Première activation depuis l'ouverture de session (pas après un verrouillage).
+// First enable since the session started (not after a screen lock).
 let firstEnable = true;
 
 export default class UnsiriaIslandsExtension extends Extension {
@@ -56,12 +56,12 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._hadOverview = undefined;
     }
 
-    // Au démarrage de la session, arriver sur le bureau plutôt que sur la vue d'ensemble.
+    // At session startup, land on the desktop instead of the overview.
     _skipStartupOverview() {
         const sessionStart = firstEnable;
         firstEnable = false;
         if (!Main.layoutManager._startingUp) {
-            // Activée juste après le démarrage : la vue d'ensemble est déjà ouverte.
+            // Enabled right after startup: the overview is already open.
             if (sessionStart)
                 this._leaveStartupOverview();
             return;
@@ -72,13 +72,13 @@ export default class UnsiriaIslandsExtension extends Extension {
             Main.sessionMode.hasOverview = this._hadOverview;
             this._hadOverview = undefined;
             Main.layoutManager.disconnectObject(this);
-            // L'extension s'active parfois après le lancement de la vue d'ensemble.
+            // The extension is sometimes enabled after the overview has started to open.
             this._leaveStartupOverview();
         }, this);
     }
 
-    // Referme la vue d'ensemble ouverte au démarrage. Pendant son animation
-    // d'ouverture, GNOME ignore la fermeture : on attend qu'elle soit affichée.
+    // Closes the overview opened at startup. During its opening animation GNOME ignores the
+    // request to close: we wait until it is shown.
     _leaveStartupOverview() {
         if (!Main.overview.visible)
             return;
@@ -92,9 +92,9 @@ export default class UnsiriaIslandsExtension extends Extension {
         }, this);
     }
 
-    // Boutons « réduire » et « agrandir » sur les fenêtres. La disposition d'origine est
-    // gardée dans nos réglages : elle revient à la désactivation, même après une
-    // déconnexion (GNOME ne désactive pas les extensions en quittant la session).
+    // Minimize and maximize buttons on windows. The original layout is kept in our settings:
+    // it comes back when the extension is disabled, even after a logout (GNOME does not
+    // disable extensions when the session ends).
     _addWindowButtons() {
         this._settings = this.getSettings();
         this._wmSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.wm.preferences'});
@@ -106,7 +106,7 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._wmSettings.set_string('button-layout', wanted);
     }
 
-    // Remise d'origine, sauf si la disposition a été changée à la main entre-temps.
+    // Restores the original, unless the layout was changed by hand in the meantime.
     _restoreWindowButtons() {
         const original = this._settings?.get_string('original-button-layout');
         if (original && this._wmSettings.get_string('button-layout') === withMinMax(original))

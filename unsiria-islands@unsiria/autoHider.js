@@ -15,8 +15,8 @@ const SHOW_ANIMATION_MS = 250;
 const EDGE_PX = 4;
 const REVEAL_DELAY_MS = 200;
 
-// Fait glisser `actor` hors de l'écran quand une fenêtre chevauche `rectActor`,
-// et le ramène quand la souris touche le bord de l'écran (`edge`).
+// Slides `actor` off the screen when a window overlaps `rectActor`, and brings it back
+// when the pointer touches the screen edge (`edge`).
 export class AutoHider {
     constructor({actor, rectActor = actor, edge}) {
         this._actor = actor;
@@ -55,7 +55,7 @@ export class AutoHider {
                 this._placeTrigger();
                 update();
             },
-            // Au démarrage, l'écran est zoomé pendant l'animation : on se recale ensuite.
+            // At startup the screen is zoomed during the animation: we realign afterwards.
             'startup-complete', update,
             this);
 
@@ -109,13 +109,13 @@ export class AutoHider {
         update();
     }
 
-    // Zone de réveil : bord de l'écran, sur la largeur de l'élément seulement.
+    // Reveal zone: the screen edge, only across the width of the actor.
     _placeTrigger() {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor || !this._trigger)
             return;
         const {x, width} = this._rect();
-        // Élément pas encore mis en page : position inconnue, la prochaine mise à jour le fera.
+        // Actor not laid out yet: position unknown, the next update will handle it.
         if (Number.isNaN(x))
             return;
         const y = this._edge === 'top' ? monitor.y : monitor.y + monitor.height - EDGE_PX;
@@ -133,7 +133,7 @@ export class AutoHider {
         });
     }
 
-    // La souris quitte le bord : l'élément ne reste affiché que si elle passe dessus.
+    // The pointer leaves the edge: the actor only stays shown if the pointer moves onto it.
     _onEdgeLeft() {
         this._clearTimeout('_revealId');
         this._revealed = false;
@@ -146,7 +146,7 @@ export class AutoHider {
         this._update();
     }
 
-    // Rectangle de l'élément à sa place normale (sans le glissement en cours).
+    // Rectangle of the actor at its resting place (without the slide in progress).
     _rect() {
         const [x, y] = this._rectActor.get_transformed_position();
         const [width, height] = this._rectActor.get_transformed_size();
@@ -165,7 +165,7 @@ export class AutoHider {
             }));
     }
 
-    // Appli en plein écran (jeu, vidéo) : rien ne s'affiche par-dessus, comme dans GNOME.
+    // Fullscreen app (game, video): nothing is shown on top of it, as in GNOME.
     _inFullscreen() {
         return !Main.overview.visible && Boolean(Main.layoutManager.primaryMonitor?.inFullscreen);
     }
@@ -187,11 +187,11 @@ export class AutoHider {
         if (show) {
             this._clearTimeout('_hideId');
             this._slide(false);
-            // Gardé visible par la souris ou un menu : revérifier plus tard.
+            // Kept visible by the pointer or a menu: check again later.
             if (covered && !inOverview)
                 this._scheduleRecheck();
         } else if (this._hidden && !this._actor.get_transition('opacity')) {
-            // GNOME a pu le réafficher (sortie du plein écran) : il reste caché pour de bon.
+            // GNOME may have shown it again (leaving fullscreen): it stays hidden for good.
             this._actor.hide();
         } else if (!this._hidden && !this._hideId) {
             this._hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, HIDE_DELAY_MS, () => {
@@ -213,9 +213,9 @@ export class AutoHider {
         });
     }
 
-    // Affiche tout de suite, sans glissement : un menu de l'îlot s'ouvre (au clavier par
-    // exemple) et doit se placer sous lui. La revérification le recache une fois fermé.
-    // Renvoie false en plein écran, où l'îlot reste caché.
+    // Shows right away, without sliding: a menu of the island is opening (from the keyboard,
+    // for example) and must be placed below it. The recheck hides it again once the menu is
+    // closed. Returns false in fullscreen, where the island stays hidden.
     revealNow() {
         if (this._inFullscreen())
             return false;
@@ -246,8 +246,8 @@ export class AutoHider {
         this._hidden = hide;
         if (!hide)
             this._actor.show();
-        // Glisse vers le bord en s'effaçant, revient en apparaissant. Une fois caché, il
-        // n'existe plus : ni clic avalé sur un écran voisin, ni affichage en plein écran.
+        // Slides towards the edge while fading out, comes back while fading in. Once hidden it
+        // no longer exists: no click swallowed on a neighboring monitor, nothing shown in fullscreen.
         const distance = this._actor.height + EDGE_PX;
         this._actor.ease({
             translation_y: hide ? (this._edge === 'top' ? -distance : distance) : 0,

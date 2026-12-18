@@ -1,15 +1,15 @@
-// Logique pure du fond de l'écran de connexion : le fond d'écran flouté et assombri comme
-// l'écran de verrouillage de GNOME 51 (mêmes réglages), calculé une fois sur une petite image.
+// Pure logic of the login screen background: the wallpaper blurred and dimmed like the
+// GNOME 51 lock screen (same settings), computed once on a small image.
 
 export const BLUR_RADIUS = 90;
 export const BLUR_BRIGHTNESS = 0.65;
 
-// L'image de travail couvre l'écran divisé par 6 : assez petite pour un calcul rapide, et
-// le flou est si large qu'une fois agrandie à l'écran, on ne voit aucun pixel.
+// The working image covers the screen divided by 6: small enough for a quick computation,
+// and the blur is so wide that no pixel shows once it is stretched over the screen.
 const WORK_DIVISOR = 6;
 
-// Taille de l'image de travail (jamais plus grande que la source) et flou à y appliquer pour
-// qu'une fois étalée sur l'écran, elle ait le flou de l'écran de verrouillage.
+// Size of the working image (never larger than the source) and blur to apply to it so
+// that, once stretched over the screen, it has the blur of the lock screen.
 export function workSize(source, screen, uiScale) {
     const scale = Math.min(1, Math.max(
         Math.ceil(screen.width / WORK_DIVISOR) / source.width,
@@ -20,7 +20,7 @@ export function workSize(source, screen, uiScale) {
     return {width, height, sigma: BLUR_RADIUS / 2 * uiScale / coverScale};
 }
 
-// Tailles de boîtes (impaires) dont les flous successifs approchent un flou gaussien.
+// Box sizes (odd) whose successive blurs approximate a gaussian blur.
 export function boxSizes(sigma, n = 3) {
     const ideal = Math.sqrt(12 * sigma * sigma / n + 1);
     let lower = Math.floor(ideal);
@@ -31,7 +31,7 @@ export function boxSizes(sigma, n = 3) {
     return Array.from({length: n}, (_, i) => i < m ? lower : upper);
 }
 
-// Moyenne glissante sur `count` valeurs espacées de `step` à partir de `start`, bords prolongés.
+// Moving average over `count` values spaced by `step` starting at `start`, edges extended.
 function boxPass(plane, line, start, step, count, radius) {
     const at = i => plane[start + Math.min(Math.max(i, 0), count - 1) * step];
     let sum = 0;
@@ -46,7 +46,7 @@ function boxPass(plane, line, start, step, count, radius) {
         plane[start + i * step] = line[i];
 }
 
-// Flou gaussien approché, en place, sur les canaux de couleur (l'alpha n'est pas touché).
+// Approximate gaussian blur, in place, on the color channels (alpha is left alone).
 export function blurPixels(data, width, height, rowstride, channels, sigma) {
     const colors = channels === 4 ? 3 : channels;
     const boxes = boxSizes(sigma);
@@ -71,7 +71,7 @@ export function blurPixels(data, width, height, rowstride, channels, sigma) {
     }
 }
 
-// Assombrit les canaux de couleur, en place.
+// Dims the color channels, in place.
 export function darken(data, width, height, rowstride, channels, brightness) {
     const colors = channels === 4 ? 3 : channels;
     for (let y = 0; y < height; y++) {
@@ -84,17 +84,17 @@ export function darken(data, width, height, rowstride, channels, brightness) {
     }
 }
 
-// Fond d'écran affiché : la version sombre en mode sombre, si elle existe.
+// Wallpaper in use: the dark variant in dark mode, if there is one.
 export function activeUri(colorScheme, uri, uriDark) {
     return colorScheme === 'prefer-dark' && uriDark ? uriDark : uri;
 }
 
-// Seule une image locale se floute ; les diaporamas de GNOME (.xml) sont laissés de côté.
+// Only a local image is blurred; GNOME slideshows (.xml) are left aside.
 export function usableUri(uri) {
     return uri.startsWith('file://') && !uri.toLowerCase().endsWith('.xml');
 }
 
-// Repère du fond d'origine : s'il n'a pas changé, l'image n'est pas refaite.
+// Fingerprint of the original wallpaper: if it has not changed, the image is not redone.
 export function sourceKey(uri, mtime, screen) {
     return `${uri}|${mtime}|${screen.width}x${screen.height}`;
 }

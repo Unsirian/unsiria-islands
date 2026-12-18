@@ -13,10 +13,10 @@ import {windowBackgroundIsTranslucent} from './lib/theme.js';
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 
-// Arrondi des fenêtres libadwaita (applis GNOME récentes), repris pour toutes les autres.
+// Corner radius of libadwaita windows (recent GNOME apps), reused for all the others.
 const RADIUS = 15;
-// Clutter dessine un élément à effet dans une image un peu plus grande que lui :
-// 2 px avant, 1 px après (voir _clutter_actor_box_enlarge_for_effects).
+// Clutter paints an actor with an effect into an image slightly larger than the actor:
+// 2 px before, 1 px after (see _clutter_actor_box_enlarge_for_effects).
 const TEXTURE_OFFSET = 2;
 const TEXTURE_EXTRA = 3;
 const TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
@@ -30,21 +30,21 @@ async function readText(path) {
     }
 }
 
-// Sans thème GTK 4 translucide, il n'y a rien à voir derrière les fenêtres : inutile de flouter.
+// Without a translucent GTK 4 theme there is nothing to see behind windows: no point in blurring.
 async function themeIsTranslucent() {
     return windowBackgroundIsTranslucent(await readText(`${GLib.get_user_config_dir()}/gtk-4.0/gtk.css`));
 }
 
-// Les applis libadwaita dessinent déjà leurs coins arrondis et suivent ce thème.
-// On les reconnaît à la bibliothèque chargée par leur processus.
+// libadwaita apps already draw their rounded corners and follow this theme.
+// They are recognized by the library loaded in their process.
 async function usesAdwaita(window) {
     const pid = window.get_pid();
     return pid > 0 && (await readText(`/proc/${pid}/maps`)).includes('libadwaita-1');
 }
 
-// Arrondit les coins du cadre `rect` de la fenêtre. L'ombre et le fin contour dessinés
-// autour par l'appli suivent la courbe : à chaque coin, un point situé à une distance d
-// de l'arrondi reprend la couleur du point situé à la même distance d'un bord droit.
+// Rounds the corners of the window's frame `rect`. The shadow and the thin outline the app
+// draws around it follow the curve: at each corner, a point at a distance d from the
+// rounded edge takes the color of the point at the same distance from a straight edge.
 const CORNERS_DECLARATIONS = `
 uniform vec2 size;
 uniform vec4 rect;
@@ -82,8 +82,8 @@ class WindowCorners extends Clutter.ShaderEffect {
         return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, CORNERS_DECLARATIONS, CORNERS_CODE);
     }
 
-    // La fenêtre et son ombre sont dessinées dans une image : à chaque redessin, on y situe
-    // le cadre. Calculé ici, et pas sur un signal, pour avoir la taille réellement dessinée.
+    // The window and its shadow are painted into an image: on every repaint, the frame is
+    // located in it. Computed here, not on a signal, to get the size actually painted.
     vfunc_pre_paint(node, paintContext) {
         const frame = this._window.get_frame_rect();
         const buffer = this._window.get_buffer_rect();
@@ -107,7 +107,7 @@ class WindowCorners extends Clutter.ShaderEffect {
     }
 });
 
-// Flou de ce qui se trouve réellement derrière une fenêtre : fond d'écran et autres fenêtres.
+// Blur of what really lies behind a window: wallpaper and other windows.
 class WindowBlur {
     constructor(windowActor) {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
@@ -120,8 +120,8 @@ class WindowBlur {
     }
 }
 
-// Cohérence des fenêtres : les applis libadwaita, quand le thème les rend translucides,
-// floutent ce qui se trouve derrière elles ; toutes les autres reçoivent les mêmes coins arrondis.
+// Consistent windows: libadwaita apps, when the theme makes them translucent, blur what
+// lies behind them; all the others get the same rounded corners.
 export class WindowLook {
     enable() {
         this._actors = new Set();
@@ -170,15 +170,15 @@ export class WindowLook {
 
     async _decorate(window, actor) {
         const [adwaita, translucent] = await Promise.all([usesAdwaita(window), this._translucent]);
-        // Extension désactivée ou fenêtre fermée pendant la lecture.
+        // Extension disabled or window closed during the read.
         if (!this._actors?.has(actor))
             return;
         if (adwaita && !translucent)
             return;
 
         if (adwaita) {
-            // Branché une seule fois : rebranché à chaque retour à zéro fenêtre floutée, le
-            // contrôle tournait plusieurs fois par image.
+            // Connected only once: reconnected each time the count of blurred windows dropped back to
+            // zero, the check ran several times per frame.
             if (!this._watchingCovered) {
                 this._watchingCovered = true;
                 global.stage.connectObject('before-update', () => this._hideCoveredBlurs(), this);
@@ -199,8 +199,8 @@ export class WindowLook {
     }
 
     _sync(window, actor) {
-        // Agrandie, en mosaïque, en plein écran ou jeu qui couvre l'écran : coins carrés,
-        // comme dans GNOME, et aucun effet sur la fenêtre.
+        // Maximized, tiled, fullscreen or a game covering the screen: square corners, as in
+        // GNOME, and no effect on the window.
         const square = window.is_monitor_sized() ||
             window.maximized_horizontally || window.maximized_vertically;
 
@@ -223,18 +223,18 @@ export class WindowLook {
         }
     }
 
-    // Avant chaque image : un flou entièrement caché par une fenêtre posée au-dessus ne sert
-    // à rien (jeu en plein écran, navigateur agrandi…), on le coupe. Revu à chaque image
-    // pour suivre sans retard les animations d'ouverture et de fermeture.
+    // Before each frame: a blur entirely hidden by a window above it is useless (fullscreen
+    // game, maximized browser…), so it is turned off. Checked on every frame to follow
+    // opening and closing animations without lag.
     _hideCoveredBlurs() {
         if (this._blurs.size === 0)
             return;
-        // Dans la vue d'ensemble, les fenêtres sont étalées : chacune se voit et garde son flou.
+        // In the overview windows are spread out: each one is visible and keeps its blur.
         const spread = Main.overview.visible;
         const actors = global.get_window_actors();
         for (const [window, blur] of this._blurs) {
             const index = actors.indexOf(window.get_compositor_private());
-            // Fenêtre en cours de fermeture : on ne change plus rien.
+            // Window being closed: nothing is changed anymore.
             if (index < 0)
                 continue;
             const rect = window.get_frame_rect();
@@ -242,8 +242,8 @@ export class WindowLook {
         }
     }
 
-    // Fenêtre affichée en entier, sans animation en cours, qui recouvre tout le rectangle.
-    // Une fenêtre floutée compte aussi : son propre flou brouille déjà tout ce qu'elle recouvre.
+    // Window shown in full, with no animation in progress, covering the whole rectangle.
+    // A blurred window counts too: its own blur already smears everything it covers.
     _covers(actor, rect) {
         const window = actor.meta_window;
         return window.get_compositor_private() === actor && actor.visible &&

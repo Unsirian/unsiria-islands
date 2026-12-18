@@ -1,5 +1,5 @@
-// Fabrique l'image de l'écran de connexion : le fond d'écran décodé directement en petit, en
-// tâche de fond, puis flouté et assombri. Sans dépendance au shell : utilisable par gjs seul.
+// Builds the login screen image: the wallpaper decoded straight to a small size, in the
+// background, then blurred and dimmed. No dependency on the shell: usable from plain gjs.
 
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
@@ -13,7 +13,7 @@ function fileInfo(path, cancellable) {
             try {
                 const [format, width, height] = GdkPixbuf.Pixbuf.get_file_info_finish(result);
                 if (!format)
-                    throw new Error(`format d'image inconnu : ${path}`);
+                    throw new Error(`unknown image format: ${path}`);
                 resolve({width, height});
             } catch (e) {
                 reject(e);
@@ -46,8 +46,8 @@ function decode(stream, width, height, cancellable) {
     });
 }
 
-// Écrit l'image floutée dans `outPath` (via un fichier provisoire renommé à la fin : jamais
-// d'image à moitié écrite). En cas d'erreur, `outPath` n'est pas touché.
+// Writes the blurred image to `outPath` (through a temporary file renamed at the end:
+// never a half-written image). On error, `outPath` is left untouched.
 export async function renderLoginImage(sourcePath, outPath, screen, uiScale, cancellable = null) {
     const tmp = `${outPath}.tmp`;
     try {
@@ -71,7 +71,7 @@ export async function renderLoginImage(sourcePath, outPath, screen, uiScale, can
         GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(data), GdkPixbuf.Colorspace.RGB,
             pixbuf.get_has_alpha(), 8, width, height, rowstride)
             .savev(tmp, 'jpeg', ['quality'], ['90']);
-        GLib.chmod(tmp, 0o644);   // lue par l'écran de connexion, qui tourne sous un autre compte
+        GLib.chmod(tmp, 0o644);   // read by the login screen, which runs under another account
         Gio.File.new_for_path(tmp).move(Gio.File.new_for_path(outPath), Gio.FileCopyFlags.OVERWRITE, null, null);
         return {width, height};
     } catch (e) {

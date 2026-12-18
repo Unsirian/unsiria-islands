@@ -6,26 +6,26 @@ const MENU_CLASS = 'unsiria-islands-menu';
 const RADIUS = 16;
 const SHELL_MENUS = ['app-menu', 'background-menu', 'window-menu'];
 
-// Verre Macchiato (couleurs de stylesheet.css + flou de l'arrière-plan) sur les menus de
-// l'îlot, les menus des icônes d'applis et les notifications.
+// Macchiato glass (colors from stylesheet.css + blur of the backdrop) on the island's
+// menus, app icon menus and notifications.
 export class Glass {
     enable() {
         this._menus = new Map();
 
-        // Menus de l'îlot, y compris les icônes ajoutées plus tard par d'autres extensions.
+        // Menus of the island, including icons added later by other extensions.
         for (const indicator of Object.values(Main.panel.statusArea))
             this._addMenu(indicator?.menu);
         Main.panel._centerBox.connectObject('child-added',
             (box, container) => this._addMenu(container.child?.menu), this);
 
-        // Menus des icônes d'applis (dock, grille d'applis), créés au premier clic droit,
-        // menu du bureau (recréé quand les écrans changent) et menu des fenêtres (clic droit
-        // sur une barre de titre, recréé à chaque ouverture).
+        // App icon menus (dock, app grid), created on the first right-click, the desktop menu
+        // (recreated when monitors change) and the window menu (right-click on a title bar,
+        // recreated each time it opens).
         Main.uiGroup.connectObject('child-added', (group, actor) => this._addShellMenu(actor), this);
         for (const actor of Main.uiGroup.get_children())
             this._addShellMenu(actor);
 
-        // Bannière de notification : une par notification affichée.
+        // Notification banner: one per notification shown.
         const bannerBin = Main.messageTray._bannerBin;
         bannerBin.connectObject(
             'child-added', (bin, banner) => this._blurBanner(banner),
@@ -61,7 +61,7 @@ export class Glass {
         const blur = new BackdropBlur({target: menu.box, top: menu._boxPointer, radius: RADIUS});
         blur.enable();
         this._menus.set(menu, blur);
-        // Menu détruit (icône retirée, extension désactivée) : son flou part avec lui.
+        // Menu destroyed (icon removed, extension disabled): its blur goes with it.
         menu._boxPointer.connectObject('destroy', () => this._removeMenu(menu), this);
     }
 
