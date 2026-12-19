@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Tests of install.sh, login.sh and restaure.sh, with a fake pacman and a fake sudo that
+# Tests of install.sh and login.sh, with a fake pacman and a fake sudo that
 # record what they are asked. Usage, from the repository root, on Linux: bash tests/scripts.test.sh
 set -u
 ROOT=$(pwd)
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 fails=0
-# Basic commands, without ghostty or rsync: only the fake tools in $W/bin stand in for them.
+# Basic commands, without ghostty: only the fake tools in $W/bin stand in for them.
 mkdir -p "$W/base"
-for c in bash grep cmp cp mv rm mkdir chmod sed cat dirname id python3 gjs glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
+for c in bash grep cmp cp mv rm mkdir chmod sed cat dirname id gjs glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
 check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 
 # Fake system. INSTALLED: packages present.
@@ -19,14 +19,12 @@ setup() {
     done
     # Records what it is asked; runs the (fake) pacman but not the pack's system scripts.
     printf '#!/bin/sh\necho "sudo $*" >> "%s"\n[ "$1" = bash ] && exit 0\n"$@"\n' "$W/log" > "$W/bin/sudo"
-    # No program running: the real pgrep would see the Faugus open on this machine.
-    printf '#!/bin/sh\nexit 1\n' > "$W/bin/pgrep"
     cat > "$W/bin/pacman" <<SH
 #!/bin/bash
 echo "pacman \$*" >> "$W/log"
 case "\$1" in
     -Q) [[ " \$INSTALLED " == *" \$2 "* ]] ;;
-    -S) for p in "\$@"; do case "\$p" in rsync|ghostty) printf '#!/bin/sh\nexit 0\n' > "$W/bin/\$p" && chmod +x "$W/bin/\$p" ;; esac; done; exit 0 ;;
+    -S) for p in "\$@"; do case "\$p" in ghostty) printf '#!/bin/sh\nexit 0\n' > "$W/bin/\$p" && chmod +x "$W/bin/\$p" ;; esac; done; exit 0 ;;
 esac
 SH
     chmod +x "$W/bin"/*
@@ -198,32 +196,6 @@ fresh "$W/original.gresource"; (umask 077; login "$(id -un)")
 installed_mode=$(stat -c %a "$THEME"); (umask 077; login --remove)
 check "login.sh leaves the theme readable by everyone, even with a strict umask" \
     '[ "$installed_mode" = 644 ] && [ "$(stat -c %a "$THEME")" = 644 ]'
-
-# --- restaure.sh ------------------------------------------------------------------------
-# jeux/ folder missing (it is not in the public repository): section skipped.
-if [ -f "$ROOT/jeux/gta-larp/restaure.sh" ]; then
-KEY=$W/key
-mkdir -p "$KEY/jeu" "$KEY/larp-frontier/bin" "$KEY/faugus"
-cp "$ROOT/jeux/gta-larp/restaure.sh" "$KEY/"
-echo '{"gameid": "gta-vi", "_home": "/home/x"}' > "$KEY/faugus/gta-vi.json"
-restore() { # Faugus, umu, Proton and PowerShell already there: only the copy and the end run.
-    local P=$W/home/Faugus/gta-vi
-    mkdir -p "$P/drive_c/Program Files/PowerShell/7" "$W/home/.local/share/faugus-launcher" \
-        "$W/home/.local/share/Steam/compatibilitytools.d/Proton-GE Latest"
-    touch "$P/drive_c/Program Files/PowerShell/7/pwsh.exe"
-    for f in "$W/home/.local/share/faugus-launcher/umu-run" "$W/home/.local/share/Steam/compatibilitytools.d/Proton-GE Latest/proton"; do
-        printf '#!/bin/sh\n' > "$f"; chmod +x "$f"
-    done
-    env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="faugus-launcher" bash "$KEY/restaure.sh" > "$W/output" 2>&1
-}
-
-setup; restore
-check "restaure.sh installs rsync, then removes it at the end" \
-    'grep -q "pacman -S.*rsync" "$W/log" && grep -qx "pacman -Rns --noconfirm rsync" "$W/log" && grep -q "Terminé" "$W/output"'
-
-setup; printf '#!/bin/sh\nexit 0\n' > "$W/bin/rsync"; chmod +x "$W/bin/rsync"; restore
-check "restaure.sh leaves rsync if it was already there" '! grep -q -- "-Rns" "$W/log" && grep -q "Terminé" "$W/output"'
-fi
 
 echo "$fails failure(s)"
 [ "$fails" -eq 0 ]

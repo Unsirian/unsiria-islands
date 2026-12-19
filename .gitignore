@@ -3,9 +3,8 @@
 .superpowers/
 dist/
 .DS_Store
-# Specific to my machine or off topic: test PC address, working documents, game backups.
+# Specific to my machine or off topic: test PC address, working documents.
 scripts/remote.conf
 docs/superpowers/
-jeux/
 # Scratch folders of other tools.
 .tmp-*/
