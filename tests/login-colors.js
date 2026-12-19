@@ -25,6 +25,10 @@ print(`selected account: ${color(selected)}`);
 print(`focused account: ${color(node(list, 'login-dialog-user-list-item', 'focus'))}`);
 // GDM marks the hovered account as selected and gives it the focus (loginDialog.js).
 print(`hovered account: ${color(node(list, 'login-dialog-user-list-item', 'selected focus hover'))}`);
-const ring = selected.get_box_shadow()?.color;
-print(`account outline: ${ring ? `#${[ring.red, ring.green, ring.blue].map(v => v.toString(16).padStart(2, '0')).join('')} ${ring.alpha}` : 'none'}`);
+const outline = n => {
+    const ring = n.get_box_shadow()?.color;
+    return ring ? `#${[ring.red, ring.green, ring.blue].map(v => v.toString(16).padStart(2, '0')).join('')} ${ring.alpha}` : 'none';
+};
+print(`account outline: ${outline(node(list, 'login-dialog-user-list-item'))}`);
+print(`selected account outline: ${outline(selected)}`);
 print(`password: ${color(node(dialog, 'login-dialog-prompt-entry'))}`);

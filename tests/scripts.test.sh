@@ -136,8 +136,10 @@ check "login.sh makes the accessibility button, \"Not listed?\" and the account 
      grep -qx "focused account: transparent" "$W/colors"'
 check "login.sh keeps a light veil on the hovered account, as on the buttons" \
     'grep -qE "^hovered account: #fafafb (25|26)$" "$W/colors"'
-check "login.sh replaces the blue outline of the account with a subtle white one" \
+check "login.sh keeps a subtle white outline around the account, hovered or not" \
     'grep -qE "^account outline: #fafafb (76|77)$" "$W/colors"'
+check "login.sh replaces the blue outline of the selected account with a brighter white one" \
+    'grep -qE "^selected account outline: #fafafb (127|128)$" "$W/colors"'
 check "login.sh gives the password entry a light veil" \
     'grep -qE "^password: #fafafb (25|26)$" "$W/colors"'
 check "login.sh does not nest comments (which would break the next rule)" \

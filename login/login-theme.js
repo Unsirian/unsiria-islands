@@ -18,8 +18,9 @@ const RULE = '#lockDialogGroup { background-color: #24273a; ' +
 
 // Round buttons (accessibility, session, cancel…), "Not listed?" and the account row:
 // transparent over the blurred background, light veil on hover. They stay readable on any
-// screen and any wallpaper; the selected account keeps a subtle white outline instead of
-// GNOME's blue. Password entry: light veil, blue outline while typing.
+// screen and any wallpaper. The account always shows a subtle white outline (GDM only selects
+// it on hover or from the keyboard), brighter once selected, instead of GNOME's blue.
+// Password entry: light veil, blue outline while typing.
 const ITEM = '.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item';
 const BUTTONS = ['a11y-button', 'cancel-button', 'switch-user-button', 'login-dialog-auth-menu-button',
     'login-dialog-session-list-button'].map(name => `.login-dialog-button.${name}`)
@@ -36,7 +37,8 @@ const LOGIN_RULES = [
     `${ITEM}:selected, ${ITEM}:selected:focus { background-color: transparent; }`,
     // GDM selects and focuses the hovered account: the veil must win over the rule above.
     `${ITEM}:selected:focus:hover, ${ITEM}:selected:hover, ${ITEM}:focus:hover { background-color: rgba(250, 250, 251, 0.1); }`,
-    `${ITEM}:selected, ${ITEM}:focus { box-shadow: inset 0 0 0 2px rgba(250, 250, 251, 0.3) !important; }`,
+    `${ITEM} { box-shadow: inset 0 0 0 2px rgba(250, 250, 251, 0.3); }`,
+    `${ITEM}:selected, ${ITEM}:focus { box-shadow: inset 0 0 0 2px rgba(250, 250, 251, 0.5) !important; }`,
     `${ENTRY} { color: #fafafb; background-color: rgba(250, 250, 251, 0.1); }`,
     `${ENTRY}:hover { color: #fafafb; background-color: rgba(250, 250, 251, 0.13); }`,
     `${ENTRY}:focus { color: #fafafb; background-color: rgba(250, 250, 251, 0.13); box-shadow: inset 0 0 0 2px #8aadf4 !important; }`,
