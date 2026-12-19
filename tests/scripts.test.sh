@@ -128,10 +128,12 @@ check "login.sh leaves the high-contrast style, the other rules and the images a
     '[ "$(extract gnome-shell-high-contrast.css)" = "$(cat "$T/gnome-shell-high-contrast.css")" ] &&
      extract gnome-shell-dark.css | grep -qx ".login-dialog { color: grey; }" && [ "$(extract assets/x.svg)" = "<svg/>" ]'
 colors > "$W/colors"
-check "login.sh makes the accessibility button, \"Not listed?\" and the account transparent" \
-    'grep -qx "accessibility: transparent" "$W/colors" && grep -qx "not listed: transparent" "$W/colors" &&
-     grep -qx "account: transparent" "$W/colors" && grep -qx "selected account: transparent" "$W/colors" &&
-     grep -qx "focused account: transparent" "$W/colors"'
+check "login.sh makes the accessibility button and \"Not listed?\" transparent" \
+    'grep -qx "accessibility: transparent" "$W/colors" && grep -qx "not listed: transparent" "$W/colors"'
+# GNOME only draws an inner outline over a background that is not fully transparent.
+check "login.sh gives the account a background too faint to see, so that its outline is drawn" \
+    'grep -qx "account: #fafafb 1" "$W/colors" && grep -qx "selected account: #fafafb 1" "$W/colors" &&
+     grep -qx "focused account: #fafafb 1" "$W/colors"'
 check "login.sh keeps a light veil on the hovered account, as on the buttons" \
     'grep -qE "^hovered account: #fafafb (25|26)$" "$W/colors"'
 check "login.sh keeps a subtle white outline around the account, hovered or not" \
