@@ -18,15 +18,17 @@ const RULE = '#lockDialogGroup { background-color: #24273a; ' +
 
 // Round buttons (accessibility, session, cancel…), "Not listed?" and the account row:
 // transparent over the blurred background, light veil on hover. They stay readable on any
-// screen and any wallpaper. The account always shows a subtle white outline (GDM only selects
-// it on hover or from the keyboard), brighter once selected, instead of GNOME's blue.
-// Password entry: light veil, blue outline while typing.
+// screen and any wallpaper. The account always shows a subtle white outline, brighter once
+// selected, instead of GNOME's blue. Password entry: light veil, blue outline while typing.
 const ITEM = '.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item';
 const BUTTONS = ['a11y-button', 'cancel-button', 'switch-user-button', 'login-dialog-auth-menu-button',
     'login-dialog-session-list-button'].map(name => `.login-dialog-button.${name}`)
     .concat('.login-dialog-not-listed-button', ITEM);
 const buttons = states => BUTTONS.flatMap(button => states.map(state => button + state)).join(', ');
 const ENTRY = '.login-dialog .login-dialog-prompt-entry';
+// GNOME draws an inner outline only over a border or a background that is not fully
+// transparent: outside hover, the account gets a background too faint to see (1/255).
+const FAINT = 'rgba(250, 250, 251, 0.005)';
 const LOGIN_RULES = [
     `/* Unsiria colors of the login screen */ ${MARKER}`,
     `${buttons(['', ':focus'])} { color: #fafafb; background-color: transparent; }`,
@@ -34,7 +36,7 @@ const LOGIN_RULES = [
     `${buttons([':hover', ':focus:hover'])} { color: #fafafb; background-color: rgba(250, 250, 251, 0.1); }`,
     `${buttons([':active', ':active:hover', ':active:focus', ':checked', ':checked:hover', ':checked:active',
         ':selected', ':selected:hover', ':selected:focus'])} { color: #fafafb; background-color: rgba(250, 250, 251, 0.16); }`,
-    `${ITEM}:selected, ${ITEM}:selected:focus { background-color: transparent; }`,
+    `${ITEM}, ${ITEM}:focus, ${ITEM}:selected, ${ITEM}:selected:focus { background-color: ${FAINT}; }`,
     // GDM selects and focuses the hovered account: the veil must win over the rule above.
     `${ITEM}:selected:focus:hover, ${ITEM}:selected:hover, ${ITEM}:focus:hover { background-color: rgba(250, 250, 251, 0.1); }`,
     `${ITEM} { box-shadow: inset 0 0 0 2px rgba(250, 250, 251, 0.3); }`,
