@@ -14,6 +14,7 @@ const HIDE_ANIMATION_MS = 200;
 const SHOW_ANIMATION_MS = 250;
 const EDGE_PX = 4;
 const REVEAL_DELAY_MS = 200;
+const MOVE_CHECK_MS = 50;
 
 // Slides `actor` off the screen when a window overlaps `rectActor`, and brings it back
 // when the pointer touches the screen edge (`edge`).
@@ -69,6 +70,7 @@ export class AutoHider {
         this._clearTimeout('_hideId');
         this._clearTimeout('_revealId');
         this._clearTimeout('_recheckId');
+        this._clearTimeout('_moveId');
 
         for (const window of this._windows)
             window.disconnectObject(this);
@@ -96,9 +98,18 @@ export class AutoHider {
             return;
         this._windows.add(window);
         const update = () => this._update();
+        // A window being dragged or resized moves on every frame: checked a few times per
+        // second only, which the hiding delay and the slide make unnoticeable.
+        const updateSoon = () => {
+            this._moveId ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, MOVE_CHECK_MS, () => {
+                this._moveId = 0;
+                this._update();
+                return GLib.SOURCE_REMOVE;
+            });
+        };
         window.connectObject(
-            'position-changed', update,
-            'size-changed', update,
+            'position-changed', updateSoon,
+            'size-changed', updateSoon,
             'notify::minimized', update,
             'unmanaged', () => {
                 window.disconnectObject(this);
