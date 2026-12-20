@@ -35,7 +35,7 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 - **Tidy Quick Settings**: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
 - **Minimize and maximize buttons** on every window, and the session starts on the desktop instead of the overview.
 - **Matching terminal**: Ghostty, the starship prompt and fastfetch in the same colors.
-- **Login screen**: your own wallpaper, blurred and dimmed like the lock screen.
+- **Login screen**: your own wallpaper, blurred and dimmed like the lock screen; its menus, calendar, dialogs and on-screen keyboard, like those of the lock screen, are in Macchiato colors too.
 
 ## The design in short
 
@@ -107,6 +107,7 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
 5. **Login screen**: shows your wallpaper, blurred and dimmed like the lock screen, instead of the gray background. Since this theme is shared by the whole system, the script:
    - keeps a copy of the original GNOME Shell theme in `/usr/local/lib/unsiria/`;
    - replaces the login screen background rule in that theme, and adds the Unsiria colors: round buttons, "Not listed?" and the account row transparent over the blurred background (readable on any screen), password box under a light veil;
+   - repaints the dark style of that theme (used by the login and lock screens) in Macchiato: each GNOME gray becomes the Macchiato shade of the same depth, its blue becomes Macchiato blue, its red, orange and yellow the Macchiato ones. The light and high-contrast styles are left as they are;
    - adds a pacman hook (`/etc/pacman.d/hooks/unsiria-login.hook`) that redoes this replacement after each GNOME update;
    - creates `/var/lib/unsiria-login/`, where the blurred image goes: the install makes the first one, then the extension redoes it on its own when you change your wallpaper (GNOME `.xml` slideshows are ignored).
    If several accounts install the pack, the last one's wallpaper is shown. This step is skipped outside Arch and CachyOS.

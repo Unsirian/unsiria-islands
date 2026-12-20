@@ -97,6 +97,19 @@ for f in dark light high-contrast; do
     # GNOME 51 gray backgrounds that our rules must replace.
     printf '.login-dialog-button.a11y-button { background-color: #404045; }\n.login-dialog-not-listed-button { background-color: #222226; }\n' >> "$T/gnome-shell-$f.css"
     printf '.login-dialog .login-dialog-prompt-entry { background-color: #404045; }\n' >> "$T/gnome-shell-$f.css"
+    # GNOME 51 grays, accent and status colors, written as in its dark style.
+    cat >> "$T/gnome-shell-$f.css" <<'CSS'
+.popup-menu-content { background-color: #36363a; color: #ffffff; box-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.2); }
+.popup-menu-item:hover { background-color: rgba(255, 255, 255, 0.1); }
+.quick-toggle { background-color: st-mix(#ffffff, #36363a, 9%); }
+.quick-toggle:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.message { background-color: #47474c; }
+.osd-window { background-color: #2e2e33; }
+.destructive-action { background-color: #c01c28; }
+.warning { color: #cd9309; }
+.screen-recording { background-color: #ff7800; }
+.lightbox { background-color: black; }
+CSS
 done
 echo '<svg/>' > "$T/assets/x.svg"
 cat > "$T/theme.xml" <<'XML'
@@ -132,16 +145,35 @@ check "login.sh makes the accessibility button and \"Not listed?\" transparent" 
     'grep -qx "accessibility: transparent" "$W/colors" && grep -qx "not listed: transparent" "$W/colors"'
 # GNOME only draws an inner outline over a background that is not fully transparent.
 check "login.sh gives the account a background too faint to see, so that its outline is drawn" \
-    'grep -qx "account: #fafafb 1" "$W/colors" && grep -qx "selected account: #fafafb 1" "$W/colors" &&
-     grep -qx "focused account: #fafafb 1" "$W/colors"'
+    'grep -qx "account: #cad3f5 1" "$W/colors" && grep -qx "selected account: #cad3f5 1" "$W/colors" &&
+     grep -qx "focused account: #cad3f5 1" "$W/colors"'
 check "login.sh keeps a light veil on the hovered account, as on the buttons" \
-    'grep -qE "^hovered account: #fafafb (25|26)$" "$W/colors"'
-check "login.sh keeps a subtle white outline around the account, hovered or not" \
-    'grep -qE "^account outline: #fafafb (76|77)$" "$W/colors"'
-check "login.sh replaces the blue outline of the selected account with a brighter white one" \
-    'grep -qE "^selected account outline: #fafafb (127|128)$" "$W/colors"'
+    'grep -qE "^hovered account: #cad3f5 (25|26)$" "$W/colors"'
+check "login.sh keeps a subtle light outline around the account, hovered or not" \
+    'grep -qE "^account outline: #cad3f5 (76|77)$" "$W/colors"'
+check "login.sh replaces the blue outline of the selected account with a brighter light one" \
+    'grep -qE "^selected account outline: #cad3f5 (127|128)$" "$W/colors"'
 check "login.sh gives the password entry a light veil" \
-    'grep -qE "^password: #fafafb (25|26)$" "$W/colors"'
+    'grep -qE "^password: #cad3f5 (25|26)$" "$W/colors"'
+# Macchiato: base #24273a, surface0 #363a4f, text #cad3f5, blue #8aadf4, crust #181926,
+# red #ed8796, yellow #eed49f, peach #f5a97f.
+check "login.sh paints GNOME's menus in Macchiato base with Macchiato text" \
+    'grep -qx "menu: #24273a 255 text #cad3f5 255" "$W/colors" && grep -qx "popup: #24273a 255" "$W/colors"'
+check "login.sh turns GNOME's lighter grays and white veils into Macchiato ones" \
+    'grep -qx "card: #363a4f 255" "$W/colors" && grep -qE "^menu item hover: #cad3f5 (25|26)$" "$W/colors" &&
+     grep -qx "toggle: #32364a 255" "$W/colors"'
+check "login.sh replaces GNOME's blue accent with Macchiato blue and a dark text" \
+    'grep -qx "checked toggle: #8aadf4 255 text #181926 255" "$W/colors"'
+check "login.sh turns GNOME's red, yellow and orange into Macchiato ones" \
+    'grep -qx "error: #ed8796 255" "$W/colors" && grep -qx "warning: #eed49f 255" "$W/colors" &&
+     grep -qx "recording: #f5a97f 255" "$W/colors"'
+check "login.sh fills the volume level and the main dialog button in blue, as in the session" \
+    'grep -qx "volume level: #8aadf4 255" "$W/colors" &&
+     grep -qx "main dialog button: #8aadf4 255 text #181926 255" "$W/colors"'
+check "login.sh keeps black shadows and named colors" \
+    'grep -qx "menu shadow: #000000 51" "$W/colors" && grep -qx "lightbox: #000000 255" "$W/colors"'
+check "login.sh leaves the light style in GNOME colors" \
+    'extract gnome-shell-light.css | grep -qF ".popup-menu-content { background-color: #36363a;"'
 check "login.sh does not nest comments (which would break the next rule)" \
     '! grep -qE "/\*([^*]|\*[^/])*/\*" "$W/dark.css"'
 check "login.sh keeps a copy of the original theme" \
