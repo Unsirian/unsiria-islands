@@ -2,25 +2,50 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-// The island of the desktop on the login screen: Quick Settings, the clock, then the other
-// icons, gathered at the top center. Its background stays the transparent one of the login
-// screen (the colors come from the login theme).
+import {islandOrder, indicatorOrder} from './islandOrder.js';
+
+// The island of the desktop on the login screen, as panelLook.js of Unsiria Islands makes it:
+// Quick Settings, the clock, then the other icons, gathered at the top center, with the same
+// icon order and the same tidied Quick Settings. Its background stays the transparent one of
+// the login screen (the colors come from the login theme). islandOrder.js is the desktop's.
 export default class UnsiriaIslandsLoginExtension extends Extension {
     enable() {
         const panel = Main.panel;
 
         this._origins = new Map();
+        this._clock = panel._centerBox.get_first_child();
         for (const box of [panel._leftBox, panel._rightBox]) {
             box.get_children().forEach((child, index) => this._moveToIsland(child, box, index));
             box.connectObject('child-added', (_box, child) => this._moveToIsland(child, box), this);
         }
 
+        // Power, network and sound lead the Quick Settings icons. GNOME adds them lazily, each
+        // one at the end: `_indicators` keeps GNOME's own order, to put it back on disable.
+        const {quickSettings} = panel.statusArea;
+        const indicators = quickSettings._indicators;
+        this._indicators = indicators.get_children();
+        indicators.connectObject(
+            'child-added', (_box, indicator) => {
+                this._indicators.push(indicator);
+                this._orderIndicators();
+            },
+            'child-removed', (_box, indicator) => {
+                this._indicators = this._indicators.filter(known => known !== indicator);
+            },
+            this);
+        this._orderIndicators();
+
+        // Tidied Quick Settings, filled lazily by GNOME too.
+        this._hiddenToggles = new Map();
+        quickSettings.menu._grid.connectObject('child-added', () => this._hideToggles(), this);
+        this._hideToggles();
+
         panel.add_style_class_name('unsiria-islands-panel');
 
         // Menus (Quick Settings, calendar) centered below the island.
         const {setPosition} = BoxPointer.BoxPointer.prototype;
-        this._centered = [panel.statusArea.quickSettings, panel.statusArea.dateMenu]
-            .filter(Boolean).map(button => button.menu._boxPointer);
+        this._centered = [quickSettings, panel.statusArea.dateMenu]
+            .map(button => button.menu._boxPointer);
         for (const boxPointer of this._centered)
             boxPointer.setPosition = () => setPosition.call(boxPointer, panel, 0.5);
 
@@ -30,15 +55,59 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
         this._fitToContent();
     }
 
-    // Quick Settings go left of the clock, every other icon right of it, as on the desktop.
+    // Puts `child`, taken from `box` (left or right) at position `index`, into the island.
     _moveToIsland(child, box, index = box.get_children().indexOf(child)) {
-        const panel = Main.panel;
         this._origins.set(child, {box, index});
         box.remove_child(child);
-        const quick = child === panel.statusArea.quickSettings?.container;
-        panel._centerBox.insert_child_at_index(child, quick ? 0 : -1);
+        Main.panel._centerBox.add_child(child);
         // Icon removed by GNOME: we forget it.
         child.connectObject('destroy', () => this._origins.delete(child), this);
+        this._arrange();
+    }
+
+    // Left to right: icons from the left of the panel, Quick Settings, the clock, then the
+    // other icons from the right of the panel.
+    _arrange() {
+        const panel = Main.panel;
+        const children = panel._centerBox.get_children();
+        const zones = children.map(child => {
+            if (child === this._clock)
+                return 'clock';
+            if (child === panel.statusArea.quickSettings.container)
+                return 'quick';
+            return this._origins.get(child)?.box === panel._leftBox ? 'left' : 'right';
+        });
+        islandOrder(zones).forEach((from, to) =>
+            panel._centerBox.set_child_at_index(children[from], to));
+    }
+
+    _orderIndicators() {
+        const {quickSettings} = Main.panel.statusArea;
+        // An indicator is named after the Quick Settings field that holds it.
+        const fields = Object.entries(quickSettings);
+        const names = new Map(this._indicators
+            .filter(indicator => indicator.get_parent() === quickSettings._indicators)
+            .map((indicator, index) =>
+                [fields.find(([, value]) => value === indicator)?.[0] ?? `${index}`, indicator]));
+        indicatorOrder([...names.keys()]).forEach((name, index) =>
+            quickSettings._indicators.set_child_at_index(names.get(name), index));
+    }
+
+    // Without Night Light, Dark Style, Do Not Disturb or the screenshot button.
+    _hideToggles() {
+        const {quickSettings} = Main.panel.statusArea;
+        const items = [quickSettings._nightLight, quickSettings._darkMode, quickSettings._doNotDisturb]
+            .flatMap(indicator => indicator?.quickSettingsItems ?? []);
+        const systemButtons = quickSettings._system?._systemItem?.child?.get_children() ?? [];
+        items.push(...systemButtons.filter(button => button.constructor.name === 'ScreenshotItem'));
+
+        for (const item of items) {
+            if (this._hiddenToggles.has(item))
+                continue;
+            // Original visibility kept: GNOME already hides some of them on the login screen.
+            this._hiddenToggles.set(item, item.visible);
+            item.hide();
+        }
     }
 
     _fitToContent() {
@@ -67,6 +136,17 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
             delete boxPointer.setPosition;
         this._centered = null;
 
+        // Quick Settings icons back in GNOME's order, and its buttons back.
+        const {quickSettings} = panel.statusArea;
+        quickSettings._indicators.disconnectObject(this);
+        this._indicators.filter(indicator => indicator.get_parent() === quickSettings._indicators)
+            .forEach((indicator, index) => quickSettings._indicators.set_child_at_index(indicator, index));
+        this._indicators = null;
+        quickSettings.menu._grid.disconnectObject(this);
+        for (const [toggle, visible] of this._hiddenToggles)
+            toggle.visible = visible;
+        this._hiddenToggles = null;
+
         panel.remove_style_class_name('unsiria-islands-panel');
 
         // Icons go back to their original place, in their order.
@@ -81,5 +161,6 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
             box.insert_child_at_index(child, index);
         }
         this._origins = null;
+        this._clock = null;
     }
 }
