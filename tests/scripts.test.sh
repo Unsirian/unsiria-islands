@@ -34,7 +34,7 @@ SH
 # --- install.sh -------------------------------------------------------------------------
 PACK=$W/pack
 mkdir -p "$PACK/icons/Unsiria-Round/scalable/places"
-cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$ROOT/session" "$PACK/"
+cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$ROOT/session" "$ROOT/wallpaper" "$PACK/"
 touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Round/scalable/places/default-folder.svg"
 ln -s default-folder.svg "$PACK/icons/Unsiria-Round/scalable/places/folder.svg"
 # ANSWER: what is typed when the script asks a question (nothing = Enter).
@@ -87,6 +87,13 @@ check "install.sh has systemd stop GNOME Shell alone at logout, which then close
      grep -qx "KillMode=mixed" "$ROOT/session/$F" && grep -qx "systemctl --user daemon-reload" "$W/log"'
 check "install.sh asks nothing about the refresh rate when no screen has a variable one" \
     '! grep -q "variable refresh rate" "$W/output" && ! grep -q "variable-refresh-rate" "$W/log"'
+check "install.sh offers the wallpaper and sets it on Enter, for the desktop and the lock screen" \
+    'J=unsiria-moonlit-wolves.jpg && U="file://$W/home/.local/share/backgrounds/$J" &&
+     grep -q "Use the Unsiria wallpaper" "$W/output" &&
+     cmp -s "$ROOT/wallpaper/$J" "$W/home/.local/share/backgrounds/$J" &&
+     grep -qx "gsettings set org.gnome.desktop.background picture-uri $U" "$W/log" &&
+     grep -qx "gsettings set org.gnome.desktop.background picture-uri-dark $U" "$W/log" &&
+     grep -qx "gsettings set org.gnome.desktop.screensaver picture-uri $U" "$W/log"'
 check "install.sh installs the Macchiato color scheme of Text Editor and selects it" \
     'cmp -s "$ROOT/gtk/gtksourceview-5/styles/unsiria-macchiato.xml" "$W/home/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml" &&
      grep -qx "gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato" "$W/log"'
@@ -132,6 +139,11 @@ check "install.sh sets up the blurred login screen background (a single password
 # The first login image needs a screen to measure: there is none here, the install goes on.
 check "install.sh tries to make the first login image, and runs to the end when it cannot" \
     'grep -q "^Login screen: first image not made" "$W/output" && grep -q "^Done" "$W/output"'
+
+setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
+INSTALLED="gvfs-mtp" ANSWER=n install
+check "install.sh leaves your wallpaper alone when its own is declined" \
+    '[ ! -e "$W/home/.local/share/backgrounds" ] && ! grep -q "desktop.background" "$W/log" && grep -q "^Done" "$W/output"'
 
 setup   # CachyOS package installer there, with settings of its own
 for c in ghostty cachyos-pi; do printf '#!/bin/sh\n' > "$W/bin/$c"; chmod +x "$W/bin/$c"; done

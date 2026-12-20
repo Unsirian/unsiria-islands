@@ -77,6 +77,7 @@ GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the exten
 | `terminal/` | The Ghostty terminal and its config, fastfetch fitted to the window width, starship prompt. |
 | `login/` | The blurred wallpaper and the colors of the login screen, the island of the login and lock screens. |
 | `session/` | A systemd setting that keeps logging out quick when an X11 app (a Wine game…) is open. |
+| `wallpaper/` | The wallpaper of the screenshots, two wolves under the moon (8000×3348), offered by the install. |
 | `install.sh` | Installs all of it in one go. |
 
 ## Install
@@ -111,7 +112,8 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
    - if Ghostty is there, puts its config in `~/.config/ghostty/config.ghostty`: Catppuccin Macchiato theme, JetBrains Mono font (bundled with Ghostty), Ctrl+C/Ctrl+V to copy and paste and Ctrl+Shift+C to interrupt;
    - puts `~/.config/fastfetch/config.jsonc`, `~/.config/fish/functions/fastfetch.fish` (the box follows the window width), `~/.config/starship.toml` and `~/.config/fish/conf.d/unsiria-starship.fish` (starts the prompt);
    - as with the colors, a different file already there is kept as `….before-unsiria`.
-5. **Login and lock screens**: shows your wallpaper on the login screen, blurred and dimmed like the lock screen, instead of the gray background. Since this theme is shared by the whole system, the script:
+5. **Wallpaper**: offers the wallpaper of the screenshots (Enter for yes, `n` for no: yours stays), copied to `~/.local/share/backgrounds/`.
+   **Login and lock screens**: shows your wallpaper on the login screen, blurred and dimmed like the lock screen, instead of the gray background. Since this theme is shared by the whole system, the script:
    - keeps a copy of the original GNOME Shell theme in `/usr/local/lib/unsiria/`;
    - replaces the login screen background rule in that theme, and adds the Unsiria colors: round buttons, "Not listed?" and the account row transparent over the blurred background (readable on any screen), password box under a light veil;
    - repaints the dark style of that theme (used by the login and lock screens) in Macchiato: each GNOME gray becomes the Macchiato shade of the same depth, its blue becomes Macchiato blue, its red, orange and yellow the Macchiato ones. The light and high-contrast styles are left as they are;
@@ -210,6 +212,12 @@ rm ~/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml
 ```
 
 ```bash
+rm ~/.local/share/backgrounds/unsiria-moonlit-wolves.jpg
+```
+
+Then pick another wallpaper in Settings, Appearance.
+
+```bash
 rm -r ~/.config/Kvantum/catppuccin-macchiato-blue ~/.config/Kvantum/kvantum.kvconfig ~/.config/qt6ct/qt6ct.conf ~/.config/environment.d/unsiria-qt.conf
 ```
 
@@ -235,6 +243,7 @@ Disabling the extension restores GNOME exactly as it was: top bar, dash and wind
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
 | `login/` | Blurred background and colors of the login screen, island (`unsiria-islands-login@unsiria/`) of the login and lock screens. |
 | `session/` | The systemd setting for a quick logout (`org.gnome.Shell@.service.d/unsiria-logout.conf`). |
+| `wallpaper/` | The wallpaper of the screenshots. |
 | `icons/custom/` | Icons added to the Tela Circle theme. |
 | `install.sh` | The pack's install script. |
 | `scripts/` | Working tools: `pack.sh` builds the pack, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |
@@ -269,4 +278,4 @@ It builds on the work of other projects. None of what follows is mine, and all c
 
 The pack also configures software it does not contain: [Ghostty](https://github.com/ghostty-org/ghostty) (MIT), [starship](https://github.com/starship/starship) (ISC), [fastfetch](https://github.com/fastfetch-cli/fastfetch) (MIT), the [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) theme (LGPL-2.1), [Kvantum](https://github.com/tsujan/Kvantum) (GPL-3.0) and [qt6ct](https://www.opencode.net/trialuser/qt6ct) (BSD-2-Clause), installed from the distribution's repositories.
 
-The wallpaper visible in the screenshots is not part of the project.
+The wallpaper (`wallpaper/unsiria-moonlit-wolves.jpg`) was made for this project with an AI image generator, then upscaled.

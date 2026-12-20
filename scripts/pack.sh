@@ -16,7 +16,7 @@ rm -f "dist/$UUID.shell-extension.zip" dist/unsiria-pack.zip
 echo "Assembling the pack on $HOST (Tela Circle master)…"
 REMOTE=/tmp/unsiria-pack-build
 ssh "${SSH_OPTS[@]}" "$HOST" bash -s <<< "rm -rf $REMOTE && mkdir -p $REMOTE/pack $REMOTE/custom"
-COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf - README.md LICENSE install.sh gtk qt terminal login session "dist/$UUID.shell-extension.zip" \
+COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf - README.md LICENSE install.sh gtk qt terminal login session wallpaper "dist/$UUID.shell-extension.zip" \
     | ssh "${SSH_OPTS[@]}" "$HOST" bash -s -c "'tar -xf - -C $REMOTE/pack && mv $REMOTE/pack/dist/* $REMOTE/pack/ && rmdir $REMOTE/pack/dist'"
 COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -C icons/custom -cf - . \
     | ssh "${SSH_OPTS[@]}" "$HOST" tar -xf - -C "$REMOTE/custom"

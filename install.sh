@@ -2,7 +2,8 @@
 # Installs the Unsiria look on a fresh GNOME: the extension, the app colors, the icons and
 # the terminal, in the home folder. A few packages may be installed system-wide (adw-gtk3
 # theme, Kvantum and qt6ct for Qt apps, Ghostty terminal if you want it, starship prompt), and
-# the login screen gets the blurred wallpaper: your password is asked for that.
+# the login screen gets the blurred wallpaper: your password is asked for that. The wallpaper
+# of the screenshots is offered too.
 # Safe to run again, for example to update.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -160,7 +161,23 @@ put terminal/fish/functions/fastfetch.fish "$CONFIG/fish/functions/fastfetch.fis
 put terminal/fish/conf.d/unsiria-starship.fish "$CONFIG/fish/conf.d/unsiria-starship.fish"
 put terminal/starship.toml "$CONFIG/starship.toml"
 
-echo "5/5 Login and lock screens: your wallpaper, blurred, and the island"
+echo "5/5 Wallpaper, login and lock screens"
+# The wallpaper of the screenshots is offered, not imposed. It is set before the login image is
+# made below, which blurs whatever wallpaper you use.
+echo "Use the Unsiria wallpaper, two wolves under the moon? [Y/n]"
+read -r answer || true
+case "${answer:-}" in
+    [nN]*) ;;
+    *)
+        wallpaper="$DATA/backgrounds/unsiria-moonlit-wolves.jpg"
+        mkdir -p "$DATA/backgrounds"
+        cp wallpaper/unsiria-moonlit-wolves.jpg "$wallpaper"
+        gsettings set org.gnome.desktop.background picture-uri "file://$wallpaper"
+        gsettings set org.gnome.desktop.background picture-uri-dark "file://$wallpaper"
+        gsettings set org.gnome.desktop.background picture-options zoom
+        gsettings set org.gnome.desktop.screensaver picture-uri "file://$wallpaper"
+        ;;
+esac
 # The login screen theme belongs to the whole system: a small script patches it and a pacman
 # hook redoes it after each GNOME update. The extension provides the image. The same script
 # installs the island of the login screen, a small extension of its own, which your session
