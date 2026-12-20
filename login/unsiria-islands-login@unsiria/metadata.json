@@ -1,12 +1,13 @@
 {
   "uuid": "unsiria-islands-login@unsiria",
-  "name": "Unsiria Islands (login screen)",
-  "description": "The island of Unsiria Islands on the login screen: Quick Settings, the clock and the other icons gathered at the top center. Installed for the whole system by the Unsiria pack.",
+  "name": "Unsiria Islands (login and lock screens)",
+  "description": "The island of Unsiria Islands on the login and lock screens: Quick Settings, the clock and the other icons gathered at the top center. Installed for the whole system by the Unsiria pack.",
   "shell-version": [
     "51"
   ],
   "session-modes": [
-    "gdm"
+    "gdm",
+    "unlock-dialog"
   ],
   "url": "https://github.com/Unsirian/unsiria-islands"
 }

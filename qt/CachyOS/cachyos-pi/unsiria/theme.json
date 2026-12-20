@@ -1,0 +1,26 @@
+{
+    "name": "Unsiria",
+    "extends": "catppuccinmacchiato",
+    "dark": {
+        "window": "#1e2030",
+        "sidebar": "#1e2030",
+        "accent": "#8aadf4",
+        "accentHover": "#a4bff6",
+        "accentSoft": "#38425f"
+    },
+    "light": {
+        "accent": "#1e66f5",
+        "accentHover": "#1a57d0",
+        "accentSoft": "#c6d4f0"
+    },
+    "hero": {
+        "stops": [
+            "#414d6e",
+            "#556793",
+            "#62668a"
+        ],
+        "sub": "#eef3fd",
+        "button": "#8aadf4",
+        "buttonHover": "#a4bff6"
+    }
+}

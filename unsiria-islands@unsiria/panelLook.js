@@ -46,6 +46,9 @@ export class PanelLook {
             this);
         this._orderIndicators();
 
+        // GNOME's buttons read their side padding from their style without resizing: the clock
+        // kept the padding we take off its sides, 12 px each, until its text changed.
+        panel.statusArea.dateMenu.connectObject('style-changed', clock => clock.queue_relayout(), this);
         panel.add_style_class_name('unsiria-islands-panel');
 
         // Quick Settings submenus (Power Off, sound, network…) as a Macchiato card
@@ -223,6 +226,7 @@ export class PanelLook {
         this._menuBoxes = null;
 
         panel.remove_style_class_name('unsiria-islands-panel');
+        panel.statusArea.dateMenu.disconnectObject(this);
         // Locked screen: GNOME already removed Activities, we do not put it back.
         if (Main.sessionMode.panel.left.includes('activities'))
             this._activities?.show();

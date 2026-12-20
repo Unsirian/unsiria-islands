@@ -14,5 +14,13 @@ tools (kernel manager, sched-ext manager).
 - `environment.d/unsiria-qt.conf`: hands Qt over to qt6ct, from the next login. Without it, Qt reads
   the colors of older GTK apps and paints translucent ones in black: use `gtk-3.0/gtk.css.opaque` then.
 
-Apps written in Qt Quick (the CachyOS package installer) draw their own content and keep it:
-only their title bar gets the glass.
+The CachyOS package installer is written in Qt Quick: it draws its own content, with its own
+themes and its own transparency setting, and only its title bar follows Kvantum. When it is
+installed, it gets:
+
+- `CachyOS/cachyos-pi/unsiria/theme.json`: an Unsiria theme, built on the Catppuccin Macchiato one
+  the app ships: window and sidebar in mantle, Blue accent.
+- `CachyOS/cachyos-pi.conf`: selects this theme and switches the app's transparency on at 40 %,
+  the opacity of Files. Its former settings are kept as `cachyos-pi.conf.before-unsiria`.
+
+Other Qt Quick apps keep the content they draw: only their title bar gets the glass.

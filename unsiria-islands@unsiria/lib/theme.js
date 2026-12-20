@@ -15,6 +15,16 @@ export function toolkitOf(maps) {
     return maps.includes('libgtk-3.so') ? 'gtk-3.0' : null;
 }
 
+// What the extension rounds on a window of this toolkit: nothing (libadwaita rounds its windows
+// itself), the whole 'window' with its shadow when it is opaque, or only its 'image' when it is
+// translucent: the blur under it rounds its own corners. GTK 3 themes round windows too, but
+// an app can paint over the corners (a web page filling the window, as in Tinker).
+export function cornersOn(toolkit, translucent) {
+    if (toolkit === 'gtk-4.0')
+        return null;
+    return translucent ? 'image' : 'window';
+}
+
 // Kvantum theme chosen in ~/.config/Kvantum/kvantum.kvconfig.
 export function kvantumTheme(config) {
     return config.match(/^theme=(.+)$/m)?.[1].trim() ?? 'Default';

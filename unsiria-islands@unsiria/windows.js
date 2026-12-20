@@ -9,7 +9,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {BackgroundBlur, BLUR_BRIGHTNESS, BLUR_RADIUS} from './blur.js';
-import {kvantumIsTranslucent, kvantumTheme, toolkitOf, windowBackgroundIsTranslucent} from './lib/theme.js';
+import {cornersOn, kvantumIsTranslucent, kvantumTheme, toolkitOf, windowBackgroundIsTranslucent} from './lib/theme.js';
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 
@@ -130,8 +130,8 @@ class WindowBlur {
     }
 }
 
-// Consistent windows: GTK apps, when their theme makes them translucent, blur what lies
-// behind them (the theme rounds their corners); all the others get the same rounded corners.
+// Consistent windows: apps whose theme makes them translucent blur what lies behind them, and
+// all windows get the rounded corners of libadwaita ones.
 export class WindowLook {
     enable() {
         this._actors = new Set();
@@ -185,8 +185,9 @@ export class WindowLook {
         // Extension disabled or window closed during the read.
         if (!this._actors?.has(actor))
             return;
-        // libadwaita draws its own rounded corners.
-        if (kit === 'gtk-4.0' && !translucent)
+        const rounded = cornersOn(kit, translucent);
+        // Opaque libadwaita window: nothing to add.
+        if (!translucent && !rounded)
             return;
 
         // Image of the app, before the blur goes under it.
@@ -200,12 +201,10 @@ export class WindowLook {
             }
             this._blurs.set(window, new WindowBlur(actor));
         }
-        // GTK themes round translucent windows themselves. A Kvantum window is not rounded: only
-        // its image is, the blur under it rounds its own corners.
-        if (!translucent)
-            this._corners.set(window, new WindowCorners(window, RADIUS * this._scale, actor));
-        else if (kit === 'kvantum')
-            this._corners.set(window, new WindowCorners(window, RADIUS * this._scale, surface));
+        if (rounded) {
+            this._corners.set(window,
+                new WindowCorners(window, RADIUS * this._scale, rounded === 'image' ? surface : actor));
+        }
 
         const sync = () => this._sync(window, actor);
         window.connectObject(

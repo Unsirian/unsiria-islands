@@ -63,6 +63,8 @@ check "install.sh asks nothing when Ghostty is already there, and installs its c
     '! grep -q "Ghostty terminal is not installed" "$W/output" && [ -f "$W/home/.config/ghostty/config.ghostty" ]'
 check "install.sh keeps the Log Out button, which GNOME hides when there is a single account" \
     'grep -qx "gsettings set org.gnome.shell always-show-log-out true" "$W/log"'
+check "install.sh switches the island on for the lock screen of your session" \
+    'grep -qx "gnome-extensions enable unsiria-islands-login@unsiria" "$W/log"'
 check "install.sh installs the Macchiato color scheme of Text Editor and selects it" \
     'cmp -s "$ROOT/gtk/gtksourceview-5/styles/unsiria-macchiato.xml" "$W/home/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml" &&
      grep -qx "gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato" "$W/log"'
@@ -90,6 +92,8 @@ check "install.sh gives Qt apps the Catppuccin Kvantum theme through qt6ct" \
      cmp -s "$ROOT/qt/Kvantum/$T/$T.kvconfig" "$K/$T/$T.kvconfig" && cmp -s "$ROOT/qt/Kvantum/$T/$T.svg" "$K/$T/$T.svg" &&
      cmp -s "$ROOT/qt/qt6ct/qt6ct.conf" "$W/home/.config/qt6ct/qt6ct.conf" &&
      grep -qx "QT_QPA_PLATFORMTHEME=qt6ct" "$W/home/.config/environment.d/unsiria-qt.conf"'
+check "install.sh leaves the settings of the CachyOS package installer alone when it is not installed" \
+    '[ ! -e "$W/home/.config/CachyOS" ]'
 # A session that outlives a quick logout never reads environment.d again: it is told directly.
 check "install.sh also hands the Qt setting to the running session, for the next login" \
     'grep -qx "systemctl --user set-environment QT_QPA_PLATFORMTHEME=qt6ct" "$W/log"'
@@ -106,6 +110,20 @@ check "install.sh sets up the blurred login screen background (a single password
 # The first login image needs a screen to measure: there is none here, the install goes on.
 check "install.sh tries to make the first login image, and runs to the end when it cannot" \
     'grep -q "^Login screen: first image not made" "$W/output" && grep -q "^Done" "$W/output"'
+
+setup   # CachyOS package installer there, with settings of its own
+for c in ghostty cachyos-pi; do printf '#!/bin/sh\n' > "$W/bin/$c"; chmod +x "$W/bin/$c"; done
+mkdir -p "$W/home/.config/CachyOS"; printf '[appearance]\ntheme=classic\n' > "$W/home/.config/CachyOS/cachyos-pi.conf"
+INSTALLED="gvfs-mtp" install
+# This app draws its own content, with its own themes and its own transparency setting.
+check "install.sh gives the CachyOS package installer its Unsiria theme and switches its transparency on" \
+    'C="$W/home/.config/CachyOS" && cmp -s "$ROOT/qt/CachyOS/cachyos-pi/unsiria/theme.json" "$C/cachyos-pi/unsiria/theme.json" &&
+     cmp -s "$ROOT/qt/CachyOS/cachyos-pi.conf" "$C/cachyos-pi.conf" && grep -qx "theme=classic" "$C/cachyos-pi.conf.before-unsiria"'
+check "the package installer theme has the look of the Files content: mantle at 40 %, Macchiato blue" \
+    'C="$ROOT/qt/CachyOS" && grep -q "\"window\": \"#1e2030\"" "$C/cachyos-pi/unsiria/theme.json" &&
+     grep -q "\"sidebar\": \"#1e2030\"" "$C/cachyos-pi/unsiria/theme.json" && grep -q "\"accent\": \"#8aadf4\"" "$C/cachyos-pi/unsiria/theme.json" &&
+     grep -qx "theme=user/unsiria" "$C/cachyos-pi.conf" && grep -qx "translucent=true" "$C/cachyos-pi.conf" &&
+     grep -qx "backgroundOpacity=0.4" "$C/cachyos-pi.conf"'
 
 setup   # Kvantum declined or missing: nothing of it is set up
 printf '#!/bin/sh\nexit 0\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"

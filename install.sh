@@ -56,18 +56,22 @@ if [ ${#packages[@]} -gt 0 ] && command -v pacman >/dev/null; then
     sudo pacman -S --needed --noconfirm "${packages[@]}" || true
 fi
 
-echo "1/5 Unsiria Islands extension"
-gnome-extensions install --force "$UUID.shell-extension.zip"
-# Until you log out and back in, GNOME does not know the extension yet: it is then added
-# straight to the list of enabled extensions.
-if ! gnome-extensions enable "$UUID" 2>/dev/null; then
+# Switches an extension on. Until you log out and back in, GNOME does not know a new extension
+# yet: it is then added straight to the list of enabled extensions.
+enable_extension() {
+    gnome-extensions enable "$1" 2>/dev/null && return
+    local enabled
     enabled=$(gsettings get org.gnome.shell enabled-extensions)
     case "$enabled" in
-        *"'$UUID'"*) ;;
-        *"[]") gsettings set org.gnome.shell enabled-extensions "['$UUID']" ;;
-        *) gsettings set org.gnome.shell enabled-extensions "${enabled%]}, '$UUID']" ;;
+        *"'$1'"*) ;;
+        *"[]") gsettings set org.gnome.shell enabled-extensions "['$1']" ;;
+        *) gsettings set org.gnome.shell enabled-extensions "${enabled%]}, '$1']" ;;
     esac
-fi
+}
+
+echo "1/5 Unsiria Islands extension"
+gnome-extensions install --force "$UUID.shell-extension.zip"
+enable_extension "$UUID"
 # With a single account, GNOME hides "Log Out" in the power menu.
 gsettings set org.gnome.shell always-show-log-out true
 
@@ -101,6 +105,12 @@ if command -v kvantummanager >/dev/null && command -v qt6ct >/dev/null; then
     put qt/qt6ct/qt6ct.conf "$CONFIG/qt6ct/qt6ct.conf"
     put qt/environment.d/unsiria-qt.conf "$CONFIG/environment.d/unsiria-qt.conf"
     systemctl --user set-environment QT_QPA_PLATFORMTHEME=qt6ct 2>/dev/null || true
+    # The CachyOS package installer draws its own content, with its own themes and its own
+    # transparency setting: it gets an Unsiria theme, and that setting at the opacity of Files.
+    if command -v cachyos-pi >/dev/null; then
+        put qt/CachyOS/cachyos-pi/unsiria/theme.json "$CONFIG/CachyOS/cachyos-pi/unsiria/theme.json"
+        put qt/CachyOS/cachyos-pi.conf "$CONFIG/CachyOS/cachyos-pi.conf"
+    fi
 else
     # Without qt6ct, Qt reads the colors of older GTK apps and paints translucent ones in black.
     cp gtk/gtk-3.0/gtk.css.opaque "$CONFIG/gtk-3.0/gtk.css"
@@ -126,13 +136,15 @@ put terminal/fish/functions/fastfetch.fish "$CONFIG/fish/functions/fastfetch.fis
 put terminal/fish/conf.d/unsiria-starship.fish "$CONFIG/fish/conf.d/unsiria-starship.fish"
 put terminal/starship.toml "$CONFIG/starship.toml"
 
-echo "5/5 Login screen: your wallpaper, blurred, and the island"
+echo "5/5 Login and lock screens: your wallpaper, blurred, and the island"
 # The login screen theme belongs to the whole system: a small script patches it and a pacman
 # hook redoes it after each GNOME update. The extension provides the image. The same script
-# installs the island of the login screen, a small extension of its own.
+# installs the island of the login screen, a small extension of its own, which your session
+# switches on for its lock screen.
 if command -v pacman >/dev/null && command -v gjs >/dev/null && command -v glib-compile-resources >/dev/null &&
     [ -f /usr/share/gnome-shell/gnome-shell-theme.gresource ]; then
     sudo bash login/login.sh "$(id -un)" || true
+    enable_extension unsiria-islands-login@unsiria
     # The extension only writes the image at the next login: it is made here once, so that
     # the login screen is blurred from the very first logout.
     gjs -m login/login-image.js "$DATA/gnome-shell/extensions/$UUID/lib" /var/lib/unsiria-login || true

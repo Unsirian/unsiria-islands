@@ -1,5 +1,5 @@
 import {assertEqual} from './assert.js';
-import {kvantumIsTranslucent, kvantumTheme, toolkitOf, windowBackgroundIsTranslucent} from '../unsiria-islands@unsiria/lib/theme.js';
+import {cornersOn, kvantumIsTranslucent, kvantumTheme, toolkitOf, windowBackgroundIsTranslucent} from '../unsiria-islands@unsiria/lib/theme.js';
 
 const check = (css, expected) => () => assertEqual(windowBackgroundIsTranslucent(css), expected);
 const maps = (...libs) => libs.map(lib => `7f00-7f10 r-xp 00000000 103:02 42 /usr/lib/${lib}`).join('\n');
@@ -27,6 +27,19 @@ export const tests = {
     'Chromium, Electron (Vesktop), Steam: GTK 3 loaded, page drawn by Chromium': kit(
         `${maps('libgtk-3.so.0')}\n7f20-7f30 r--p 00000000 103:02 43 /opt/vesktop/icudtl.dat`, null),
     'process that cannot be read': kit('', null),
+    'libadwaita rounds its windows itself, translucent or not': () => {
+        assertEqual(cornersOn('gtk-4.0', true), null);
+        assertEqual(cornersOn('gtk-4.0', false), null);
+    },
+    'opaque window of any other app: rounded whole, with its shadow': () => {
+        assertEqual(cornersOn(null, false), 'window');
+        assertEqual(cornersOn('gtk-3.0', false), 'window');
+        assertEqual(cornersOn('kvantum', false), 'window');
+    },
+    'translucent Kvantum window: only its image is rounded, over the blur': () =>
+        assertEqual(cornersOn('kvantum', true), 'image'),
+    'translucent GTK 3 window (Tinker: a web page fills its square corners): the same': () =>
+        assertEqual(cornersOn('gtk-3.0', true), 'image'),
     'GTK 3 translucent': check('@define-color window_bg_color rgba(30, 32, 48, 0.4);', true),
     'GTK 3 opaque': check('@define-color window_bg_color #24273a;', false),
     'no theme file': check('', false),

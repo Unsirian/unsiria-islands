@@ -34,9 +34,27 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._appIcons.enable();
         this._loginBackground = new LoginBackground();
         this._loginBackground.enable();
+
+        // GNOME leaves extensions enabled when the session ends: it destroys its interface, then
+        // its script engine, then the windows. Whatever we still had on them by then made GNOME
+        // Shell crash while stopping.
+        Main.layoutManager.uiGroup.connectObject('destroy', () => this._disableParts(), this);
     }
 
     disable() {
+        Main.layoutManager.uiGroup.disconnectObject(this);
+        this._disableParts();
+
+        this._restoreWindowButtons();
+
+        Main.layoutManager.disconnectObject(this);
+        Main.overview.disconnectObject(this);
+        if (this._hadOverview !== undefined)
+            Main.sessionMode.hasOverview = this._hadOverview;
+        this._hadOverview = undefined;
+    }
+
+    _disableParts() {
         this._loginBackground?.disable();
         this._loginBackground = null;
         this._appIcons?.disable();
@@ -51,14 +69,6 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._tray = null;
         this._panelLook?.disable();
         this._panelLook = null;
-
-        this._restoreWindowButtons();
-
-        Main.layoutManager.disconnectObject(this);
-        Main.overview.disconnectObject(this);
-        if (this._hadOverview !== undefined)
-            Main.sessionMode.hasOverview = this._hadOverview;
-        this._hadOverview = undefined;
     }
 
     // At session startup, land on the desktop instead of the overview.

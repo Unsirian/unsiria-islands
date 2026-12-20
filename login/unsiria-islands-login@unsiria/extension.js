@@ -4,16 +4,25 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {islandOrder, indicatorOrder} from './islandOrder.js';
 
-// The island of the desktop on the login screen, as panelLook.js of Unsiria Islands makes it:
-// Quick Settings, the clock, then the other icons, gathered at the top center, with the same
-// icon order and the same tidied Quick Settings. Its background stays the transparent one of
-// the login screen (the colors come from the login theme). islandOrder.js is the desktop's.
+// The island of the desktop on the login and lock screens, as panelLook.js of Unsiria Islands
+// makes it: Quick Settings, the clock, then the other icons, gathered at the top center, with
+// the same icon order and the same tidied Quick Settings. Its background stays the transparent
+// one of these screens (the colors come from the login theme). islandOrder.js is the desktop's.
 export default class UnsiriaIslandsLoginExtension extends Extension {
     enable() {
         const panel = Main.panel;
 
         this._origins = new Map();
-        this._clock = panel._centerBox.get_first_child();
+        const {dateMenu} = panel.statusArea;
+        this._clock = dateMenu.container;
+        // Lock screen: GNOME takes the clock out of its panel. Ours shows the date and time but
+        // does not open, by pointer, keyboard or shortcut: the calendar and the notifications
+        // stay behind the lock.
+        this._clockAdded = !this._clock.visible;
+        if (this._clockAdded) {
+            this._clock.show();
+            dateMenu.setSensitive(false);
+        }
         for (const box of [panel._leftBox, panel._rightBox]) {
             box.get_children().forEach((child, index) => this._moveToIsland(child, box, index));
             box.connectObject('child-added', (_box, child) => this._moveToIsland(child, box), this);
@@ -40,6 +49,9 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
         quickSettings.menu._grid.connectObject('child-added', () => this._hideToggles(), this);
         this._hideToggles();
 
+        // GNOME's buttons read their side padding from their style without resizing: the clock
+        // kept the padding we take off its sides, 12 px each, until its text changed.
+        panel.statusArea.dateMenu.connectObject('style-changed', clock => clock.queue_relayout(), this);
         panel.add_style_class_name('unsiria-islands-panel');
 
         // Menus (Quick Settings, calendar) centered below the island.
@@ -58,8 +70,12 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
     // Puts `child`, taken from `box` (left or right) at position `index`, into the island.
     _moveToIsland(child, box, index = box.get_children().indexOf(child)) {
         this._origins.set(child, {box, index});
+        // Clutter shows a hidden button again when it changes parent: Activities, which GNOME
+        // hides on the lock screen, would come back.
+        const {visible} = child;
         box.remove_child(child);
         Main.panel._centerBox.add_child(child);
+        child.visible = visible;
         // Icon removed by GNOME: we forget it.
         child.connectObject('destroy', () => this._origins.delete(child), this);
         this._arrange();
@@ -148,6 +164,12 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
         this._hiddenToggles = null;
 
         panel.remove_style_class_name('unsiria-islands-panel');
+        panel.statusArea.dateMenu.disconnectObject(this);
+        if (this._clockAdded) {
+            panel.statusArea.dateMenu.setSensitive(true);
+            // Back on the desktop, GNOME may already have shown its clock again.
+            this._clock.visible = Main.sessionMode.panel.center.includes('dateMenu');
+        }
 
         // Icons go back to their original place, in their order.
         panel._leftBox.disconnectObject(this);
@@ -157,8 +179,10 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
             child.disconnectObject(this);
             if (child.get_parent() !== panel._centerBox)
                 continue;
+            const {visible} = child;
             panel._centerBox.remove_child(child);
             box.insert_child_at_index(child, index);
+            child.visible = visible;
         }
         this._origins = null;
         this._clock = null;

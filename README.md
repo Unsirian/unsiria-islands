@@ -35,7 +35,7 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 - **Tidy Quick Settings**: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
 - **Minimize and maximize buttons** on every window, and the session starts on the desktop instead of the overview.
 - **Matching terminal**: Ghostty, the starship prompt and fastfetch in the same colors.
-- **Login screen**: your own wallpaper, blurred and dimmed like the lock screen, under the same island as the desktop (same place, same buttons, without its background); its menus, calendar, dialogs and on-screen keyboard, like those of the lock screen, are in Macchiato colors too.
+- **Login and lock screens**: on the login screen, your own wallpaper, blurred and dimmed like the lock screen; on both, the same island as the desktop (same place, same buttons, date and time, without its background). On the lock screen the clock only shows the time: the calendar and the notifications stay behind the lock; its menus, calendar, dialogs and on-screen keyboard, like those of the lock screen, are in Macchiato colors too.
 
 ## The design in short
 
@@ -72,7 +72,7 @@ GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the exten
 | `qt/` | The same colors and glass for Qt apps (Kvantum theme). |
 | `icons/Unsiria-Round/` | Round icon theme: Tela Circle dark plus a few added icons (Faugus, CachyOS…). |
 | `terminal/` | The Ghostty terminal and its config, fastfetch fitted to the window width, starship prompt. |
-| `login/` | The blurred wallpaper, the colors and the island of the login screen. |
+| `login/` | The blurred wallpaper and the colors of the login screen, the island of the login and lock screens. |
 | `install.sh` | Installs all of it in one go. |
 
 ## Install
@@ -100,19 +100,19 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
    - if a different file was already there, it is kept next to it as `gtk.css.before-unsiria`;
    - switches GNOME to the dark style;
    - lets Flatpak apps read these two files;
-   - for Qt apps, puts Catppuccin's Kvantum theme in `~/.config/Kvantum/`, made translucent like the GTK apps, `~/.config/qt6ct/qt6ct.conf` and `~/.config/environment.d/unsiria-qt.conf`, which hands Qt over to qt6ct from the next login. Without Kvantum or qt6ct, older GTK apps stay opaque: Qt reads their colors, and paints translucent ones in black.
+   - for Qt apps, puts Catppuccin's Kvantum theme in `~/.config/Kvantum/`, made translucent like the GTK apps, `~/.config/qt6ct/qt6ct.conf` and `~/.config/environment.d/unsiria-qt.conf`, which hands Qt over to qt6ct from the next login. The CachyOS package installer, which draws its own content, gets an Unsiria theme of its own and its transparency switched on (`~/.config/CachyOS/`). Without Kvantum or qt6ct, older GTK apps stay opaque: Qt reads their colors, and paints translucent ones in black.
 3. **Icons**: puts the `Unsiria-Round` theme in `~/.local/share/icons/` and selects it as the icon theme. Apps this theme does not know, even ones installed later, are rounded by the extension in the dock, the app grid and Alt+Tab: a square tile is cut into a circle, a logo with no background is centered on a disc.
 4. **Terminal**:
    - if Ghostty is there, puts its config in `~/.config/ghostty/config.ghostty`: Catppuccin Macchiato theme, JetBrains Mono font (bundled with Ghostty), Ctrl+C/Ctrl+V to copy and paste and Ctrl+Shift+C to interrupt;
    - puts `~/.config/fastfetch/config.jsonc`, `~/.config/fish/functions/fastfetch.fish` (the box follows the window width), `~/.config/starship.toml` and `~/.config/fish/conf.d/unsiria-starship.fish` (starts the prompt);
    - as with the colors, a different file already there is kept as `….before-unsiria`.
-5. **Login screen**: shows your wallpaper, blurred and dimmed like the lock screen, instead of the gray background. Since this theme is shared by the whole system, the script:
+5. **Login and lock screens**: shows your wallpaper on the login screen, blurred and dimmed like the lock screen, instead of the gray background. Since this theme is shared by the whole system, the script:
    - keeps a copy of the original GNOME Shell theme in `/usr/local/lib/unsiria/`;
    - replaces the login screen background rule in that theme, and adds the Unsiria colors: round buttons, "Not listed?" and the account row transparent over the blurred background (readable on any screen), password box under a light veil;
    - repaints the dark style of that theme (used by the login and lock screens) in Macchiato: each GNOME gray becomes the Macchiato shade of the same depth, its blue becomes Macchiato blue, its red, orange and yellow the Macchiato ones. The light and high-contrast styles are left as they are;
    - adds a pacman hook (`/etc/pacman.d/hooks/unsiria-login.hook`) that redoes this replacement after each GNOME update;
    - creates `/var/lib/unsiria-login/`, where the blurred image goes: the install makes the first one, then the extension redoes it on its own when you change your wallpaper (GNOME `.xml` slideshows are ignored).
-   - installs the island of the login screen: a small extension of its own (`unsiria-islands-login@unsiria`, in `/usr/share/gnome-shell/extensions/`) that only runs there, switched on in the settings of the login screen (`/etc/dconf/profile/gdm` and `/etc/dconf/db/gdm.d/90-unsiria-login`). It gathers Quick Settings, the clock and the other icons at the top center, and opens their menus right below.
+   - installs the island of the login screen: a small extension of its own (`unsiria-islands-login@unsiria`, in `/usr/share/gnome-shell/extensions/`) that only runs there and on the lock screen, switched on in the settings of the login screen (`/etc/dconf/profile/gdm` and `/etc/dconf/db/gdm.d/90-unsiria-login`) and, for the lock screen, in your own list of enabled extensions. It gathers Quick Settings, the clock and the other icons at the top center, and opens their menus right below.
    If several accounts install the pack, the last one's wallpaper is shown. This step is skipped outside Arch and CachyOS.
 
 ## Install the extension alone, by hand
@@ -162,6 +162,10 @@ rm -rf ~/.local/share/icons/Unsiria-Round ~/.cache/unsiria-islands
 ```
 
 ```bash
+gnome-extensions disable unsiria-islands-login@unsiria
+```
+
+```bash
 sudo bash /usr/local/lib/unsiria/login.sh --remove
 ```
 
@@ -190,6 +194,10 @@ rm -r ~/.config/Kvantum/catppuccin-macchiato-blue ~/.config/Kvantum/kvantum.kvco
 ```
 
 ```bash
+rm -r ~/.config/CachyOS/cachyos-pi/unsiria ~/.config/CachyOS/cachyos-pi.conf
+```
+
+```bash
 gsettings reset org.gnome.TextEditor style-scheme
 ```
 
@@ -205,7 +213,7 @@ Disabling the extension restores GNOME exactly as it was: top bar, dash and wind
 | `gtk/` | App colors for GTK 4 and GTK 3 (translucent or opaque), Text Editor color scheme. |
 | `qt/` | Qt app colors: Kvantum theme, qt6ct. |
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
-| `login/` | Blurred background, colors and island (`unsiria-islands-login@unsiria/`) of the login screen. |
+| `login/` | Blurred background and colors of the login screen, island (`unsiria-islands-login@unsiria/`) of the login and lock screens. |
 | `icons/custom/` | Icons added to the Tela Circle theme. |
 | `install.sh` | The pack's install script. |
 | `scripts/` | Working tools: `pack.sh` builds the pack, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |
@@ -235,7 +243,7 @@ It builds on the work of other projects. None of what follows is mine, and all c
 | [AppIndicator and KStatusNotifierItem Support](https://github.com/ubuntu/gnome-shell-extension-appindicator), by Ubuntu and its contributors | The reference for the built-in tray icons: how it deals with GNOME 51 clicks, raw app images and old-style (XEmbed) icons. The button for old-style icons is adapted from its `IndicatorStatusTrayIcon`. | GPL-2.0-or-later |
 | [Catppuccin for Kvantum](https://github.com/catppuccin/kvantum), by the Catppuccin team | The Qt theme in `qt/Kvantum/`, Macchiato Blue, made translucent (see `qt/README.md`). | MIT |
 | [Faugus Launcher](https://github.com/Faugus/faugus-launcher) | Its logo, resized to match the other icons. | MIT |
-| [CachyOS](https://cachyos.org) | The logos of CachyOS Hello, the kernel manager and the package installer, redrawn as round icons. | Logos of their project |
+| [CachyOS](https://cachyos.org) | The logos of CachyOS Hello, the kernel manager and the package installer, redrawn as round icons. The theme in `qt/CachyOS/` builds on the Catppuccin Macchiato theme shipped with the [package installer](https://github.com/cachyos/packageinstaller), and relies on the app's own transparency. | Logos of their project; package installer under GPL-3.0 |
 | Steam | Its logo, a trademark of Valve. | — |
 
 The pack also configures software it does not contain: [Ghostty](https://github.com/ghostty-org/ghostty) (MIT), [starship](https://github.com/starship/starship) (ISC), [fastfetch](https://github.com/fastfetch-cli/fastfetch) (MIT), the [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) theme (LGPL-2.1), [Kvantum](https://github.com/tsujan/Kvantum) (GPL-3.0) and [qt6ct](https://www.opencode.net/trialuser/qt6ct) (BSD-2-Clause), installed from the distribution's repositories.
