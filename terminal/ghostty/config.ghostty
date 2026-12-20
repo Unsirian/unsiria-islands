@@ -3,6 +3,9 @@ theme = Catppuccin Macchiato
 
 # --- UX ---
 font-size = 13.5
+# The CachyOS logo of the prompt is missing from Ghostty's own icons: without this line it
+# comes from the Mono variant of CachyOS's Nerd Font, a third of the size of the others.
+font-codepoint-map = U+F385=FantasqueSansM Nerd Font
 
 window-width = 105
 window-height = 30

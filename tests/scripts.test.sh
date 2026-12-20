@@ -79,6 +79,11 @@ ln -s "$(command -v gjs)" "$W/base/gjs"
 check "install.sh skips the login screen when gjs is missing, and runs to the end" \
     '! grep -q "login.sh" "$W/log" && grep -q "^Done" "$W/output"'
 
+# Ghostty's own icons lack the CachyOS logo (U+F385): it would come from the Mono variant
+# of CachyOS's Nerd Font, a third of the size of the other prompt icons.
+check "the Ghostty config takes the CachyOS logo of the prompt from the full-size Nerd Font" \
+    'grep -qx "font-codepoint-map = U+F385=FantasqueSansM Nerd Font" "$ROOT/terminal/ghostty/config.ghostty"'
+
 # libadwaita paints the toast and the tooltips with a hard-coded gray, bypassing the color
 # variables: both GTK 4 themes must override them.
 for css in gtk.css gtk.css.opaque; do
