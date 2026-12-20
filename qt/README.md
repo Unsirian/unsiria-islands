@@ -11,6 +11,8 @@ tools (kernel manager, sched-ext manager).
 - `Kvantum/kvantum.kvconfig`: selects this theme.
 - `qt6ct/qt6ct.conf`: Qt apps use the Kvantum style, its colors, the Unsiria-Round icons and
   GNOME's fonts and file dialogs.
-- `environment.d/unsiria-qt.conf`: hands Qt over to qt6ct, from the next login.
+- `environment.d/unsiria-qt.conf`: hands Qt over to qt6ct, from the next login. Without it, Qt reads
+  the colors of older GTK apps and paints translucent ones in black: use `gtk-3.0/gtk.css.opaque` then.
 
-Apps written in Qt Quick (the CachyOS package installer) draw their own design: they keep it.
+Apps written in Qt Quick (the CachyOS package installer) draw their own content and keep it:
+only their title bar gets the glass.

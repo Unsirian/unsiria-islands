@@ -1,15 +1,17 @@
 // Theme that styles an app, from the libraries loaded in its process (/proc/pid/maps):
 // libadwaita apps follow the GTK 4 theme, older GTK apps the GTK 3 one, Qt apps with the
 // Kvantum style the Kvantum theme. GTK 4 apps without libadwaita and the other toolkits follow
-// none. Some apps load a toolkit but draw their window themselves: Qt Quick apps, the Firefox
-// family (libxul) and Chromium, Electron, Steam (ICU data icudtl.dat).
+// none. Some apps load GTK 3 but draw their window themselves: the Firefox family (libxul),
+// Chromium, Electron, Steam (ICU data icudtl.dat) and Qt apps, which only read its colors.
 export function toolkitOf(maps) {
     if (maps.includes('libadwaita-1'))
         return 'gtk-4.0';
-    if (/libQt6Quick\.so|libxul\.so|icudtl\.dat/.test(maps))
+    if (/libxul\.so|icudtl\.dat/.test(maps))
         return null;
     if (maps.includes('libkvantum.so'))
         return 'kvantum';
+    if (/libQt[56]Core\.so/.test(maps))
+        return null;
     return maps.includes('libgtk-3.so') ? 'gtk-3.0' : null;
 }
 

@@ -13,8 +13,11 @@ export const tests = {
     'Qt app with Kvantum: Kvantum theme': kit(maps('libQt6Widgets.so.6', 'qt6/plugins/styles/libkvantum.so'), 'kvantum'),
     'Qt app with Kvantum and GTK 3 loaded: Kvantum theme': kit(
         maps('libgtk-3.so.0', 'libQt6Widgets.so.6', 'qt6/plugins/styles/libkvantum.so'), 'kvantum'),
-    'Qt Quick app (Package Installer): draws its own design, no Kvantum theme': kit(
-        maps('libQt6Widgets.so.6', 'libQt6Quick.so.6', 'qt6/plugins/styles/libkvantum.so'), null),
+    'Qt Quick app with Kvantum (Package Installer): its title bar follows the Kvantum theme': kit(
+        maps('libQt6Widgets.so.6', 'libQt6Quick.so.6', 'qt6/plugins/styles/libkvantum.so'), 'kvantum'),
+    'Qt app without Kvantum: loads GTK 3 only to read its colors, draws its window itself': kit(
+        maps('libgtk-3.so.0', 'libQt6Core.so.6', 'libQt6Widgets.so.6'), null),
+    'Qt 5 app without Kvantum, the same': kit(maps('libgtk-3.so.0', 'libQt5Core.so.5'), null),
     'Kvantum theme in use': () => assertEqual(kvantumTheme('[General]\ntheme=catppuccin-macchiato-blue\n'), 'catppuccin-macchiato-blue'),
     'no Kvantum theme chosen': () => assertEqual(kvantumTheme(''), 'Default'),
     'Kvantum translucent': () => assertEqual(kvantumIsTranslucent('[%General]\ntranslucent_windows=true\n'), true),

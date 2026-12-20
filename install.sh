@@ -90,7 +90,8 @@ if command -v flatpak >/dev/null; then
     flatpak override --user --filesystem=xdg-config/gtk-4.0:ro --filesystem=xdg-config/gtk-3.0:ro
 fi
 # Qt apps (CachyOS tools…): Catppuccin's Kvantum theme, made translucent like the GTK apps.
-# qt6ct hands Qt this theme's colors instead of GNOME's; it applies from the next login.
+# qt6ct hands Qt this theme's colors instead of GNOME's, through a session setting read at the
+# next login. A session that outlives a quick logout does not read it again: it is told too.
 if command -v kvantummanager >/dev/null && command -v qt6ct >/dev/null; then
     theme=catppuccin-macchiato-blue
     put qt/Kvantum/kvantum.kvconfig "$CONFIG/Kvantum/kvantum.kvconfig"
@@ -99,8 +100,11 @@ if command -v kvantummanager >/dev/null && command -v qt6ct >/dev/null; then
     done
     put qt/qt6ct/qt6ct.conf "$CONFIG/qt6ct/qt6ct.conf"
     put qt/environment.d/unsiria-qt.conf "$CONFIG/environment.d/unsiria-qt.conf"
+    systemctl --user set-environment QT_QPA_PLATFORMTHEME=qt6ct 2>/dev/null || true
 else
-    echo "    Kvantum or qt6ct missing: Qt apps keep their look."
+    # Without qt6ct, Qt reads the colors of older GTK apps and paints translucent ones in black.
+    cp gtk/gtk-3.0/gtk.css.opaque "$CONFIG/gtk-3.0/gtk.css"
+    echo "    Kvantum or qt6ct missing: older apps and Qt apps stay opaque."
 fi
 
 echo "3/5 Round icons (Tela Circle)"
@@ -122,9 +126,10 @@ put terminal/fish/functions/fastfetch.fish "$CONFIG/fish/functions/fastfetch.fis
 put terminal/fish/conf.d/unsiria-starship.fish "$CONFIG/fish/conf.d/unsiria-starship.fish"
 put terminal/starship.toml "$CONFIG/starship.toml"
 
-echo "5/5 Login screen: your wallpaper, blurred"
+echo "5/5 Login screen: your wallpaper, blurred, and the island"
 # The login screen theme belongs to the whole system: a small script patches it and a pacman
-# hook redoes it after each GNOME update. The extension provides the image.
+# hook redoes it after each GNOME update. The extension provides the image. The same script
+# installs the island of the login screen, a small extension of its own.
 if command -v pacman >/dev/null && command -v gjs >/dev/null && command -v glib-compile-resources >/dev/null &&
     [ -f /usr/share/gnome-shell/gnome-shell-theme.gresource ]; then
     sudo bash login/login.sh "$(id -un)" || true

@@ -3,6 +3,15 @@
  Opaque variant: gtk.css.opaque.
  Made with the Unsiria Islands extension. Delete this file to go back to the GNOME theme. */
 
+/* The same colors under their older names, which some apps still use (Faugus Launcher…). */
+@define-color window_bg_color rgba(30, 32, 48, 0.4);
+@define-color window_fg_color #cad3f5;
+@define-color view_bg_color rgba(30, 32, 48, 0.4);
+@define-color view_fg_color #cad3f5;
+@define-color accent_bg_color #8aadf4;
+@define-color accent_fg_color #181926;
+@define-color accent_color #8aadf4;
+
 :root {
   --accent-bg-color: #8aadf4;
   --accent-fg-color: #181926;
@@ -21,7 +30,7 @@
   --error-fg-color: #181926;
   --error-color: #ed8796;
 
-  --window-bg-color: rgb(36 39 58 / 78%);
+  --window-bg-color: rgb(30 32 48 / 40%);
   --window-fg-color: #cad3f5;
   --view-bg-color: rgb(30 32 48 / 40%);
   --view-fg-color: #cad3f5;

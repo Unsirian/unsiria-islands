@@ -14,7 +14,7 @@ check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails
 # Fake system. INSTALLED: packages present.
 setup() {
     rm -rf "$W/bin" "$W/home" "$W/log"; mkdir -p "$W/bin" "$W/home"; touch "$W/log"
-    for c in gsettings gnome-extensions gtk-update-icon-cache flatpak; do
+    for c in gsettings gnome-extensions gtk-update-icon-cache flatpak systemctl; do
         printf '#!/bin/sh\necho "%s $*" >> "%s"\n[ "$1" = get ] && echo "@as []"\nexit 0\n' "$c" "$W/log" > "$W/bin/$c"
     done
     # Records what it is asked; runs the (fake) pacman but not the pack's system scripts.
@@ -70,6 +70,10 @@ check "install.sh installs the Macchiato color scheme of Text Editor and selects
 check "install.sh puts both GTK themes with their opaque variants" \
     '(for v in gtk-4.0 gtk-3.0; do cmp -s "$ROOT/gtk/$v/gtk.css" "$W/home/.config/$v/gtk.css" &&
      cmp -s "$ROOT/gtk/$v/gtk.css.opaque" "$W/home/.config/$v/gtk.css.opaque" || exit 1; done)'
+check "the GTK 4 theme gives windows the look of the Files content, under the older color names too" \
+    'grep -qx "  --window-bg-color: rgb(30 32 48 / 40%);" "$ROOT/gtk/gtk-4.0/gtk.css" &&
+     grep -qx "@define-color window_bg_color rgba(30, 32, 48, 0.4);" "$ROOT/gtk/gtk-4.0/gtk.css" &&
+     grep -qx "@define-color accent_bg_color #8aadf4;" "$ROOT/gtk/gtk-4.0/gtk.css"'
 check "the GTK 3 theme has the look of the Files content: mantle at 40 %, in a single layer" \
     'grep -qx "@define-color window_bg_color rgba(30, 32, 48, 0.4);" "$ROOT/gtk/gtk-3.0/gtk.css" &&
      grep -qx "@define-color view_bg_color transparent;" "$ROOT/gtk/gtk-3.0/gtk.css" &&
@@ -83,6 +87,9 @@ check "install.sh gives Qt apps the Catppuccin Kvantum theme through qt6ct" \
      cmp -s "$ROOT/qt/Kvantum/$T/$T.kvconfig" "$K/$T/$T.kvconfig" && cmp -s "$ROOT/qt/Kvantum/$T/$T.svg" "$K/$T/$T.svg" &&
      cmp -s "$ROOT/qt/qt6ct/qt6ct.conf" "$W/home/.config/qt6ct/qt6ct.conf" &&
      grep -qx "QT_QPA_PLATFORMTHEME=qt6ct" "$W/home/.config/environment.d/unsiria-qt.conf"'
+# A session that outlives a quick logout never reads environment.d again: it is told directly.
+check "install.sh also hands the Qt setting to the running session, for the next login" \
+    'grep -qx "systemctl --user set-environment QT_QPA_PLATFORMTHEME=qt6ct" "$W/log"'
 check "the Kvantum theme has the look of the Files content: mantle at 40 %, title bar included" \
     'T="$ROOT/qt/Kvantum/catppuccin-macchiato-blue/catppuccin-macchiato-blue" &&
      grep -qx "translucent_windows=true" "$T.kvconfig" && grep -qx "reduce_window_opacity=60" "$T.kvconfig" &&
@@ -102,8 +109,11 @@ printf '#!/bin/sh\nexit 0\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 printf '#!/bin/sh\nexit 1\n' > "$W/bin/sudo"; chmod +x "$W/bin/sudo"
 INSTALLED="gvfs-mtp" install
 check "install.sh leaves Qt apps alone when Kvantum or qt6ct could not be installed" \
-    '[ ! -e "$W/home/.config/environment.d/unsiria-qt.conf" ] && grep -q "Qt apps keep their look" "$W/output" &&
-     grep -q "^Done" "$W/output"'
+    '[ ! -e "$W/home/.config/environment.d/unsiria-qt.conf" ] && ! grep -q "set-environment" "$W/log" && grep -q "^Done" "$W/output"'
+# Without qt6ct, Qt reads the colors of older GTK apps and paints translucent ones in black.
+check "install.sh then keeps older GTK apps opaque, so that Qt apps read opaque colors" \
+    'cmp -s "$ROOT/gtk/gtk-3.0/gtk.css.opaque" "$W/home/.config/gtk-3.0/gtk.css" &&
+     cmp -s "$ROOT/gtk/gtk-4.0/gtk.css" "$W/home/.config/gtk-4.0/gtk.css" && grep -q "older apps and Qt apps stay opaque" "$W/output"'
 
 setup; rm "$W/base/gjs"   # system without gjs: the step is skipped, the rest goes on
 INSTALLED="" install
@@ -165,7 +175,15 @@ glib-compile-resources --sourcedir="$T" --target="$W/original.gresource" "$T/the
 P=$W/root
 THEME=$P/usr/share/gnome-shell/gnome-shell-theme.gresource
 RULE='#lockDialogGroup { background-color: #24273a; background-image: url("file:///var/lib/unsiria-login/background.jpg"); background-size: cover; } /* unsiria-login */'
-fresh() { rm -rf "$P"; mkdir -p "$(dirname "$THEME")"; cp "$1" "$THEME"; }
+# The settings of the login screen, as GDM 51 ships them.
+GDM_PROFILE=$'user-db:user\nfile-db:/usr/share/gdm/greeter-dconf-defaults'
+fresh() {
+    rm -rf "$P"; mkdir -p "$(dirname "$THEME")" "$P/usr/share/dconf/profile"; cp "$1" "$THEME"
+    echo "$GDM_PROFILE" > "$P/usr/share/dconf/profile/gdm"
+}
+ISLAND=$P/usr/share/gnome-shell/extensions/unsiria-islands-login@unsiria
+# What the login screen reads in the compiled settings.
+login_setting() { printf 'file-db:%s\n' "$P/etc/dconf/db/gdm" > "$W/profile"; DCONF_PROFILE="$W/profile" dconf read "$1"; }
 login() { PREFIX="$P" bash "$ROOT/login/login.sh" "$@" > "$W/output" 2>&1; }
 extract() { gjs -c 'const {Gio} = imports.gi; print(new TextDecoder().decode(Gio.Resource.load(ARGV[0]).lookup_data(`/org/gnome/shell/theme/${ARGV[1]}`, 0).toArray()))' "$THEME" "$1"; }
 has_background() { extract "$1" | grep -qxF "$RULE"; }
@@ -228,6 +246,15 @@ check "login.sh installs the pacman hook and the scripts" \
      cmp -s "$ROOT/login/login-theme.js" "$P/usr/local/lib/unsiria/login-theme.js" &&
      [ -x "$P/usr/local/lib/unsiria/login.sh" ]'
 
+check "login.sh installs the island of the login screen for the whole system" \
+    'diff -r "$ROOT/login/unsiria-islands-login@unsiria" "$ISLAND" > /dev/null'
+check "login.sh switches the island on in the settings of the login screen only" \
+    '[ "$(login_setting /org/gnome/shell/enabled-extensions)" = "['"'"'unsiria-islands-login@unsiria'"'"']" ] &&
+     [ "$(cat "$P/etc/dconf/profile/gdm")" = "# unsiria-login
+user-db:user
+system-db:gdm
+file-db:/usr/share/gdm/greeter-dconf-defaults" ] && [ ! -e "$P/etc/dconf/profile/user" ]'
+
 cp "$THEME" "$W/first.gresource"; login "$(id -un)"
 check "login.sh run again changes nothing more and keeps the real original" \
     'cmp -s "$W/first.gresource" "$THEME" && cmp -s "$W/original.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.orig"'
@@ -244,7 +271,27 @@ check "login.sh updates a theme patched by an earlier version, without losing th
 login --remove
 check "login.sh --remove restores the original theme and leaves nothing behind" \
     'cmp -s "$W/original.gresource" "$THEME" && [ ! -e "$P/usr/local/lib/unsiria" ] &&
-     [ ! -e "$P/var/lib/unsiria-login" ] && [ ! -e "$P/etc/pacman.d/hooks/unsiria-login.hook" ]'
+     [ ! -e "$P/var/lib/unsiria-login" ] && [ ! -e "$P/etc/pacman.d/hooks/unsiria-login.hook" ] &&
+     [ ! -e "$ISLAND" ] && [ ! -e "$P/etc/dconf/profile/gdm" ] && [ ! -e "$P/etc/dconf/db/gdm" ] && [ ! -e "$P/etc/dconf/db/gdm.d" ]'
+
+# Login screen settings already customized by the administrator: kept, ours added beside them.
+fresh "$W/original.gresource"; mkdir -p "$P/etc/dconf/profile" "$P/etc/dconf/db/gdm.d"
+printf 'user-db:user\nsystem-db:gdm\n' > "$P/etc/dconf/profile/gdm"; cp "$P/etc/dconf/profile/gdm" "$W/admin-profile"
+printf '[org/gnome/login-screen]\nbanner-message-enable=true\n' > "$P/etc/dconf/db/gdm.d/01-admin"
+login "$(id -un)"
+check "login.sh adds the island to login screen settings that already exist" \
+    'cmp -s "$W/admin-profile" "$P/etc/dconf/profile/gdm" && [ "$(login_setting /org/gnome/login-screen/banner-message-enable)" = true ] &&
+     [ "$(login_setting /org/gnome/shell/enabled-extensions)" = "['"'"'unsiria-islands-login@unsiria'"'"']" ]'
+login --remove
+check "login.sh --remove takes only the island out of login screen settings that are not ours" \
+    'cmp -s "$W/admin-profile" "$P/etc/dconf/profile/gdm" && [ "$(login_setting /org/gnome/login-screen/banner-message-enable)" = true ] &&
+     [ -z "$(login_setting /org/gnome/shell/enabled-extensions)" ] && [ ! -e "$ISLAND" ]'
+
+# GDM version that keeps the settings of the login screen elsewhere: no island, the rest goes on.
+fresh "$W/original.gresource"; rm "$P/usr/share/dconf/profile/gdm"; login "$(id -un)"; code=$?
+check "login.sh skips the island when the login screen settings are not where GDM 51 puts them" \
+    '[ "$code" -eq 0 ] && [ ! -e "$ISLAND" ] && [ ! -e "$P/etc/dconf" ] && has_background gnome-shell-dark.css &&
+     grep -q "Island of the login screen skipped" "$W/output"'
 
 # 1.0 pack still installed, under its French names: its own script is asked to remove it.
 fresh "$W/original.gresource"; mkdir -p "$P/usr/local/lib/unsiria"

@@ -1,6 +1,15 @@
 /* Catppuccin Macchiato, Blue accent — GTK 4 / libadwaita apps.
  Made with the Unsiria Islands extension. Delete this file to go back to the GNOME theme. */
 
+/* The same colors under their older names, which some apps still use (Faugus Launcher…). */
+@define-color window_bg_color #24273a;
+@define-color window_fg_color #cad3f5;
+@define-color view_bg_color #1e2030;
+@define-color view_fg_color #cad3f5;
+@define-color accent_bg_color #8aadf4;
+@define-color accent_fg_color #181926;
+@define-color accent_color #8aadf4;
+
 :root {
   --accent-bg-color: #8aadf4;
   --accent-fg-color: #181926;
