@@ -1,5 +1,5 @@
 import {assertEqual} from './assert.js';
-import {toolkitOf, windowBackgroundIsTranslucent} from '../unsiria-islands@unsiria/lib/theme.js';
+import {kvantumIsTranslucent, kvantumTheme, toolkitOf, windowBackgroundIsTranslucent} from '../unsiria-islands@unsiria/lib/theme.js';
 
 const check = (css, expected) => () => assertEqual(windowBackgroundIsTranslucent(css), expected);
 const maps = (...libs) => libs.map(lib => `7f00-7f10 r-xp 00000000 103:02 42 /usr/lib/${lib}`).join('\n');
@@ -10,6 +10,15 @@ export const tests = {
     'older GTK app: GTK 3 theme': kit(maps('libgtk-3.so.0', 'libgdk-3.so.0'), 'gtk-3.0'),
     'GTK 4 app without libadwaita: no theme of ours': kit(maps('libgtk-4.so.1'), null),
     'other app (Qt, game)': kit(maps('libQt6Widgets.so.6'), null),
+    'Qt app with Kvantum: Kvantum theme': kit(maps('libQt6Widgets.so.6', 'qt6/plugins/styles/libkvantum.so'), 'kvantum'),
+    'Qt app with Kvantum and GTK 3 loaded: Kvantum theme': kit(
+        maps('libgtk-3.so.0', 'libQt6Widgets.so.6', 'qt6/plugins/styles/libkvantum.so'), 'kvantum'),
+    'Qt Quick app (Package Installer): draws its own design, no Kvantum theme': kit(
+        maps('libQt6Widgets.so.6', 'libQt6Quick.so.6', 'qt6/plugins/styles/libkvantum.so'), null),
+    'Kvantum theme in use': () => assertEqual(kvantumTheme('[General]\ntheme=catppuccin-macchiato-blue\n'), 'catppuccin-macchiato-blue'),
+    'no Kvantum theme chosen': () => assertEqual(kvantumTheme(''), 'Default'),
+    'Kvantum translucent': () => assertEqual(kvantumIsTranslucent('[%General]\ntranslucent_windows=true\n'), true),
+    'Kvantum opaque': () => assertEqual(kvantumIsTranslucent('[%General]\ntranslucent_windows=false\n'), false),
     'Firefox family (Zen): GTK 3 loaded, page drawn by Firefox': kit(
         maps('libgtk-3.so.0', '../../opt/zen-browser-bin/libxul.so'), null),
     'Chromium, Electron (Vesktop), Steam: GTK 3 loaded, page drawn by Chromium': kit(

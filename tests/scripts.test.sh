@@ -24,7 +24,8 @@ setup() {
 echo "pacman \$*" >> "$W/log"
 case "\$1" in
     -Q) [[ " \$INSTALLED " == *" \$2 "* ]] ;;
-    -S) for p in "\$@"; do case "\$p" in ghostty) printf '#!/bin/sh\nexit 0\n' > "$W/bin/\$p" && chmod +x "$W/bin/\$p" ;; esac; done; exit 0 ;;
+    -S) for p in "\$@"; do case "\$p" in ghostty|qt6ct) c=\$p ;; kvantum) c=kvantummanager ;; *) continue ;; esac
+            printf '#!/bin/sh\nexit 0\n' > "$W/bin/\$c" && chmod +x "$W/bin/\$c"; done; exit 0 ;;
 esac
 SH
     chmod +x "$W/bin"/*
@@ -33,7 +34,7 @@ SH
 # --- install.sh -------------------------------------------------------------------------
 PACK=$W/pack
 mkdir -p "$PACK/icons/Unsiria-Round/scalable/places"
-cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/terminal" "$ROOT/login" "$PACK/"
+cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$PACK/"
 touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Round/scalable/places/default-folder.svg"
 ln -s default-folder.svg "$PACK/icons/Unsiria-Round/scalable/places/folder.svg"
 # ANSWER: what is typed when the script asks a question (nothing = Enter).
@@ -74,12 +75,35 @@ check "the GTK 3 theme has the look of the Files content: mantle at 40 %, in a s
      grep -qx "@define-color view_bg_color transparent;" "$ROOT/gtk/gtk-3.0/gtk.css" &&
      grep -qx "@define-color window_bg_color #24273a;" "$ROOT/gtk/gtk-3.0/gtk.css.opaque"'
 
+check "install.sh installs Kvantum and qt6ct for Qt apps" \
+    'grep -q "pacman -S.*kvantum" "$W/log" && grep -q "pacman -S.*qt6ct" "$W/log"'
+check "install.sh gives Qt apps the Catppuccin Kvantum theme through qt6ct" \
+    'K="$W/home/.config/Kvantum" && T=catppuccin-macchiato-blue &&
+     cmp -s "$ROOT/qt/Kvantum/kvantum.kvconfig" "$K/kvantum.kvconfig" &&
+     cmp -s "$ROOT/qt/Kvantum/$T/$T.kvconfig" "$K/$T/$T.kvconfig" && cmp -s "$ROOT/qt/Kvantum/$T/$T.svg" "$K/$T/$T.svg" &&
+     cmp -s "$ROOT/qt/qt6ct/qt6ct.conf" "$W/home/.config/qt6ct/qt6ct.conf" &&
+     grep -qx "QT_QPA_PLATFORMTHEME=qt6ct" "$W/home/.config/environment.d/unsiria-qt.conf"'
+check "the Kvantum theme has the look of the Files content: mantle at 40 %, title bar included" \
+    'T="$ROOT/qt/Kvantum/catppuccin-macchiato-blue/catppuccin-macchiato-blue" &&
+     grep -qx "translucent_windows=true" "$T.kvconfig" && grep -qx "reduce_window_opacity=60" "$T.kvconfig" &&
+     grep -qx "window.color=#1E203066" "$T.kvconfig" && grep -qx "base.color=#00000000" "$T.kvconfig" &&
+     grep -q "<rect id=\"window-normal\" style=\"fill:#1E2030\"" "$T.svg" &&
+     grep -qx "style=kvantum" "$ROOT/qt/qt6ct/qt6ct.conf" && grep -qx "custom_palette=false" "$ROOT/qt/qt6ct/qt6ct.conf"'
+
 check "install.sh sets up the blurred login screen background (a single password prompt)" \
     'grep -qx "sudo bash login/login.sh $(id -un)" "$W/log"'
 
 # The first login image needs a screen to measure: there is none here, the install goes on.
 check "install.sh tries to make the first login image, and runs to the end when it cannot" \
     'grep -q "^Login screen: first image not made" "$W/output" && grep -q "^Done" "$W/output"'
+
+setup   # Kvantum declined or missing: nothing of it is set up
+printf '#!/bin/sh\nexit 0\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
+printf '#!/bin/sh\nexit 1\n' > "$W/bin/sudo"; chmod +x "$W/bin/sudo"
+INSTALLED="gvfs-mtp" install
+check "install.sh leaves Qt apps alone when Kvantum or qt6ct could not be installed" \
+    '[ ! -e "$W/home/.config/environment.d/unsiria-qt.conf" ] && grep -q "Qt apps keep their look" "$W/output" &&
+     grep -q "^Done" "$W/output"'
 
 setup; rm "$W/base/gjs"   # system without gjs: the step is skipped, the rest goes on
 INSTALLED="" install

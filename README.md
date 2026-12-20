@@ -28,8 +28,8 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 - **Floating dock**: your favorite and running apps at the bottom of the screen, with no "Show Apps" button. The same dock stays in the overview.
 - **Smart hiding**: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge. Nothing covers fullscreen apps and games.
 - **Frosted glass**: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included.
-- **Real blur behind apps**: GNOME (libadwaita) app windows are translucent and blur what is really behind them, other windows included — in the overview too.
-- **Rounded corners everywhere**: windows that are square or only rounded at the top (Qt, older apps, windowed games…) get the same corners as GNOME apps.
+- **Real blur behind apps**: app windows are translucent and blur what is really behind them, other windows included — in the overview too. GNOME apps, older GTK apps and Qt apps (CachyOS tools…) share the same glass as Files.
+- **Rounded corners everywhere**: windows that are square or only rounded at the top (browsers, Qt Quick apps, windowed games…) get the same corners as GNOME apps.
 - **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically in the dock, the app grid and Alt+Tab.
 - **Matching system popups**: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette.
 - **Tidy Quick Settings**: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
@@ -68,7 +68,8 @@ GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the exten
 | Item | Role |
 |---|---|
 | `unsiria-islands@unsiria.shell-extension.zip` | The extension: island, dock, glass menus, blur, rounded window corners, round app icons. |
-| `gtk/` | Catppuccin Macchiato colors inside apps. |
+| `gtk/` | Catppuccin Macchiato colors inside GTK apps. |
+| `qt/` | The same colors and glass for Qt apps (Kvantum theme). |
 | `icons/Unsiria-Round/` | Round icon theme: Tela Circle dark plus a few added icons (Faugus, CachyOS…). |
 | `terminal/` | The Ghostty terminal and its config, fastfetch fitted to the window width, starship prompt. |
 | `login/` | The blurred wallpaper on the login screen. |
@@ -85,20 +86,21 @@ GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the exten
 
 3. Log out, then log back in.
 
-Everything is in the pack and goes into your home folder, except two things that touch the system: three packages, if they are missing (the `adw-gtk3` theme for the colors of older GTK 3 apps, the `ghostty` terminal if you want it, and `starship` for the prompt), and the login screen background. The script asks for your password for those; Internet is only needed for the packages. It can safely be run again, for example to update.
+Everything is in the pack and goes into your home folder, except two things that touch the system: a few packages, if they are missing (the `adw-gtk3` theme for the colors of older GTK 3 apps, `kvantum` and `qt6ct` for those of Qt apps, the `ghostty` terminal if you want it, and `starship` for the prompt), and the login screen background. The script asks for your password for those; Internet is only needed for the packages. It can safely be run again, for example to update.
 
 Run it without `sudo`: it refuses to run as administrator, otherwise everything would land in the wrong account.
 
 ## What the script does
 
-First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme ghostty starship`). It never uninstalls anything: your apps stay as they are.
+First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme kvantum qt6ct ghostty starship`). It never uninstalls anything: your apps stay as they are.
 
 1. **Extension**: installs it with `gnome-extensions install`, then enables it.
 2. **App colors**:
    - copies `gtk/gtk-4.0/gtk.css` and `gtk/gtk-3.0/gtk.css` to `~/.config/`, with their opaque variants (`gtk.css.opaque`). Both make windows translucent like the content of Files, Macchiato mantle at 40 %, and the extension blurs what lies behind them: recent GNOME apps (libadwaita) as well as older GTK apps (adw-gtk3 theme);
    - if a different file was already there, it is kept next to it as `gtk.css.before-unsiria`;
    - switches GNOME to the dark style;
-   - lets Flatpak apps read these two files.
+   - lets Flatpak apps read these two files;
+   - for Qt apps, puts Catppuccin's Kvantum theme in `~/.config/Kvantum/`, made translucent like the GTK apps, `~/.config/qt6ct/qt6ct.conf` and `~/.config/environment.d/unsiria-qt.conf`, which hands Qt over to qt6ct from the next login.
 3. **Icons**: puts the `Unsiria-Round` theme in `~/.local/share/icons/` and selects it as the icon theme. Apps this theme does not know, even ones installed later, are rounded by the extension in the dock, the app grid and Alt+Tab: a square tile is cut into a circle, a logo with no background is centered on a disc.
 4. **Terminal**:
    - if Ghostty is there, puts its config in `~/.config/ghostty/config.ghostty`: Catppuccin Macchiato theme, JetBrains Mono font (bundled with Ghostty), Ctrl+C/Ctrl+V to copy and paste and Ctrl+Shift+C to interrupt;
@@ -137,6 +139,12 @@ cp ~/.config/gtk-3.0/gtk.css.opaque ~/.config/gtk-3.0/gtk.css
 ```
 
 Apps pick up the change the next time they start.
+
+For Qt apps, remove the file that hands them over to qt6ct, then log out and back in: they get back their default look.
+
+```bash
+rm ~/.config/environment.d/unsiria-qt.conf
+```
 
 ## Remove everything
 
@@ -177,6 +185,10 @@ rm ~/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml
 ```
 
 ```bash
+rm -r ~/.config/Kvantum/catppuccin-macchiato-blue ~/.config/Kvantum/kvantum.kvconfig ~/.config/qt6ct/qt6ct.conf ~/.config/environment.d/unsiria-qt.conf
+```
+
+```bash
 gsettings reset org.gnome.TextEditor style-scheme
 ```
 
@@ -190,6 +202,7 @@ Disabling the extension restores GNOME exactly as it was: top bar, dash and wind
 |---|---|
 | `unsiria-islands@unsiria/` | The extension: `stylesheet.css` (desktop colors and corners), `blur.js` (blur), `windows.js` (window blur and corners), `panelLook.js` (island), `tray.js` and `trayButton.js` (tray icons), `dock.js`, `glass.js` (menus and banners), `autoHider.js` (hiding), `appIcons.js` (round icons). |
 | `gtk/` | App colors for GTK 4 and GTK 3 (translucent or opaque), Text Editor color scheme. |
+| `qt/` | Qt app colors: Kvantum theme, qt6ct. |
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
 | `login/` | Blurred background and colors of the login screen. |
 | `icons/custom/` | Icons added to the Tela Circle theme. |
@@ -219,10 +232,11 @@ It builds on the work of other projects. None of what follows is mine, and all c
 | [Tela Circle](https://github.com/vinceliuice/Tela-circle-icon-theme), by Vince Liuice | The pack's `Unsiria-Round` icon theme **is** Tela Circle dark, as is, plus the few icons in `icons/custom/`. `steam.svg` is a retouched Tela icon. The Tela icons are not in this repository: they are fetched from their author when the pack is built, and its list of authors (`AUTHORS`) is shipped with the theme. | Derived from [Tela](https://github.com/vinceliuice/Tela-icon-theme) (GPL-3.0), [Numix Circle](https://github.com/numixproject/numix-icon-theme-circle) (GPL-3.0), [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) (GPL-3.0) and [Paper](https://github.com/snwh/paper-icon-theme) (CC BY-SA 4.0) |
 | [GNOME Shell](https://gitlab.gnome.org/GNOME/gnome-shell) and [Mutter](https://gitlab.gnome.org/GNOME/mutter) | The desktop this extension dresses up. The blur math follows Mutter's (`clutter-blur.c`). | Free licenses of the GNOME project (GPL and LGPL) |
 | [AppIndicator and KStatusNotifierItem Support](https://github.com/ubuntu/gnome-shell-extension-appindicator), by Ubuntu and its contributors | The reference for the built-in tray icons: how it deals with GNOME 51 clicks, raw app images and old-style (XEmbed) icons. The button for old-style icons is adapted from its `IndicatorStatusTrayIcon`. | GPL-2.0-or-later |
+| [Catppuccin for Kvantum](https://github.com/catppuccin/kvantum), by the Catppuccin team | The Qt theme in `qt/Kvantum/`, Macchiato Blue, made translucent (see `qt/README.md`). | MIT |
 | [Faugus Launcher](https://github.com/Faugus/faugus-launcher) | Its logo, resized to match the other icons. | MIT |
 | [CachyOS](https://cachyos.org) | The logos of CachyOS Hello, the kernel manager and the package installer, redrawn as round icons. | Logos of their project |
 | Steam | Its logo, a trademark of Valve. | — |
 
-The pack also configures software it does not contain: [Ghostty](https://github.com/ghostty-org/ghostty) (MIT), [starship](https://github.com/starship/starship) (ISC), [fastfetch](https://github.com/fastfetch-cli/fastfetch) (MIT) and the [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) theme (LGPL-2.1), installed from the distribution's repositories.
+The pack also configures software it does not contain: [Ghostty](https://github.com/ghostty-org/ghostty) (MIT), [starship](https://github.com/starship/starship) (ISC), [fastfetch](https://github.com/fastfetch-cli/fastfetch) (MIT), the [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) theme (LGPL-2.1), [Kvantum](https://github.com/tsujan/Kvantum) (GPL-3.0) and [qt6ct](https://www.opencode.net/trialuser/qt6ct) (BSD-2-Clause), installed from the distribution's repositories.
 
 The wallpaper visible in the screenshots is not part of the project.

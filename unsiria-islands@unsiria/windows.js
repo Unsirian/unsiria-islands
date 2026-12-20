@@ -9,7 +9,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {BackgroundBlur, BLUR_BRIGHTNESS, BLUR_RADIUS} from './blur.js';
-import {toolkitOf, windowBackgroundIsTranslucent} from './lib/theme.js';
+import {kvantumIsTranslucent, kvantumTheme, toolkitOf, windowBackgroundIsTranslucent} from './lib/theme.js';
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 
@@ -32,7 +32,15 @@ async function readText(path) {
 
 // Without a translucent theme there is nothing to see behind windows: no point in blurring.
 async function themeIsTranslucent(toolkit) {
-    return windowBackgroundIsTranslucent(await readText(`${GLib.get_user_config_dir()}/${toolkit}/gtk.css`));
+    const config = GLib.get_user_config_dir();
+    if (toolkit !== 'kvantum')
+        return windowBackgroundIsTranslucent(await readText(`${config}/${toolkit}/gtk.css`));
+
+    // A Kvantum theme lives in the user's folder or, installed with Kvantum, in the system one.
+    const theme = kvantumTheme(await readText(`${config}/Kvantum/kvantum.kvconfig`));
+    const settings = await readText(`${config}/Kvantum/${theme}/${theme}.kvconfig`) ||
+        await readText(`/usr/share/Kvantum/${theme}/${theme}.kvconfig`);
+    return kvantumIsTranslucent(settings);
 }
 
 // Theme of the app (gtk-4.0 for libadwaita, gtk-3.0 for older GTK apps, or null), recognized
@@ -72,10 +80,12 @@ if (all(greaterThan(q, vec2(0.0)))) {
 
 const WindowCorners = GObject.registerClass(
 class WindowCorners extends Clutter.ShaderEffect {
-    constructor(window, radius) {
+    // `target`: the actor whose image is rounded, the window actor or only its surface.
+    constructor(window, radius, target) {
         super();
         this._window = window;
         this._radius = radius;
+        this.target = target;
     }
 
     vfunc_get_static_snippet() {
@@ -127,7 +137,8 @@ export class WindowLook {
         this._actors = new Set();
         this._blurs = new Map();
         this._corners = new Map();
-        this._translucent = {'gtk-4.0': themeIsTranslucent('gtk-4.0'), 'gtk-3.0': themeIsTranslucent('gtk-3.0')};
+        this._translucent = Object.fromEntries(['gtk-4.0', 'gtk-3.0', 'kvantum']
+            .map(toolkit => [toolkit, themeIsTranslucent(toolkit)]));
         this._scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
 
         global.window_manager.connectObject('map', (wm, actor) => this._add(actor), this);
@@ -178,6 +189,8 @@ export class WindowLook {
         if (kit === 'gtk-4.0' && !translucent)
             return;
 
+        // Image of the app, before the blur goes under it.
+        const surface = actor.get_first_child();
         if (translucent) {
             // Connected only once: reconnected each time the count of blurred windows dropped back to
             // zero, the check ran several times per frame.
@@ -186,9 +199,13 @@ export class WindowLook {
                 global.stage.connectObject('before-update', () => this._hideCoveredBlurs(), this);
             }
             this._blurs.set(window, new WindowBlur(actor));
-        } else {
-            this._corners.set(window, new WindowCorners(window, RADIUS * this._scale));
         }
+        // GTK themes round translucent windows themselves. A Kvantum window is not rounded: only
+        // its image is, the blur under it rounds its own corners.
+        if (!translucent)
+            this._corners.set(window, new WindowCorners(window, RADIUS * this._scale, actor));
+        else if (kit === 'kvantum')
+            this._corners.set(window, new WindowCorners(window, RADIUS * this._scale, surface));
 
         const sync = () => this._sync(window, actor);
         window.connectObject(
@@ -219,9 +236,9 @@ export class WindowLook {
         const corners = this._corners.get(window);
         if (corners && square === Boolean(corners.get_actor())) {
             if (square)
-                actor.remove_effect(corners);
+                corners.target.remove_effect(corners);
             else
-                actor.add_effect(corners);
+                corners.target.add_effect(corners);
         }
     }
 

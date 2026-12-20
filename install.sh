@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs the Unsiria look on a fresh GNOME: the extension, the app colors, the icons and
-# the terminal, in the home folder. Three packages may be installed system-wide (adw-gtk3
-# theme, Ghostty terminal if you want it, starship prompt), and the login screen gets the
-# blurred wallpaper: your password is asked for that.
+# the terminal, in the home folder. A few packages may be installed system-wide (adw-gtk3
+# theme, Kvantum and qt6ct for Qt apps, Ghostty terminal if you want it, starship prompt), and
+# the login screen gets the blurred wallpaper: your password is asked for that.
 # Safe to run again, for example to update.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -42,6 +42,8 @@ has_adw_gtk3() {
 
 packages=()
 has_adw_gtk3 || packages+=(adw-gtk-theme)
+command -v kvantummanager >/dev/null || packages+=(kvantum)
+command -v qt6ct >/dev/null || packages+=(qt6ct)
 # Ghostty is offered, not imposed: without it, its config is skipped and the current terminal stays.
 if ! command -v ghostty >/dev/null && command -v pacman >/dev/null; then
     echo "The Ghostty terminal is not installed. Install it with its Unsiria config? [Y/n]"
@@ -86,6 +88,19 @@ else
 fi
 if command -v flatpak >/dev/null; then
     flatpak override --user --filesystem=xdg-config/gtk-4.0:ro --filesystem=xdg-config/gtk-3.0:ro
+fi
+# Qt apps (CachyOS tools…): Catppuccin's Kvantum theme, made translucent like the GTK apps.
+# qt6ct hands Qt this theme's colors instead of GNOME's; it applies from the next login.
+if command -v kvantummanager >/dev/null && command -v qt6ct >/dev/null; then
+    theme=catppuccin-macchiato-blue
+    put qt/Kvantum/kvantum.kvconfig "$CONFIG/Kvantum/kvantum.kvconfig"
+    for file in "$theme.kvconfig" "$theme.svg"; do
+        put "qt/Kvantum/$theme/$file" "$CONFIG/Kvantum/$theme/$file"
+    done
+    put qt/qt6ct/qt6ct.conf "$CONFIG/qt6ct/qt6ct.conf"
+    put qt/environment.d/unsiria-qt.conf "$CONFIG/environment.d/unsiria-qt.conf"
+else
+    echo "    Kvantum or qt6ct missing: Qt apps keep their look."
 fi
 
 echo "3/5 Round icons (Tela Circle)"

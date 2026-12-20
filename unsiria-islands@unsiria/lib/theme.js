@@ -1,13 +1,26 @@
-// Theme folder that styles an app, from the libraries loaded in its process (/proc/pid/maps):
-// libadwaita apps follow the GTK 4 theme, older GTK apps the GTK 3 one. GTK 4 apps without
-// libadwaita and the other toolkits follow neither. Browsers load GTK 3 but draw their window
-// themselves: the Firefox family (libxul) and Chromium, Electron, Steam (ICU data icudtl.dat).
+// Theme that styles an app, from the libraries loaded in its process (/proc/pid/maps):
+// libadwaita apps follow the GTK 4 theme, older GTK apps the GTK 3 one, Qt apps with the
+// Kvantum style the Kvantum theme. GTK 4 apps without libadwaita and the other toolkits follow
+// none. Some apps load a toolkit but draw their window themselves: Qt Quick apps, the Firefox
+// family (libxul) and Chromium, Electron, Steam (ICU data icudtl.dat).
 export function toolkitOf(maps) {
     if (maps.includes('libadwaita-1'))
         return 'gtk-4.0';
-    if (/libxul\.so|icudtl\.dat/.test(maps))
+    if (/libQt6Quick\.so|libxul\.so|icudtl\.dat/.test(maps))
         return null;
+    if (maps.includes('libkvantum.so'))
+        return 'kvantum';
     return maps.includes('libgtk-3.so') ? 'gtk-3.0' : null;
+}
+
+// Kvantum theme chosen in ~/.config/Kvantum/kvantum.kvconfig.
+export function kvantumTheme(config) {
+    return config.match(/^theme=(.+)$/m)?.[1].trim() ?? 'Default';
+}
+
+// Does a Kvantum theme (its .kvconfig) make windows translucent?
+export function kvantumIsTranslucent(config) {
+    return /^translucent_windows=true\s*$/m.test(config);
 }
 
 // Does the user's GTK CSS give windows a translucent background?
