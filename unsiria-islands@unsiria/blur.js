@@ -308,10 +308,15 @@ class BackgroundBlur extends Clutter.Effect {
         if (view)
             kept = this._keptFor(framebuffer, view, reducedWidth, reducedHeight);
 
-        // Redone if asked, or if the actor moved or changed size. In both cases this paint covers
-        // the whole actor: the screen read underneath is up to date everywhere.
-        const areaKey = [area.x, area.y, area.width, area.height];
-        if (!kept || kept.stale || !areaKey.every((value, i) => value === kept.area[i])) {
+        // Redone if asked, or if the actor changed size. In both cases this paint covers the whole
+        // actor: the screen read underneath is up to date everywhere. An actor that only moved
+        // (a window being dragged, a sliding island) or faded takes its kept blur along: it is
+        // refreshed shortly, like when something moves behind it. Redone on every frame, a
+        // window dragged on a 360 Hz display doubled the desktop's work.
+        // `areaKey`: the blurred area, then what its blur depends on besides its place on screen.
+        const areaKey = [area.x, area.y, area.width, area.height, area.x - box.x, area.y - box.y, scaleX];
+        const sameShape = kept?.area.length && areaKey.every((value, i) => i < 2 || value === kept.area[i]);
+        if (!kept || kept.stale || !sameShape) {
             // GNOME blurs with a standard deviation equal to half the requested radius.
             this._blur(node, framebuffer, area, reduction, this.radius * scaleX / 2 / reduction, kept?.framebuffer);
         } else {
