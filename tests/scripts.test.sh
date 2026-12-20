@@ -84,6 +84,12 @@ check "install.sh skips the login screen when gjs is missing, and runs to the en
 check "the Ghostty config takes the CachyOS logo of the prompt from the full-size Nerd Font" \
     'grep -qx "font-codepoint-map = U+F385=FantasqueSansM Nerd Font" "$ROOT/terminal/ghostty/config.ghostty"'
 
+# Measured in Files: its content is the theme's mantle at 40 %, over the blur. Ghostty
+# brightens its background (linear light): crust comes out as mantle.
+check "the Ghostty body has the density and the color of the Files content" \
+    'grep -qx "background = #181926" "$ROOT/terminal/ghostty/config.ghostty" &&
+     grep -qx "background-opacity = 0.4" "$ROOT/terminal/ghostty/config.ghostty"'
+
 # libadwaita paints the toast and the tooltips with a hard-coded gray, bypassing the color
 # variables: both GTK 4 themes must override them.
 for css in gtk.css gtk.css.opaque; do
