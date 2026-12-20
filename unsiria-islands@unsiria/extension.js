@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -14,6 +15,8 @@ import {WindowLook} from './windows.js';
 
 // First enable since the session started (not after a screen lock).
 let firstEnable = true;
+
+const HIGH_CONTRAST_CLASS = 'unsiria-islands-high-contrast';
 
 export default class UnsiriaIslandsExtension extends Extension {
     enable() {
@@ -34,6 +37,7 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._appIcons.enable();
         this._loginBackground = new LoginBackground();
         this._loginBackground.enable();
+        this._followHighContrast();
 
         // GNOME leaves extensions enabled when the session ends: it destroys its interface, then
         // its script engine, then the windows. Whatever we still had on them by then made GNOME
@@ -43,6 +47,8 @@ export default class UnsiriaIslandsExtension extends Extension {
 
     disable() {
         Main.layoutManager.uiGroup.disconnectObject(this);
+        St.Settings.get().disconnectObject(this);
+        Main.layoutManager.uiGroup.remove_style_class_name(HIGH_CONTRAST_CLASS);
         this._disableParts();
 
         this._restoreWindowButtons();
@@ -69,6 +75,19 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._tray = null;
         this._panelLook?.disable();
         this._panelLook = null;
+    }
+
+    // GNOME's High Contrast setting: the glass turns opaque and outlined (stylesheet.css).
+    _followHighContrast() {
+        const settings = St.Settings.get();
+        const sync = () => {
+            if (settings.high_contrast)
+                Main.layoutManager.uiGroup.add_style_class_name(HIGH_CONTRAST_CLASS);
+            else
+                Main.layoutManager.uiGroup.remove_style_class_name(HIGH_CONTRAST_CLASS);
+        };
+        settings.connectObject('notify::high-contrast', sync, this);
+        sync();
     }
 
     // At session startup, land on the desktop instead of the overview.

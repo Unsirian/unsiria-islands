@@ -64,6 +64,20 @@
   --scrollbar-outline-color: rgb(0 0 12 / 50%);
 }
 
+/* High Contrast (GNOME setting): the opaque colors of gtk.css.opaque, nothing shows through. */
+@media (prefers-contrast: more) {
+  :root {
+    --window-bg-color: #24273a;
+    --view-bg-color: #1e2030;
+    --headerbar-bg-color: #1e2030;
+    --headerbar-backdrop-color: #24273a;
+    --sidebar-bg-color: #1e2030;
+    --sidebar-backdrop-color: #24273a;
+    --secondary-sidebar-bg-color: #181926;
+    --secondary-sidebar-backdrop-color: #1e2030;
+  }
+}
+
 /* Title bars that GNOME draws itself for older apps: opaque, the extension blurs nothing
  behind those windows. */
 window.ssd-frame headerbar {

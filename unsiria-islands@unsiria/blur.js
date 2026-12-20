@@ -12,6 +12,11 @@ import {capacity, downscale, refreshGroup, visibleArea} from './lib/blurArea.js'
 export const BLUR_RADIUS = 30;
 // Slightly dimmed: a white window behind does not wash out the glass.
 export const BLUR_BRIGHTNESS = 0.85;
+// Light content behind (a white page, a light app) is toned down to at most this lightness
+// (0 to 1), gently from `KNEE` on: the light text of the glass stays readable over it (about 6:1
+// over a white window, 2:1 without). Dark content behind is left as it is.
+const CEILING = 0.4;
+const KNEE = 0.3;
 // Margin around the blurred area: the blur samples its colors there, with no dark edge.
 const PADDING = 40;
 // A blur is recomputed at most every 16 ms (60 times per second), even on a faster display:
@@ -59,8 +64,9 @@ for (int i = 1; i <= blur_steps; i += 2) {
 cogl_color_out = blurred / gauss_total;
 `;
 
-// Last step: the blur is dimmed, then clipped to a rounded rectangle. `shape_x`,
-// `shape_y`: where the corner of the painted part sits within that rectangle.
+// Last step: the blur is dimmed, its light parts toned down, then it is clipped to a rounded
+// rectangle. `shape_x`, `shape_y`: where the corner of the painted part sits within that
+// rectangle.
 const SHAPE_DECLARATIONS = `
 uniform float shape_span_u;
 uniform float shape_span_v;
@@ -82,7 +88,14 @@ vec2 half_size = vec2(shape_width, shape_height) * 0.5;
 vec2 q = abs(p - half_size) - (half_size - vec2(shape_radius));
 float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - shape_radius;
 float inside = clamp(0.5 - d, 0.0, 1.0) * shape_opacity;
-cogl_color_out = vec4(cogl_color_out.rgb * shape_brightness * inside, inside);
+vec3 shape_color = cogl_color_out.rgb * shape_brightness;
+float shape_lightness = dot(shape_color, vec3(0.2126, 0.7152, 0.0722));
+if (shape_lightness > ${KNEE.toFixed(2)}) {
+    float excess = shape_lightness - ${KNEE.toFixed(2)};
+    float room = ${(CEILING - KNEE).toFixed(2)};
+    shape_color *= (${KNEE.toFixed(2)} + room * excess / (excess + room)) / shape_lightness;
+}
+cogl_color_out = vec4(shape_color * inside, inside);
 `;
 
 // Working buffers of the blur, kept from one frame to the next; a single set serves all

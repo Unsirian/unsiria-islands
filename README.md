@@ -31,6 +31,7 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 - **Real blur behind apps**: app windows are translucent and blur what is really behind them, other windows included — in the overview too. GNOME apps, older GTK apps and Qt apps (CachyOS tools, package installer included…) share the same glass as Files.
 - **Rounded corners everywhere**: windows that are square or only rounded at the top (browsers, windowed games, apps built around a web page…) get the same corners as GNOME apps.
 - **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically in the dock, the app grid and Alt+Tab.
+- **High Contrast**: with GNOME's High Contrast setting on, the island, the dock, menus and notifications turn opaque with a light outline; so do recent GNOME apps (libadwaita).
 - **Matching system popups**: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette.
 - **Tidy Quick Settings**: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
 - **Minimize and maximize buttons** on every window, and the session starts on the desktop instead of the overview.
@@ -44,7 +45,7 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 |---|---|
 | Palette | Catppuccin Macchiato, Blue accent `#8aadf4` |
 | Glass | One material everywhere: `#1e2030` at 40 % over a real blur, for app windows as for the island, the dock, menus and banners; cards in `#363a4f` at 60 %; opaque where nothing is blurred (overview, dialogs) |
-| Blur | radius 30, slightly dimmed, the same for the desktop and for windows |
+| Blur | radius 30, slightly dimmed, light content behind toned down so the text stays readable over a white window; the same for the desktop and for windows |
 | Corners | 16 px for surfaces, 12 px for the cards and tiles inside them, pills for buttons; 15 px for windows, like libadwaita |
 | Veils | 12 % on hover, 20 % when pressed or selected, 10 % for borders |
 

@@ -2,7 +2,7 @@
  * Catppuccin Macchiato, Blue accent.
  *   crust    #181926   mantle   #1e2030   base     #24273a (36, 39, 58)
  *   surface0 #363a4f   surface1 #494d64 (73, 77, 100)   surface2 #5b6078
- *   text     #cad3f5 (202, 211, 245)   subtext0 #a5adcb
+ *   text     #cad3f5 (202, 211, 245)   subtext1 #b8c0e0   subtext0 #a5adcb
  *   blue     #8aadf4 (138, 173, 244)   yellow   #eed49f
  *   peach    #f5a97f   red      #ed8796
  * Material: the glass of app windows (content of Files), mantle at 40 % over a real blur of
@@ -55,10 +55,15 @@
 /* Hover and open menu: Macchiato light veil instead of GNOME's white, at the same
    strengths as in the dock and the menus. */
 #panel.unsiria-islands-panel #panelCenter .panel-button:hover,
-#panel.unsiria-islands-panel #panelCenter .panel-button:focus,
-#panel.unsiria-islands-panel #panelCenter .clock-display:hover .clock,
-#panel.unsiria-islands-panel #panelCenter .clock-display:focus .clock {
+#panel.unsiria-islands-panel #panelCenter .clock-display:hover .clock {
   box-shadow: inset 0 0 0 100px rgba(202, 211, 245, 0.12);
+}
+
+/* Keyboard focus (Ctrl+Alt+Tab, arrows): GNOME's focus ring, in Macchiato blue. GNOME shows the
+   hover veil instead, too faint on the glass to tell where the keyboard is. */
+#panel.unsiria-islands-panel #panelCenter .panel-button:focus,
+#panel.unsiria-islands-panel #panelCenter .clock-display:focus .clock {
+  box-shadow: inset 0 0 0 2px rgba(138, 173, 244, 0.8);
 }
 
 #panel.unsiria-islands-panel #panelCenter .panel-button:active,
@@ -372,10 +377,15 @@
 .unsiria-islands-menu .world-clocks-timezone,
 .unsiria-islands-menu .weather-header,
 .unsiria-islands-menu .message-header,
-.unsiria-islands-menu .device-subtitle,
+.unsiria-islands-menu .device-subtitle {
+  color: #a5adcb;
+}
+
+/* Secondary text laid straight on the glass, without a card: one shade lighter (subtext1), so it
+   stays readable over a light window. */
 .unsiria-islands-menu .message-list-placeholder,
 .message.notification-banner .message-header {
-  color: #a5adcb;
+  color: #b8c0e0;
 }
 
 .unsiria-islands-menu .calendar .calendar-day.calendar-weekend,
@@ -598,4 +608,52 @@
 
 .caps-lock-warning-label {
   color: #eed49f;
+}
+
+/* High Contrast (GNOME setting, class set by extension.js): the glass becomes opaque crust with
+   a light outline (the cards laid on it then stand on an opaque surface), secondary text at
+   full strength. */
+.unsiria-islands-high-contrast #panel.unsiria-islands-panel #panelCenter,
+.unsiria-islands-high-contrast .unsiria-islands-dock #dash .dash-background {
+  background-color: #181926;
+  box-shadow: inset 0 0 0 1px rgba(202, 211, 245, 0.6);
+}
+
+.unsiria-islands-high-contrast .popup-menu-content.unsiria-islands-menu,
+.unsiria-islands-high-contrast .message.notification-banner {
+  background-color: #181926;
+  border-color: rgba(202, 211, 245, 0.6);
+}
+
+.unsiria-islands-high-contrast .message.notification-banner:hover {
+  background-color: #363a4f;
+}
+
+.unsiria-islands-high-contrast .unsiria-islands-menu .calendar .calendar-day-heading,
+.unsiria-islands-high-contrast .unsiria-islands-menu .calendar .calendar-week-number,
+.unsiria-islands-high-contrast .unsiria-islands-menu .events-title,
+.unsiria-islands-high-contrast .unsiria-islands-menu .event-time,
+.unsiria-islands-high-contrast .unsiria-islands-menu .event-placeholder,
+.unsiria-islands-high-contrast .unsiria-islands-menu .world-clocks-header,
+.unsiria-islands-high-contrast .unsiria-islands-menu .world-clocks-timezone,
+.unsiria-islands-high-contrast .unsiria-islands-menu .weather-header,
+.unsiria-islands-high-contrast .unsiria-islands-menu .message-header,
+.unsiria-islands-high-contrast .unsiria-islands-menu .device-subtitle,
+.unsiria-islands-high-contrast .unsiria-islands-menu .message-list-placeholder,
+.unsiria-islands-high-contrast .message.notification-banner .message-header,
+.unsiria-islands-high-contrast .unsiria-islands-menu .calendar .calendar-day.calendar-weekend {
+  color: #cad3f5;
+}
+
+.unsiria-islands-high-contrast .unsiria-islands-menu .calendar .calendar-day.calendar-other-month,
+.unsiria-islands-high-contrast .unsiria-islands-menu .popup-menu-item:insensitive {
+  color: #a5adcb;
+}
+
+/* Hovered and selected items: twice the veil, readable over opaque crust. */
+.unsiria-islands-high-contrast .unsiria-islands-menu .popup-menu-item:hover,
+.unsiria-islands-high-contrast .unsiria-islands-menu .popup-menu-item:focus,
+.unsiria-islands-high-contrast .unsiria-islands-dock #dash .dash-item-container .overview-tile:hover .overview-icon,
+.unsiria-islands-high-contrast .unsiria-islands-dock #dash .dash-item-container .overview-tile:focus .overview-icon {
+  background-color: rgba(202, 211, 245, 0.25);
 }
