@@ -13,6 +13,6 @@ Unsiria Islands turns the GNOME top bar and dash into two floating, translucent 
 • Tidy Quick Settings: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
 • Minimize and maximize buttons on every window.
 • Starts on the desktop instead of the overview.
-• Login screen: installed with the Unsiria pack, the login screen shows your own wallpaper, blurred and dimmed like the lock screen, and follows it when you change it. On its own, the extension leaves the login screen untouched.
+• Login and lock screens: installed with the Unsiria pack, the login screen shows your own wallpaper, blurred and dimmed like the lock screen, and follows it when you change it; both screens get the same island as the desktop. On its own, the extension leaves these screens untouched.
 
 No settings to tweak: enable it and it just works. Disabling it restores GNOME exactly as it was.
