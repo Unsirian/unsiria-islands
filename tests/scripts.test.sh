@@ -127,7 +127,7 @@ check "the package installer theme has the look of the Files content: mantle at 
     'C="$ROOT/qt/CachyOS" && grep -q "\"window\": \"#1e2030\"" "$C/cachyos-pi/unsiria/theme.json" &&
      grep -q "\"sidebar\": \"#1e2030\"" "$C/cachyos-pi/unsiria/theme.json" && grep -q "\"accent\": \"#8aadf4\"" "$C/cachyos-pi/unsiria/theme.json" &&
      grep -qx "theme=user/unsiria" "$C/cachyos-pi.conf" && grep -qx "translucent=true" "$C/cachyos-pi.conf" &&
-     grep -qx "backgroundOpacity=0.4" "$C/cachyos-pi.conf"'
+     grep -qx "backgroundOpacity=0.4" "$C/cachyos-pi.conf" && grep -qx "mode=system" "$C/cachyos-pi.conf"'
 
 setup   # Kvantum declined or missing: nothing of it is set up
 printf '#!/bin/sh\nexit 0\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"

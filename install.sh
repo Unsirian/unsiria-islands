@@ -112,6 +112,8 @@ if command -v kvantummanager >/dev/null && command -v qt6ct >/dev/null; then
     systemctl --user set-environment QT_QPA_PLATFORMTHEME=qt6ct 2>/dev/null || true
     # The CachyOS package installer draws its own content, with its own themes and its own
     # transparency setting: it gets an Unsiria theme, and that setting at the opacity of Files.
+    # Its settings file needs every key (mode too): with one missing, the app writes its defaults
+    # back on first start and turns transparency off.
     if command -v cachyos-pi >/dev/null; then
         put qt/CachyOS/cachyos-pi/unsiria/theme.json "$CONFIG/CachyOS/cachyos-pi/unsiria/theme.json"
         put qt/CachyOS/cachyos-pi.conf "$CONFIG/CachyOS/cachyos-pi.conf"

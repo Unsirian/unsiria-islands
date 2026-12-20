@@ -64,6 +64,15 @@
   --scrollbar-outline-color: rgb(0 0 12 / 50%);
 }
 
+/* A single 40 % layer from top to bottom, as in Files: header bars and the tab bars that share
+ their color let the window background show through, with no line under them. Ghostty draws its
+ own translucent background and removes the window's `background` class: its header bar keeps
+ the color above. */
+window.background {
+  --headerbar-bg-color: transparent;
+  --headerbar-shade-color: transparent;
+}
+
 /* Title bars that GNOME draws itself for older apps: opaque, the extension blurs nothing
  behind those windows. */
 window.ssd-frame headerbar {
