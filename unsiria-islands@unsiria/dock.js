@@ -1,3 +1,5 @@
+import Mtk from 'gi://Mtk';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Dash from 'resource:///org/gnome/shell/ui/dash.js';
@@ -13,7 +15,8 @@ const MARGIN = 4;
 const HEIGHT = 72;
 
 // Floating dock at the bottom of the screen: the GNOME dash (favorites + running apps),
-// without the Show Apps button, translucent, hiding when a window covers it.
+// without the Show Apps button, translucent, hiding when a window covers it. Minimized
+// windows go into the icon of their app.
 export class Dock {
     enable() {
         this._dash = new Dash.Dash();
@@ -47,6 +50,39 @@ export class Dock {
 
         this._autoHider = new AutoHider({actor: this._bin, edge: 'bottom'});
         this._autoHider.enable();
+
+        // GNOME shrinks a minimized window to the top left corner of the screen unless a dock
+        // has told that window where its icon is. It reads that place as the animation
+        // starts: the window is told just before, when it changes state.
+        global.display.connectObject('window-created', (_display, window) => this._watchWindow(window), this);
+        for (const actor of global.get_window_actors())
+            this._watchWindow(actor.meta_window);
+    }
+
+    _watchWindow(window) {
+        window.connectObject(
+            'notify::minimized', () => this._aimAtIcon(window),
+            'unmanaged', () => window.disconnectObject(this),
+            this);
+    }
+
+    // Where `window` goes when minimized, and comes back from: the icon of its app, at the
+    // dock's resting place even while the dock is hidden.
+    _aimAtIcon(window) {
+        const app = Shell.WindowTracker.get_default().get_window_app(window);
+        const icon = this._dash._box.get_children().find(item => item.child?.app === app)?.child;
+        if (!icon) {
+            window.set_icon_geometry(null);
+            return;
+        }
+        const [x, y] = icon.get_transformed_position();
+        const [width, height] = icon.get_transformed_size();
+        window.set_icon_geometry(new Mtk.Rectangle({
+            x: Math.round(x),
+            y: Math.round(y - this._bin.translation_y),
+            width: Math.round(width),
+            height: Math.round(height),
+        }));
     }
 
     // The hidden dock comes back at once (see AutoHider.revealNow).
@@ -73,6 +109,12 @@ export class Dock {
         this._autoHider = null;
         this._blur?.disable();
         this._blur = null;
+
+        global.display.disconnectObject(this);
+        for (const actor of global.get_window_actors()) {
+            actor.meta_window.disconnectObject(this);
+            actor.meta_window.set_icon_geometry(null);
+        }
 
         Main.overview.dash.height = -1;
         Main.overview.dash.show();

@@ -4,7 +4,7 @@ Unsiria Islands turns the GNOME top bar and dash into two floating, translucent 
 
 • Top island: one centered pill with Quick Settings on the left (power, network, sound), the clock in the middle and every other icon on the right, including those added by other extensions. Quick Settings and the calendar open right below it.
 • Built-in tray icons: apps running in the background (chat apps, game launchers…) get their icon at the right end of the island, with their own menu. Modern icons (StatusNotifierItem / AppIndicator) and old-style ones (XEmbed) are both handled, with no other extension. If the AppIndicator extension is enabled, Unsiria Islands leaves the job to it.
-• Floating dock: your favorite and running apps at the bottom of the screen, with no "Show Apps" button. The same dock stays in the overview.
+• Floating dock: your favorite and running apps at the bottom of the screen, with no "Show Apps" button. The same dock stays in the overview. A minimized window shrinks into the icon of its app, and comes back from it.
 • Smart hiding: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge, swipe in from it on a touch screen or press Ctrl+Alt+Tab. Nothing covers fullscreen apps and games.
 • Frosted glass: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included, under a Catppuccin Macchiato tint with a Blue accent and consistent rounded corners.
 • Matching system popups: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette, and sit clear of the dock and the island.
