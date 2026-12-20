@@ -34,6 +34,7 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 - **Matching system popups**: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette.
 - **Tidy Quick Settings**: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
 - **Minimize and maximize buttons** on every window, and the session starts on the desktop instead of the overview.
+- **Quick logout**: GNOME no longer hangs for several seconds when you log out with a Wine game or another X11 app open.
 - **Matching terminal**: Ghostty, the starship prompt and fastfetch in the same colors.
 - **Login and lock screens**: the login screen shows your own wallpaper, blurred and dimmed like the lock screen. Both screens get the same island as the desktop (same place, same buttons, date and time), without its background, and their menus, dialogs and on-screen keyboard are in Macchiato colors too. On the lock screen the clock only shows the date and time: the calendar and the notifications stay behind the lock.
 
@@ -73,6 +74,7 @@ GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the exten
 | `icons/Unsiria-Round/` | Round icon theme: Tela Circle dark plus a few added icons (Faugus, CachyOS…). |
 | `terminal/` | The Ghostty terminal and its config, fastfetch fitted to the window width, starship prompt. |
 | `login/` | The blurred wallpaper and the colors of the login screen, the island of the login and lock screens. |
+| `session/` | A systemd setting that keeps logging out quick when an X11 app (a Wine game…) is open. |
 | `install.sh` | Installs all of it in one go. |
 
 ## Install
@@ -94,7 +96,7 @@ Run it without `sudo`: it refuses to run as administrator, otherwise everything 
 
 First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme kvantum qt6ct ghostty starship`). It never uninstalls anything: your apps stay as they are.
 
-1. **Extension**: installs it with `gnome-extensions install`, then enables it.
+1. **Extension**: installs it with `gnome-extensions install`, then enables it. It also puts `~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf`: when the session ends, systemd stops GNOME Shell and its Xwayland together, and with an X11 window open (a Wine game, for example) GNOME Shell then waits for the dead Xwayland until it is killed, 5 s later. With this file, only GNOME Shell is asked to stop, and it closes Xwayland itself.
 2. **App colors**:
    - copies `gtk/gtk-4.0/gtk.css` and `gtk/gtk-3.0/gtk.css` to `~/.config/`, with their opaque variants (`gtk.css.opaque`). Both make windows translucent like the content of Files, Macchiato mantle at 40 %, and the extension blurs what lies behind them: recent GNOME apps (libadwaita) as well as older GTK apps (adw-gtk3 theme);
    - if a different file was already there, it is kept next to it as `gtk.css.before-unsiria`;
@@ -151,6 +153,14 @@ rm ~/.config/environment.d/unsiria-qt.conf
 
 ```bash
 gnome-extensions uninstall unsiria-islands@unsiria
+```
+
+```bash
+rm ~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf
+```
+
+```bash
+systemctl --user daemon-reload
 ```
 
 ```bash
@@ -214,6 +224,7 @@ Disabling the extension restores GNOME exactly as it was: top bar, dash and wind
 | `qt/` | Qt app colors: Kvantum theme, qt6ct, theme of the CachyOS package installer. |
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
 | `login/` | Blurred background and colors of the login screen, island (`unsiria-islands-login@unsiria/`) of the login and lock screens. |
+| `session/` | The systemd setting for a quick logout (`org.gnome.Shell@.service.d/unsiria-logout.conf`). |
 | `icons/custom/` | Icons added to the Tela Circle theme. |
 | `install.sh` | The pack's install script. |
 | `scripts/` | Working tools: `pack.sh` builds the pack, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |

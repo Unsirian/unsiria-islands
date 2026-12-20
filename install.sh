@@ -74,6 +74,11 @@ gnome-extensions install --force "$UUID.shell-extension.zip"
 enable_extension "$UUID"
 # With a single account, GNOME hides "Log Out" in the power menu.
 gsettings set org.gnome.shell always-show-log-out true
+# Logging out with an X11 window open (a Wine game, for example) froze for 5 s: systemd now
+# stops GNOME Shell alone, which closes Xwayland itself (see the file for the details).
+put "session/org.gnome.Shell@.service.d/unsiria-logout.conf" \
+    "$CONFIG/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf"
+systemctl --user daemon-reload 2>/dev/null || true
 
 echo "2/5 App colors (Catppuccin Macchiato)"
 for version in gtk-4.0 gtk-3.0; do

@@ -34,7 +34,7 @@ SH
 # --- install.sh -------------------------------------------------------------------------
 PACK=$W/pack
 mkdir -p "$PACK/icons/Unsiria-Round/scalable/places"
-cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$PACK/"
+cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$ROOT/session" "$PACK/"
 touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Round/scalable/places/default-folder.svg"
 ln -s default-folder.svg "$PACK/icons/Unsiria-Round/scalable/places/folder.svg"
 # ANSWER: what is typed when the script asks a question (nothing = Enter).
@@ -65,6 +65,10 @@ check "install.sh keeps the Log Out button, which GNOME hides when there is a si
     'grep -qx "gsettings set org.gnome.shell always-show-log-out true" "$W/log"'
 check "install.sh switches the island on for the lock screen of your session" \
     'grep -qx "gnome-extensions enable unsiria-islands-login@unsiria" "$W/log"'
+# With an X11 window open, GNOME Shell hangs at logout until systemd kills it, 5 s later.
+check "install.sh has systemd stop GNOME Shell alone at logout, which then closes Xwayland itself" \
+    'F="org.gnome.Shell@.service.d/unsiria-logout.conf" && cmp -s "$ROOT/session/$F" "$W/home/.config/systemd/user/$F" &&
+     grep -qx "KillMode=mixed" "$ROOT/session/$F" && grep -qx "systemctl --user daemon-reload" "$W/log"'
 check "install.sh installs the Macchiato color scheme of Text Editor and selects it" \
     'cmp -s "$ROOT/gtk/gtksourceview-5/styles/unsiria-macchiato.xml" "$W/home/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml" &&
      grep -qx "gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato" "$W/log"'
