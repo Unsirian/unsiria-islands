@@ -29,6 +29,13 @@ export function choosePixmap(pixmaps, size) {
     return valid.find(([width, height]) => Math.min(width, height) >= size) ?? valid.at(-1) ?? null;
 }
 
+// The name a screen reader says for an app's icon, from the properties the app sent: its title,
+// else the title of its tooltip ([icon, images, title, text]), else its id; '' when none is text.
+export function itemName(props) {
+    const text = value => typeof value === 'string' ? value.trim() : '';
+    return text(props?.Title) || text(props?.ToolTip?.[2]) || text(props?.Id);
+}
+
 // `extensions`: {uuid, busy} of every installed extension, busy while enabled or changing state.
 export function appIndicatorPresent(extensions) {
     return extensions.some(({uuid, busy}) => busy && APPINDICATOR_UUIDS.includes(uuid));

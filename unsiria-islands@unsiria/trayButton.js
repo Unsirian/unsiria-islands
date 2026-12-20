@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import {menuTree} from './lib/dbusMenu.js';
 import {TRAY_CLASS} from './lib/islandOrder.js';
-import {choosePixmap} from './lib/trayLogic.js';
+import {choosePixmap, itemName} from './lib/trayLogic.js';
 
 // Written with "AppIndicator and KStatusNotifierItem Support" as the reference
 // (https://github.com/ubuntu/gnome-shell-extension-appindicator, GPL-2.0-or-later): turning
@@ -114,6 +114,8 @@ class TrayButton extends PanelMenu.Button {
         if (gicon)
             this._icon.gicon = gicon;
         this.visible = Boolean(gicon) && props.Status !== 'Passive';
+        // Read out by screen readers: the app's name rather than its D-Bus address.
+        this.accessible_name = itemName(props);
 
         this._itemIsMenu = props?.ItemIsMenu === true;
         // "/NO_DBUSMENU" is how KDE apps say they have no menu to read.

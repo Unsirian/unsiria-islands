@@ -96,13 +96,15 @@
   color: #f5a97f;
 }
 
-/* Overview: Macchiato background (mantle), search below the island (4 + 32 px + usual margin). */
+/* Overview: Macchiato background (mantle), search below the island. The island is 2.2em high
+   (GNOME's panel), 4 px from the top: in em, the gap follows it when the text gets larger
+   (Large Text). 3.25em = 48 px at the usual size. */
 #overviewGroup {
   background-color: #1e2030;
 }
 
 .search-entry.unsiria-islands-search {
-  margin-top: 48px;
+  margin-top: 3.25em;
   background-color: #363a4f;
   color: #cad3f5;
 }
@@ -208,7 +210,7 @@
 
 /* Check boxes ("Remember Password"…). */
 .check-box:focus StBin {
-  box-shadow: inset 0 0 0 2px rgba(138, 173, 244, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(138, 173, 244, 0.8);
 }
 
 .check-box:checked StIcon {
@@ -388,13 +390,15 @@
   color: #b8c0e0;
 }
 
+/* Weekends and days of the other months in subtext0, readable even over a light window: the
+   other months stay apart through their normal weight (the days of the month are bold). */
 .unsiria-islands-menu .calendar .calendar-day.calendar-weekend,
-.unsiria-islands-menu .popup-menu-item:insensitive {
-  color: rgba(202, 211, 245, 0.55);
+.unsiria-islands-menu .calendar .calendar-day.calendar-other-month {
+  color: #a5adcb;
 }
 
-.unsiria-islands-menu .calendar .calendar-day.calendar-other-month {
-  color: rgba(202, 211, 245, 0.35);
+.unsiria-islands-menu .popup-menu-item:insensitive {
+  color: rgba(202, 211, 245, 0.55);
 }
 
 /* Calendar: grid with no background of its own, today in blue. */
@@ -468,9 +472,10 @@
   color: #cad3f5;
 }
 
-/* Notifications: below the island (4 + 32 px + 8 px gap), as a Macchiato card. */
+/* Notifications: below the island (4 px + 2.2em + 8 px gap), as a Macchiato card. In em, like
+   the search: 3em = 44 px at the usual size, and it follows the island under Large Text. */
 .message.notification-banner {
-  margin-top: 44px;
+  margin-top: 3em;
   border-radius: 16px;
   background-color: rgba(30, 32, 48, 0.4);
   box-shadow: none;

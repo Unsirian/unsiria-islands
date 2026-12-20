@@ -1,9 +1,16 @@
 import {assertEqual} from './assert.js';
-import {parseItemId, itemKey, choosePixmap, appIndicatorPresent} from '../unsiria-islands@unsiria/lib/trayLogic.js';
+import {parseItemId, itemKey, choosePixmap, appIndicatorPresent, itemName} from '../unsiria-islands@unsiria/lib/trayLogic.js';
 
 const px = n => [n, n, new Uint8Array(n * n * 4)];
 
 export const tests = {
+    'name: the title first': () => assertEqual(
+        itemName({Title: 'Steam', ToolTip: ['', [], 'Steam tooltip', ''], Id: 'steam'}), 'Steam'),
+    'name: else the tooltip title': () => assertEqual(
+        itemName({Title: '  ', ToolTip: ['', [], 'Discord', 'text'], Id: 'discord'}), 'Discord'),
+    'name: else the id': () => assertEqual(itemName({Id: 'nextcloud'}), 'nextcloud'),
+    'name: nothing usable': () => assertEqual(itemName({Title: 3, ToolTip: 'x'}), ''),
+    'name: no properties': () => assertEqual(itemName(null), ''),
     'path form uses the sender': () => assertEqual(
         parseItemId('/org/ayatana/NotificationItem/steam', ':1.42'),
         {busName: ':1.42', path: '/org/ayatana/NotificationItem/steam'}),
