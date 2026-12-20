@@ -14,7 +14,7 @@ check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails
 # Fake system. INSTALLED: packages present.
 setup() {
     rm -rf "$W/bin" "$W/home" "$W/log"; mkdir -p "$W/bin" "$W/home"; touch "$W/log"
-    for c in gsettings gnome-extensions gtk-update-icon-cache flatpak systemctl; do
+    for c in gsettings gnome-extensions gtk-update-icon-cache flatpak systemctl dconf; do
         printf '#!/bin/sh\necho "%s $*" >> "%s"\n[ "$1" = get ] && echo "@as []"\nexit 0\n' "$c" "$W/log" > "$W/bin/$c"
     done
     # Records what it is asked; runs the (fake) pacman but not the pack's system scripts.
@@ -57,6 +57,22 @@ check "install.sh offers Ghostty when it is missing and installs it with its con
      cmp -s "$ROOT/terminal/ghostty/config.ghostty" "$W/home/.config/ghostty/config.ghostty" &&
      ! grep -qE "pacman -R|Rns" "$W/log"'
 
+# A screen with a variable refresh rate, as GNOME's display settings list it.
+vrr_screen() {
+    printf '#!/bin/sh\necho "(uint32 7, [((%s, %s, %s, %s), [(%s, 3440, 1440, 359.97, 1.0, [1.0], {})], {})], [], {})"\n' \
+        "'DP-1'" "'CND'" "'MPG'" "'0x01'" "'3440x1440@359.977+vrr'" > "$W/bin/gdbus"
+    chmod +x "$W/bin/gdbus"
+}
+for case in ":fullscreen:Enter" "2:never:2" "3:always:3"; do
+    IFS=: read -r typed mode label <<< "$case"
+    setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"; vrr_screen
+    INSTALLED="gvfs-mtp" ANSWER="$typed" install
+    check "install.sh offers the variable refresh rate and sets it to $mode on $label" \
+        'grep -q "supports a variable refresh rate" "$W/output" &&
+         grep -qx "dconf write /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate '"'"'$mode'"'"'" "$W/log" &&
+         grep -q "^Done" "$W/output"'
+done
+
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="gvfs-mtp" install
 check "install.sh asks nothing when Ghostty is already there, and installs its config" \
@@ -69,6 +85,8 @@ check "install.sh switches the island on for the lock screen of your session" \
 check "install.sh has systemd stop GNOME Shell alone at logout, which then closes Xwayland itself" \
     'F="org.gnome.Shell@.service.d/unsiria-logout.conf" && cmp -s "$ROOT/session/$F" "$W/home/.config/systemd/user/$F" &&
      grep -qx "KillMode=mixed" "$ROOT/session/$F" && grep -qx "systemctl --user daemon-reload" "$W/log"'
+check "install.sh asks nothing about the refresh rate when no screen has a variable one" \
+    '! grep -q "variable refresh rate" "$W/output" && ! grep -q "variable-refresh-rate" "$W/log"'
 check "install.sh installs the Macchiato color scheme of Text Editor and selects it" \
     'cmp -s "$ROOT/gtk/gtksourceview-5/styles/unsiria-macchiato.xml" "$W/home/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml" &&
      grep -qx "gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato" "$W/log"'

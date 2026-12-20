@@ -32,6 +32,7 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 - **Rounded corners everywhere**: windows that are square or only rounded at the top (browsers, windowed games, apps built around a web page…) get the same corners as GNOME apps.
 - **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically in the dock, the app grid and Alt+Tab.
 - **High Contrast**: with GNOME's High Contrast setting on, the island, the dock, menus and notifications turn opaque with a light outline, and no app window stays translucent: GNOME apps, recent (libadwaita) and older (GTK 3), switch to their own High Contrast look, Qt apps and the terminal get a plain Macchiato background instead of the blur.
+- **Variable refresh rate for games only**: with a screen that supports it (VRR), the install offers to keep the variable rate for fullscreen games and videos, like KDE's "Automatic" mode, and a fixed rate on the desktop, where some screens (OLED especially) flicker when the rate changes.
 - **Matching system popups**: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette.
 - **Tidy Quick Settings**: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
 - **Minimize and maximize buttons** on every window, and the session starts on the desktop instead of the overview.
@@ -98,6 +99,7 @@ Run it without `sudo`: it refuses to run as administrator, otherwise everything 
 First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme kvantum qt6ct ghostty starship`). It never uninstalls anything: your apps stay as they are.
 
 1. **Extension**: installs it with `gnome-extensions install`, then enables it. It also puts `~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf`: when the session ends, systemd stops GNOME Shell and its Xwayland together, and with an X11 window open (a Wine game, for example) GNOME Shell then waits for the dead Xwayland until it is killed, 5 s later. With this file, only GNOME Shell is asked to stop, and it closes Xwayland itself.
+   When a screen supports a variable refresh rate (VRR), the script asks how to use it: **Automatic** (Enter: only for fullscreen games and videos, a fixed rate on the desktop), **Never** or **Always**. GNOME's own switch (Settings, Displays) can only put it on the whole desktop, so the extension handles it: it switches the rate alone, keeping the resolution and HDR, and GNOME asks nothing. While this choice is set, that switch in Settings follows it. To hand the choice back to Settings: `dconf reset /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate`.
 2. **App colors**:
    - copies `gtk/gtk-4.0/gtk.css` and `gtk/gtk-3.0/gtk.css` to `~/.config/`, with their opaque variants (`gtk.css.opaque`). Both make windows translucent like the content of Files, Macchiato mantle at 40 %, and the extension blurs what lies behind them: recent GNOME apps (libadwaita) as well as older GTK apps (adw-gtk3 theme);
    - if a different file was already there, it is kept next to it as `gtk.css.before-unsiria`;
@@ -129,6 +131,12 @@ Log out, log back in, then:
 
 ```bash
 gnome-extensions enable unsiria-islands@unsiria
+```
+
+On its own, the extension leaves the refresh rate to GNOME. To keep a variable rate (VRR) for fullscreen games and videos only (or `never`, `always`):
+
+```bash
+dconf write /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate "'fullscreen'"
 ```
 
 ## Opaque windows instead of translucent ones

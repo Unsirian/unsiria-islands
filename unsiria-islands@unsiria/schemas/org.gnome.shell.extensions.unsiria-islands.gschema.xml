@@ -6,5 +6,16 @@
       <summary>Window button layout before the extension added minimize and maximize</summary>
       <description>Restored when the extension is disabled, even after a logout or a reboot. Empty when nothing needs restoring.</description>
     </key>
+    <key name="variable-refresh-rate" type="s">
+      <choices>
+        <choice value="system"/>
+        <choice value="never"/>
+        <choice value="fullscreen"/>
+        <choice value="always"/>
+      </choices>
+      <default>'system'</default>
+      <summary>Variable refresh rate (VRR)</summary>
+      <description>system: GNOME's own switch decides (Settings, Displays). never: always a fixed rate. fullscreen: a variable rate only while a fullscreen app (game, video) is on the screen, a fixed one on the desktop, where some screens flicker as the rate changes. always: a variable rate everywhere. Screens without VRR are left alone.</description>
+    </key>
   </schema>
 </schemalist>

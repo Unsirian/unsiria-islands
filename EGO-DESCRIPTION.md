@@ -7,6 +7,7 @@ Unsiria Islands turns the GNOME top bar and dash into two floating, translucent 
 • Floating dock: your favorite and running apps at the bottom of the screen, with no "Show Apps" button. The same dock stays in the overview. A minimized window shrinks into the icon of its app, and comes back from it.
 • Smart hiding: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge, swipe in from it on a touch screen or press Ctrl+Alt+Tab. Nothing covers fullscreen apps and games.
 • Frosted glass: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included, under a Catppuccin Macchiato tint with a Blue accent and consistent rounded corners.
+• Variable refresh rate for games only (optional): keeps a variable rate (VRR) for fullscreen games and videos and a fixed one on the desktop, like KDE's "Automatic" mode (see the README).
 • Matching system popups: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette, and sit clear of the dock and the island.
 • High Contrast: with GNOME's High Contrast setting on, the island, the dock, menus and notifications turn opaque with a light outline, and translucent app windows get a plain background instead of the blur.
 • Real blur behind apps: when their theme makes app windows translucent, they blur what is really behind them, other windows included: GNOME (libadwaita) apps, older GTK 3 apps and Qt apps with a translucent Kvantum theme.

@@ -72,6 +72,23 @@ enable_extension() {
 echo "1/5 Unsiria Islands extension"
 gnome-extensions install --force "$UUID.shell-extension.zip"
 enable_extension "$UUID"
+# Variable refresh rate (VRR): the screen follows the frame rate of games. GNOME's own switch
+# puts it on the whole desktop, where some screens (OLED especially) flicker as the rate changes;
+# the extension can keep it for fullscreen apps. Asked only when a screen supports it.
+screens=$(gdbus call --session --dest org.gnome.Mutter.DisplayConfig --object-path /org/gnome/Mutter/DisplayConfig \
+    --method org.gnome.Mutter.DisplayConfig.GetCurrentState 2>/dev/null || true)
+case "$screens" in
+    *"+vrr'"*)
+        echo "Your screen supports a variable refresh rate (VRR), which follows the frame rate of games."
+        echo "  1) Automatic: only for fullscreen games and videos, no flicker on the desktop"
+        echo "  2) Never"
+        echo "  3) Always, on the whole desktop"
+        echo "Your choice? [1]"
+        read -r answer || true
+        case "${answer:-}" in 2*) vrr=never ;; 3*) vrr=always ;; *) vrr=fullscreen ;; esac
+        dconf write /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate "'$vrr'"
+        ;;
+esac
 # With a single account, GNOME hides "Log Out" in the power menu.
 gsettings set org.gnome.shell always-show-log-out true
 # Logging out with an X11 window open (a Wine game, for example) froze for 5 s: systemd now

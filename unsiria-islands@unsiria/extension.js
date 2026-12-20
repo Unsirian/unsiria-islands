@@ -10,6 +10,7 @@ import {Glass} from './glass.js';
 import {withMinMax} from './lib/buttons.js';
 import {LoginBackground} from './loginBackground.js';
 import {PanelLook} from './panelLook.js';
+import {RefreshRate} from './refreshRate.js';
 import {Tray} from './tray.js';
 import {WindowLook} from './windows.js';
 
@@ -37,6 +38,8 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._appIcons.enable();
         this._loginBackground = new LoginBackground();
         this._loginBackground.enable();
+        this._refreshRate = new RefreshRate(this.getSettings());
+        this._refreshRate.enable();
         this._followHighContrast();
         this._revealForKeyboard();
 
@@ -51,6 +54,8 @@ export default class UnsiriaIslandsExtension extends Extension {
         St.Settings.get().disconnectObject(this);
         Main.layoutManager.uiGroup.remove_style_class_name(HIGH_CONTRAST_CLASS);
         delete Main.ctrlAltTabManager.popup;
+        this._refreshRate?.disable(true);
+        this._refreshRate = null;
         this._disableParts();
 
         this._restoreWindowButtons();
@@ -63,6 +68,8 @@ export default class UnsiriaIslandsExtension extends Extension {
     }
 
     _disableParts() {
+        this._refreshRate?.disable(false);
+        this._refreshRate = null;
         this._loginBackground?.disable();
         this._loginBackground = null;
         this._appIcons?.disable();
