@@ -42,7 +42,7 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 | Rule | Value |
 |---|---|
 | Palette | Catppuccin Macchiato, Blue accent `#8aadf4` |
-| Glass | `#24273a` at 80 % over a real blur (island, dock, menus, banners); opaque where nothing is blurred (overview, dialogs) |
+| Glass | One material everywhere: `#1e2030` at 40 % over a real blur, for app windows as for the island, the dock, menus and banners; cards in `#363a4f` at 60 %; opaque where nothing is blurred (overview, dialogs) |
 | Blur | radius 30, slightly dimmed, the same for the desktop and for windows |
 | Corners | 16 px for surfaces, 12 px for the cards and tiles inside them, pills for buttons; 15 px for windows, like libadwaita |
 | Veils | 12 % on hover, 20 % when pressed or selected, 10 % for borders |

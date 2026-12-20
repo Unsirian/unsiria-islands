@@ -70,6 +70,9 @@ check "install.sh installs the Macchiato color scheme of Text Editor and selects
 check "install.sh puts both GTK themes with their opaque variants" \
     '(for v in gtk-4.0 gtk-3.0; do cmp -s "$ROOT/gtk/$v/gtk.css" "$W/home/.config/$v/gtk.css" &&
      cmp -s "$ROOT/gtk/$v/gtk.css.opaque" "$W/home/.config/$v/gtk.css.opaque" || exit 1; done)'
+check "the island, the dock, their menus and the notifications have the glass of app windows" \
+    '[ "$(grep -c "background-color: rgba(30, 32, 48, 0.4);" "$ROOT/unsiria-islands@unsiria/stylesheet.css")" -eq 4 ] &&
+     ! grep -q "rgba(36, 39, 58, 0.8)" "$ROOT/unsiria-islands@unsiria/stylesheet.css"'
 check "the GTK 4 theme gives windows the look of the Files content, under the older color names too" \
     'grep -qx "  --window-bg-color: rgb(30 32 48 / 40%);" "$ROOT/gtk/gtk-4.0/gtk.css" &&
      grep -qx "@define-color window_bg_color rgba(30, 32, 48, 0.4);" "$ROOT/gtk/gtk-4.0/gtk.css" &&

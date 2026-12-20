@@ -5,9 +5,11 @@
  *   text     #cad3f5 (202, 211, 245)   subtext0 #a5adcb
  *   blue     #8aadf4 (138, 173, 244)   yellow   #eed49f
  *   peach    #f5a97f   red      #ed8796
- * Material: base at 80 % over a real blur of what lies behind (windows included) for the
- * island, the dock and their menus; base at 94 % for transient popups (volume, Alt+Tab);
- * opaque base for menus opened in the overview, where there is no blur.
+ * Material: the glass of app windows (content of Files), mantle at 40 % over a real blur of
+ * what lies behind (windows included), for the island, the dock, their menus and the
+ * notifications, with cards in surface0 at 60 % as in apps; base at 94 % for transient
+ * popups (volume, Alt+Tab); opaque base for menus opened in the overview, where there is no
+ * blur.
  * Corners: 16 px for the island, the dock, menus, Alt+Tab, search cards and dialogs;
  * 12 px for the cards and tiles inside them; pills for buttons, the volume popup and
  * tooltips, as in GNOME.
@@ -27,7 +29,7 @@
 /* No margin on the sides: the hover areas (GNOME's pills, inset by 3 px in their button)
    reach 3 px from the island's edges, as at the top and bottom. */
 #panel.unsiria-islands-panel #panelCenter {
-  background-color: rgba(36, 39, 58, 0.8);
+  background-color: rgba(30, 32, 48, 0.4);
   border-radius: 16px;
   padding: 0;
 }
@@ -217,8 +219,10 @@
 
 /* Menus: Quick Settings, submenus and calendar */
 
+/* No drop shadow: GNOME paints it under the whole surface, and it would darken this glass. */
 .popup-menu-content.unsiria-islands-menu {
-  background-color: rgba(36, 39, 58, 0.8);
+  background-color: rgba(30, 32, 48, 0.4);
+  box-shadow: none;
   border-radius: 16px;
   color: #cad3f5;
   border-color: rgba(202, 211, 245, 0.1);
@@ -242,7 +246,7 @@
 .unsiria-islands-menu .weather-button,
 .unsiria-islands-menu .datemenu-today-button,
 .unsiria-islands-menu .calendar {
-  background-color: rgba(54, 58, 79, 0.85);
+  background-color: rgba(54, 58, 79, 0.6);
   color: #cad3f5;
 }
 
@@ -302,6 +306,7 @@
   border-radius: 12px;
 }
 
+/* More opaque than the other cards: stacked notifications must not show through each other. */
 .unsiria-islands-menu .message {
   background-color: rgba(54, 58, 79, 0.85);
   color: #cad3f5;
@@ -407,7 +412,7 @@
 }
 
 .unsiria-islands-dock #dash .dash-background {
-  background-color: rgba(36, 39, 58, 0.8);
+  background-color: rgba(30, 32, 48, 0.4);
   border-radius: 16px;
   margin-bottom: 0;
   padding: 4px 2px;
@@ -457,13 +462,14 @@
 .message.notification-banner {
   margin-top: 44px;
   border-radius: 16px;
-  background-color: rgba(36, 39, 58, 0.8);
+  background-color: rgba(30, 32, 48, 0.4);
+  box-shadow: none;
   color: #cad3f5;
   border-color: rgba(202, 211, 245, 0.1);
 }
 
 .message.notification-banner:hover {
-  background-color: rgba(54, 58, 79, 0.8);
+  background-color: rgba(54, 58, 79, 0.6);
 }
 
 .message.notification-banner .message-close-button,
