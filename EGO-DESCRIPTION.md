@@ -8,8 +8,8 @@ Unsiria Islands turns the GNOME top bar and dash into two floating, translucent 
 • Smart hiding: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge. Nothing covers fullscreen apps and games.
 • Frosted glass: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included, under a Catppuccin Macchiato tint with a Blue accent and consistent rounded corners.
 • Matching system popups: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette, and sit clear of the dock and the island.
-• Real blur behind apps: when your GTK theme makes GNOME (libadwaita) app windows translucent, they blur what is really behind them, other windows included.
-• Rounded corners everywhere: windows that are square or only rounded at the top (Qt, older apps, windowed games…) get the same rounded corners as GNOME apps.
+• Real blur behind apps: when their theme makes app windows translucent, they blur what is really behind them, other windows included: GNOME (libadwaita) apps, older GTK 3 apps and Qt apps with a translucent Kvantum theme.
+• Rounded corners everywhere: windows that are square or only rounded at the top (Qt, browsers, older apps, windowed games…) get the same rounded corners as GNOME apps.
 • Tidy Quick Settings: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
 • Minimize and maximize buttons on every window.
 • Starts on the desktop instead of the overview.
