@@ -44,9 +44,8 @@ async function themeIsTranslucent(toolkit) {
 }
 
 // Theme of the app (gtk-4.0 for libadwaita, gtk-3.0 for older GTK apps, or null), recognized
-// by the libraries loaded in its process.
-async function toolkit(window) {
-    const pid = window.get_pid();
+// by the libraries loaded in its process `pid`.
+async function toolkit(pid) {
     return pid > 0 ? toolkitOf(await readText(`/proc/${pid}/maps`)) : null;
 }
 
@@ -117,13 +116,15 @@ class WindowCorners extends Clutter.ShaderEffect {
     }
 });
 
-// Blur of what really lies behind a window: wallpaper and other windows.
+// Blur of what really lies behind a window: wallpaper and other windows. `solid`: a plain
+// color instead (High Contrast).
 class WindowBlur {
-    constructor(windowActor) {
+    constructor(windowActor, solid) {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         this.effect = new BackgroundBlur();
         this.effect.radius = BLUR_RADIUS * scale;
         this.effect.brightness = BLUR_BRIGHTNESS;
+        this.effect.solid = solid;
         this.actor = new Clutter.Actor();
         this.actor.add_effect(this.effect);
         windowActor.insert_child_at_index(this.actor, 0);
@@ -137,9 +138,20 @@ export class WindowLook {
         this._actors = new Set();
         this._blurs = new Map();
         this._corners = new Map();
+        // Process → its toolkit, read once for all its windows.
+        this._toolkits = new Map();
         this._translucent = Object.fromEntries(['gtk-4.0', 'gtk-3.0', 'kvantum']
             .map(toolkit => [toolkit, themeIsTranslucent(toolkit)]));
         this._scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+
+        // GNOME's High Contrast setting: nothing shows through translucent windows anymore,
+        // whatever their toolkit.
+        St.Settings.get().connectObject('notify::high-contrast', settings => {
+            for (const blur of this._blurs.values()) {
+                blur.effect.solid = settings.high_contrast;
+                blur.effect.refresh();
+            }
+        }, this);
 
         global.window_manager.connectObject('map', (wm, actor) => this._add(actor), this);
         for (const actor of global.get_window_actors())
@@ -149,6 +161,7 @@ export class WindowLook {
     disable() {
         global.window_manager.disconnectObject(this);
         global.stage.disconnectObject(this);
+        St.Settings.get().disconnectObject(this);
         for (const actor of this._actors) {
             actor.disconnectObject(this);
             actor.meta_window.disconnectObject(this);
@@ -160,6 +173,7 @@ export class WindowLook {
         this._actors = null;
         this._blurs = null;
         this._corners = null;
+        this._toolkits = null;
         this._watchingCovered = false;
     }
 
@@ -168,19 +182,27 @@ export class WindowLook {
         if (this._actors.has(actor))
             return;
         this._actors.add(actor);
+        const pid = window.get_pid();
         actor.connectObject('destroy', () => {
             window.disconnectObject(this);
             this._actors.delete(actor);
             this._blurs.delete(window);
             this._corners.delete(window);
+            // Last window of its process: the next one with that number may be another app.
+            if (![...this._actors].some(other => other.meta_window.get_pid() === pid))
+                this._toolkits.delete(pid);
         }, this);
 
-        if (TYPES.includes(window.window_type))
-            this._decorate(window, actor);
+        if (!TYPES.includes(window.window_type))
+            return;
+        if (!this._toolkits.has(pid))
+            this._toolkits.set(pid, toolkit(pid));
+        this._decorate(window, actor, this._toolkits.get(pid));
     }
 
-    async _decorate(window, actor) {
-        const kit = await toolkit(window);
+    // `reading`: promise of the toolkit of the window's app.
+    async _decorate(window, actor, reading) {
+        const kit = await reading;
         const translucent = kit !== null && await this._translucent[kit];
         // Extension disabled or window closed during the read.
         if (!this._actors?.has(actor))
@@ -199,7 +221,7 @@ export class WindowLook {
                 this._watchingCovered = true;
                 global.stage.connectObject('before-update', () => this._hideCoveredBlurs(), this);
             }
-            this._blurs.set(window, new WindowBlur(actor));
+            this._blurs.set(window, new WindowBlur(actor, St.Settings.get().high_contrast));
         }
         if (rounded) {
             this._corners.set(window,
@@ -245,27 +267,35 @@ export class WindowLook {
     // game, maximized browser…), so it is turned off. Checked on every frame to follow
     // opening and closing animations without lag.
     _hideCoveredBlurs() {
-        if (this._blurs.size === 0)
+        let left = this._blurs.size;
+        if (left === 0)
             return;
         // In the overview windows are spread out: each one is visible and keeps its blur.
         const spread = Main.overview.visible;
+        // One pass from the top of the stack down to the last blurred window, keeping the
+        // frames of the windows that hide what lies under them.
+        const covering = [];
         const actors = global.get_window_actors();
-        for (const [window, blur] of this._blurs) {
-            const index = actors.indexOf(window.get_compositor_private());
+        for (let i = actors.length - 1; i >= 0 && left > 0; i--) {
+            const actor = actors[i];
+            const window = actor.meta_window;
             // Window being closed: nothing is changed anymore.
-            if (index < 0)
+            if (window.get_compositor_private() !== actor)
                 continue;
             const rect = window.get_frame_rect();
-            blur.actor.visible = spread || !actors.some((actor, i) => i > index && this._covers(actor, rect));
+            const blur = this._blurs.get(window);
+            if (blur) {
+                blur.actor.visible = spread || !covering.some(above => above.contains_rect(rect));
+                left--;
+            }
+            if (!spread && left > 0 && this._shownInFull(actor))
+                covering.push(rect);
         }
     }
 
-    // Window shown in full, with no animation in progress, covering the whole rectangle.
-    // A blurred window counts too: its own blur already smears everything it covers.
-    _covers(actor, rect) {
-        const window = actor.meta_window;
-        return window.get_compositor_private() === actor && actor.visible &&
-            actor.opacity === 255 && actor.scale_x === 1 && actor.scale_y === 1 &&
-            window.get_frame_rect().contains_rect(rect);
+    // Window shown in full, with no animation in progress: it hides what it covers. A blurred
+    // window counts too: its own blur already smears everything it covers.
+    _shownInFull(actor) {
+        return actor.visible && actor.opacity === 255 && actor.scale_x === 1 && actor.scale_y === 1;
     }
 }

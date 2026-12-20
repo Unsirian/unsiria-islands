@@ -48,6 +48,15 @@ window > .titlebar:backdrop {
   background-color: rgba(30, 32, 48, 0.4);
 }
 
+/* Secondary text (subtitles, hints): the theme dims it to 55 %, too faint on the glass over a
+   light window. 80 % keeps it readable there (4.6:1). */
+.dim-label,
+headerbar .subtitle,
+.titlebar:not(headerbar) .subtitle,
+label.separator {
+  opacity: 0.8;
+}
+
 /* Corners rounded like libadwaita windows: the extension blurs behind them along this curve. */
 decoration {
   border-radius: 15px;

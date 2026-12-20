@@ -26,8 +26,8 @@ const WATCHER_XML = `<node>
 </node>`;
 
 // What old-style icons are drawn on when their app cannot draw on a transparent window: the
-// island's own color (Macchiato base).
-const ISLAND_COLOR = new Cogl.Color({red: 0x24, green: 0x27, blue: 0x3a, alpha: 0xff});
+// tint of the island's glass (Macchiato mantle).
+const ISLAND_COLOR = new Cogl.Color({red: 0x1e, green: 0x20, blue: 0x30, alpha: 0xff});
 
 // Written with "AppIndicator and KStatusNotifierItem Support" as the reference
 // (https://github.com/ubuntu/gnome-shell-extension-appindicator, GPL-2.0-or-later): the watcher

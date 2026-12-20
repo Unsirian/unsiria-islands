@@ -87,7 +87,9 @@ const DEFAULT = '.modal-dialog .modal-dialog-button-box .modal-dialog-button:def
 const FAINT = 'rgba(202, 211, 245, 0.005)';
 const LOGIN_RULES = [
     `/* Unsiria colors of the login screen */ ${MARKER}`,
-    `${buttons(['', ':focus'])} { color: #cad3f5; background-color: transparent; }`,
+    `${buttons([''])} { color: #cad3f5; background-color: transparent; }`,
+    // Keyboard focus: GNOME's focus ring is an inner outline too, it needs that faint background.
+    `${buttons([':focus'])} { color: #cad3f5; background-color: ${FAINT}; }`,
     `${buttons([':insensitive'])} { color: rgba(202, 211, 245, 0.5); background-color: transparent; }`,
     `${buttons([':hover', ':focus:hover'])} { color: #cad3f5; background-color: rgba(202, 211, 245, 0.1); }`,
     `${buttons([':active', ':active:hover', ':active:focus', ':checked', ':checked:hover', ':checked:active',

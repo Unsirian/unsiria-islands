@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -14,10 +15,11 @@ const HIDE_ANIMATION_MS = 200;
 const SHOW_ANIMATION_MS = 250;
 const EDGE_PX = 4;
 const REVEAL_DELAY_MS = 200;
+const SWIPE_HOLD_MS = 4000;
 const MOVE_CHECK_MS = 50;
 
 // Slides `actor` off the screen when a window overlaps `rectActor`, and brings it back
-// when the pointer touches the screen edge (`edge`).
+// when the pointer touches the screen edge (`edge`), or a finger swipes in from it.
 export class AutoHider {
     constructor({actor, rectActor = actor, edge}) {
         this._actor = actor;
@@ -28,6 +30,7 @@ export class AutoHider {
     enable() {
         this._hidden = false;
         this._revealed = false;
+        this._swiped = false;
         this._windows = new Set();
 
         this._trigger = new St.Widget({reactive: true});
@@ -42,6 +45,20 @@ export class AutoHider {
         this._rectActor.reactive = true;
         this._rectActor.track_hover = true;
         this._rectActor.connectObject('notify::hover', () => this._onHoverChanged(), this);
+
+        // Touch screens have no pointer to push against the edge: a swipe in from that edge
+        // shows the actor for a moment. At the bottom that swipe is GNOME's own, the one that
+        // brings up the on-screen keyboard (a second one would never get it). At the top, ours
+        // only takes the finger while the actor is hidden: the rest of the time that swipe
+        // stays the window's (dragging a title bar).
+        if (this._edge === 'top') {
+            this._ownSwipe = new Shell.EdgeDragGesture({name: 'Unsiria Islands top swipe', side: St.Side.TOP});
+            this._ownSwipe.connect('may-recognize',
+                () => this._hidden && Main.actionMode === Shell.ActionMode.NORMAL && !this._inFullscreen());
+            global.stage.add_action(this._ownSwipe);
+        }
+        this._swipe = this._ownSwipe ?? Main.keyboard?._bottomDragGesture;
+        this._swipe?.connectObject('end', () => this._onSwiped(), this);
 
         const update = () => this._update();
         global.display.connectObject(
@@ -71,6 +88,13 @@ export class AutoHider {
         this._clearTimeout('_revealId');
         this._clearTimeout('_recheckId');
         this._clearTimeout('_moveId');
+        this._clearTimeout('_swipeId');
+
+        this._swipe?.disconnectObject(this);
+        this._swipe = null;
+        if (this._ownSwipe)
+            global.stage.remove_action(this._ownSwipe);
+        this._ownSwipe = null;
 
         for (const window of this._windows)
             window.disconnectObject(this);
@@ -157,6 +181,31 @@ export class AutoHider {
         this._update();
     }
 
+    // A finger swiped in from the edge: shown long enough to reach it. A menu opened from it
+    // keeps it shown afterwards, as with the pointer.
+    _onSwiped() {
+        // The swipe just brought up the on-screen keyboard: the dock would sit under it.
+        if (!this._ownSwipe && Main.keyboard._keyboard)
+            return;
+        this._swiped = true;
+        this._update();
+        this._clearTimeout('_swipeId');
+        this._swipeId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SWIPE_HOLD_MS, () => {
+            this._swipeId = 0;
+            this._swiped = false;
+            this._update();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // Held in place by the pointer, the screen edge, a swipe or the keyboard (Ctrl+Alt+Tab
+    // puts the keyboard focus in it).
+    _held() {
+        const focus = global.stage.key_focus;
+        return this._rectActor.hover || this._revealed || this._swiped ||
+            (focus !== null && this._actor.contains(focus));
+    }
+
     // Rectangle of the actor at its resting place (without the slide in progress). Its width
     // is the one of `actor`: while hidden, GNOME's panel asks for the whole monitor width,
     // which stretched the reveal zone to the right edge of the screen.
@@ -194,7 +243,7 @@ export class AutoHider {
         const covered = anyWindowCovers(this._rect(), this._coveringWindows());
         const show = !this._inFullscreen() && shouldShow({
             covered,
-            hovered: this._rectActor.hover || this._revealed,
+            hovered: this._held(),
             menuOpen: !inOverview && Main.modalCount > 0,
             inOverview,
         });
@@ -202,7 +251,7 @@ export class AutoHider {
         if (show) {
             this._clearTimeout('_hideId');
             this._slide(false);
-            // Kept visible by the pointer or a menu: check again later.
+            // Kept visible by the pointer, the keyboard or a menu: check again later.
             if (covered && !inOverview)
                 this._scheduleRecheck();
         } else if (this._hidden && !this._actor.get_transition('opacity')) {
@@ -222,15 +271,16 @@ export class AutoHider {
         const inOverview = Main.overview.visible;
         return this._inFullscreen() || !shouldShow({
             covered: anyWindowCovers(this._rect(), this._coveringWindows()),
-            hovered: this._rectActor.hover || this._revealed,
+            hovered: this._held(),
             menuOpen: !inOverview && Main.modalCount > 0,
             inOverview,
         });
     }
 
     // Shows right away, without sliding: a menu of the island is opening (from the keyboard,
-    // for example) and must be placed below it. The recheck hides it again once the menu is
-    // closed. Returns false in fullscreen, where the island stays hidden.
+    // for example) and must be placed below it, or Ctrl+Alt+Tab is about to list what is on
+    // screen. The recheck hides it again once the menu is closed and the keyboard gone. Returns
+    // false in fullscreen, where the island stays hidden.
     revealNow() {
         if (this._inFullscreen())
             return false;

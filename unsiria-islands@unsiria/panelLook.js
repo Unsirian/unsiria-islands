@@ -103,6 +103,11 @@ export class PanelLook {
         this._autoHider.enable();
     }
 
+    // The hidden island comes back at once (see AutoHider.revealNow).
+    reveal() {
+        this._autoHider?.revealNow();
+    }
+
     // Puts `child`, taken from `box` (left or right) at position `index`, into the island.
     _moveToIsland(child, box, index = box.get_children().indexOf(child)) {
         this._origins.set(child, {box, index});

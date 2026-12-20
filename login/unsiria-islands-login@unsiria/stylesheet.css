@@ -20,10 +20,14 @@
 }
 
 #panel.unsiria-islands-panel #panelCenter .panel-button:hover,
-#panel.unsiria-islands-panel #panelCenter .panel-button:focus,
-#panel.unsiria-islands-panel #panelCenter .clock-display:hover .clock,
-#panel.unsiria-islands-panel #panelCenter .clock-display:focus .clock {
+#panel.unsiria-islands-panel #panelCenter .clock-display:hover .clock {
   box-shadow: inset 0 0 0 100px rgba(202, 211, 245, 0.12);
+}
+
+/* Keyboard focus: the desktop island's focus ring, in Macchiato blue. */
+#panel.unsiria-islands-panel #panelCenter .panel-button:focus,
+#panel.unsiria-islands-panel #panelCenter .clock-display:focus .clock {
+  box-shadow: inset 0 0 0 2px rgba(138, 173, 244, 0.8);
 }
 
 #panel.unsiria-islands-panel #panelCenter .panel-button:active,

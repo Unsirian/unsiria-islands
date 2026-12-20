@@ -38,6 +38,7 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._loginBackground = new LoginBackground();
         this._loginBackground.enable();
         this._followHighContrast();
+        this._revealForKeyboard();
 
         // GNOME leaves extensions enabled when the session ends: it destroys its interface, then
         // its script engine, then the windows. Whatever we still had on them by then made GNOME
@@ -49,6 +50,7 @@ export default class UnsiriaIslandsExtension extends Extension {
         Main.layoutManager.uiGroup.disconnectObject(this);
         St.Settings.get().disconnectObject(this);
         Main.layoutManager.uiGroup.remove_style_class_name(HIGH_CONTRAST_CLASS);
+        delete Main.ctrlAltTabManager.popup;
         this._disableParts();
 
         this._restoreWindowButtons();
@@ -88,6 +90,18 @@ export default class UnsiriaIslandsExtension extends Extension {
         };
         settings.connectObject('notify::high-contrast', sync, this);
         sync();
+    }
+
+    // Ctrl+Alt+Tab only lists what is on screen: the hidden island and dock come back first, to
+    // be reachable from the keyboard.
+    _revealForKeyboard() {
+        const manager = Main.ctrlAltTabManager;
+        const {popup} = Object.getPrototypeOf(manager);
+        manager.popup = (...args) => {
+            this._panelLook?.reveal();
+            this._dock?.reveal();
+            popup.apply(manager, args);
+        };
     }
 
     // At session startup, land on the desktop instead of the overview.

@@ -209,7 +209,16 @@ fresh() {
 ISLAND=$P/usr/share/gnome-shell/extensions/unsiria-islands-login@unsiria
 # What the login screen reads in the compiled settings.
 login_setting() { printf 'file-db:%s\n' "$P/etc/dconf/db/gdm" > "$W/profile"; DCONF_PROFILE="$W/profile" dconf read "$1"; }
-login() { PREFIX="$P" bash "$ROOT/login/login.sh" "$@" > "$W/output" 2>&1; }
+# The pack as login.sh sees it: itself and the icon theme next to it.
+LOGIN_PACK=$W/login-pack
+mkdir -p "$LOGIN_PACK/icons/Unsiria-Round/symbolic/status" "$LOGIN_PACK/icons/Unsiria-Round/16/actions"
+cp -R "$ROOT/login" "$LOGIN_PACK/"
+(cd "$LOGIN_PACK/icons/Unsiria-Round" && echo '<svg/>' > symbolic/status/network-wired-symbolic.svg &&
+    ln -s network-wired-symbolic.svg symbolic/status/network-wired-secure-symbolic.svg &&
+    echo '<svg/>' > 16/actions/zoom.svg && ln -s ../../16/actions/zoom.svg symbolic/status/zoom-symbolic.svg &&
+    echo Tela > AUTHORS && printf '[Icon Theme]\nName=Unsiria-Round\nInherits=hicolor,Adwaita\n' > index.theme)
+LOGIN_ICONS=$P/usr/share/icons/Unsiria-Login
+login() { PREFIX="$P" bash "$LOGIN_PACK/login/login.sh" "$@" > "$W/output" 2>&1; }
 extract() { gjs -c 'const {Gio} = imports.gi; print(new TextDecoder().decode(Gio.Resource.load(ARGV[0]).lookup_data(`/org/gnome/shell/theme/${ARGV[1]}`, 0).toArray()))' "$THEME" "$1"; }
 has_background() { extract "$1" | grep -qxF "$RULE"; }
 # Colors computed by GNOME's style engine (libraries of the installed shell).
@@ -282,6 +291,17 @@ user-db:user
 system-db:gdm
 file-db:/usr/share/gdm/greeter-dconf-defaults" ] && [ ! -e "$P/etc/dconf/profile/user" ]'
 
+# The login screen cannot read the icon theme of an account.
+check "login.sh gives the login screen the symbolic icons of the pack, credits included, as a hidden theme of its own" \
+    'cmp -s "$LOGIN_PACK/icons/Unsiria-Round/symbolic/status/network-wired-symbolic.svg" "$LOGIN_ICONS/symbolic/status/network-wired-symbolic.svg" &&
+     [ -L "$LOGIN_ICONS/symbolic/status/network-wired-secure-symbolic.svg" ] && cmp -s "$LOGIN_PACK/icons/Unsiria-Round/AUTHORS" "$LOGIN_ICONS/AUTHORS" &&
+     grep -qx "Name=Unsiria-Login" "$LOGIN_ICONS/index.theme" && grep -qx "Hidden=true" "$LOGIN_ICONS/index.theme" &&
+     grep -qx "Inherits=hicolor,Adwaita" "$LOGIN_ICONS/index.theme" && [ ! -e "$LOGIN_ICONS/16" ]'
+check "login.sh leaves out the icons that are links to the rest of the theme" \
+    '[ ! -L "$LOGIN_ICONS/symbolic/status/zoom-symbolic.svg" ] && [ -z "$(find "$LOGIN_ICONS" -xtype l)" ]'
+check "login.sh selects these icons in the settings of the login screen only" \
+    '[ "$(login_setting /org/gnome/desktop/interface/icon-theme)" = "'"'"'Unsiria-Login'"'"'" ]'
+
 cp "$THEME" "$W/first.gresource"; login "$(id -un)"
 check "login.sh run again changes nothing more and keeps the real original" \
     'cmp -s "$W/first.gresource" "$THEME" && cmp -s "$W/original.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.orig"'
@@ -299,7 +319,7 @@ login --remove
 check "login.sh --remove restores the original theme and leaves nothing behind" \
     'cmp -s "$W/original.gresource" "$THEME" && [ ! -e "$P/usr/local/lib/unsiria" ] &&
      [ ! -e "$P/var/lib/unsiria-login" ] && [ ! -e "$P/etc/pacman.d/hooks/unsiria-login.hook" ] &&
-     [ ! -e "$ISLAND" ] && [ ! -e "$P/etc/dconf/profile/gdm" ] && [ ! -e "$P/etc/dconf/db/gdm" ] && [ ! -e "$P/etc/dconf/db/gdm.d" ]'
+     [ ! -e "$ISLAND" ] && [ ! -e "$LOGIN_ICONS" ] && [ ! -e "$P/etc/dconf/profile/gdm" ] && [ ! -e "$P/etc/dconf/db/gdm" ] && [ ! -e "$P/etc/dconf/db/gdm.d" ]'
 
 # Login screen settings already customized by the administrator: kept, ours added beside them.
 fresh "$W/original.gresource"; mkdir -p "$P/etc/dconf/profile" "$P/etc/dconf/db/gdm.d"
@@ -312,12 +332,13 @@ check "login.sh adds the island to login screen settings that already exist" \
 login --remove
 check "login.sh --remove takes only the island out of login screen settings that are not ours" \
     'cmp -s "$W/admin-profile" "$P/etc/dconf/profile/gdm" && [ "$(login_setting /org/gnome/login-screen/banner-message-enable)" = true ] &&
-     [ -z "$(login_setting /org/gnome/shell/enabled-extensions)" ] && [ ! -e "$ISLAND" ]'
+     [ -z "$(login_setting /org/gnome/shell/enabled-extensions)" ] && [ -z "$(login_setting /org/gnome/desktop/interface/icon-theme)" ] &&
+     [ ! -e "$ISLAND" ] && [ ! -e "$LOGIN_ICONS" ]'
 
 # GDM version that keeps the settings of the login screen elsewhere: no island, the rest goes on.
 fresh "$W/original.gresource"; rm "$P/usr/share/dconf/profile/gdm"; login "$(id -un)"; code=$?
 check "login.sh skips the island when the login screen settings are not where GDM 51 puts them" \
-    '[ "$code" -eq 0 ] && [ ! -e "$ISLAND" ] && [ ! -e "$P/etc/dconf" ] && has_background gnome-shell-dark.css &&
+    '[ "$code" -eq 0 ] && [ ! -e "$ISLAND" ] && [ ! -e "$LOGIN_ICONS" ] && [ ! -e "$P/etc/dconf" ] && has_background gnome-shell-dark.css &&
      grep -q "Island of the login screen skipped" "$W/output"'
 
 # 1.0 pack still installed, under its French names: its own script is asked to remove it.
