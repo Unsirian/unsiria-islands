@@ -95,7 +95,7 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
 
 1. **Extension**: installs it with `gnome-extensions install`, then enables it.
 2. **App colors**:
-   - copies `gtk/gtk-4.0/gtk.css` and `gtk/gtk-3.0/gtk.css` to `~/.config/`;
+   - copies `gtk/gtk-4.0/gtk.css` and `gtk/gtk-3.0/gtk.css` to `~/.config/`, with their opaque variants (`gtk.css.opaque`). Both make windows translucent like the content of Files, Macchiato mantle at 40 %, and the extension blurs what lies behind them: recent GNOME apps (libadwaita) as well as older GTK apps (adw-gtk3 theme);
    - if a different file was already there, it is kept next to it as `gtk.css.before-unsiria`;
    - switches GNOME to the dark style;
    - lets Flatpak apps read these two files.
@@ -126,10 +126,14 @@ gnome-extensions enable unsiria-islands@unsiria
 
 ## Opaque windows instead of translucent ones
 
-The blur behind apps comes from the file `~/.config/gtk-4.0/gtk.css`. For opaque windows, replace it with its variant:
+The blur behind apps comes from the files `~/.config/gtk-4.0/gtk.css` (recent GNOME apps) and `~/.config/gtk-3.0/gtk.css` (older GTK apps). For opaque windows, replace them with their variants:
 
 ```bash
 cp ~/.config/gtk-4.0/gtk.css.opaque ~/.config/gtk-4.0/gtk.css
+```
+
+```bash
+cp ~/.config/gtk-3.0/gtk.css.opaque ~/.config/gtk-3.0/gtk.css
 ```
 
 Apps pick up the change the next time they start.
@@ -141,7 +145,7 @@ gnome-extensions uninstall unsiria-islands@unsiria
 ```
 
 ```bash
-rm ~/.config/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css.opaque ~/.config/gtk-3.0/gtk.css
+rm ~/.config/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css.opaque ~/.config/gtk-3.0/gtk.css ~/.config/gtk-3.0/gtk.css.opaque
 ```
 
 ```bash
@@ -185,7 +189,7 @@ Disabling the extension restores GNOME exactly as it was: top bar, dash and wind
 | Folder | Contents |
 |---|---|
 | `unsiria-islands@unsiria/` | The extension: `stylesheet.css` (desktop colors and corners), `blur.js` (blur), `windows.js` (window blur and corners), `panelLook.js` (island), `tray.js` and `trayButton.js` (tray icons), `dock.js`, `glass.js` (menus and banners), `autoHider.js` (hiding), `appIcons.js` (round icons). |
-| `gtk/` | App colors for GTK 4 (translucent or opaque) and GTK 3, Text Editor color scheme. |
+| `gtk/` | App colors for GTK 4 and GTK 3 (translucent or opaque), Text Editor color scheme. |
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
 | `login/` | Blurred background and colors of the login screen. |
 | `icons/custom/` | Icons added to the Tela Circle theme. |

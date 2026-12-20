@@ -1,0 +1,40 @@
+/* Catppuccin Macchiato, Blue accent — GTK 3 apps (adw-gtk3-dark theme), opaque variant.
+   Made with the Unsiria Islands extension. Delete this file to go back to the GNOME theme. */
+
+@define-color accent_color #8aadf4;
+@define-color accent_bg_color #8aadf4;
+@define-color accent_fg_color #181926;
+@define-color destructive_color #ed8796;
+@define-color destructive_bg_color #ed8796;
+@define-color destructive_fg_color #181926;
+@define-color success_color #a6da95;
+@define-color success_bg_color #a6da95;
+@define-color success_fg_color #181926;
+@define-color warning_color #eed49f;
+@define-color warning_bg_color #eed49f;
+@define-color warning_fg_color #181926;
+@define-color error_color #ed8796;
+@define-color error_bg_color #ed8796;
+@define-color error_fg_color #181926;
+@define-color window_bg_color #24273a;
+@define-color window_fg_color #cad3f5;
+@define-color view_bg_color #1e2030;
+@define-color view_fg_color #cad3f5;
+@define-color headerbar_bg_color #1e2030;
+@define-color headerbar_fg_color #cad3f5;
+@define-color headerbar_border_color #cad3f5;
+@define-color headerbar_backdrop_color #24273a;
+@define-color headerbar_shade_color rgba(0, 0, 6, 0.36);
+@define-color sidebar_bg_color #1e2030;
+@define-color sidebar_fg_color #cad3f5;
+@define-color sidebar_backdrop_color #24273a;
+@define-color sidebar_shade_color rgba(0, 0, 6, 0.25);
+@define-color card_bg_color rgba(54, 58, 79, 0.6);
+@define-color card_fg_color #cad3f5;
+@define-color card_shade_color rgba(0, 0, 6, 0.36);
+@define-color dialog_bg_color #363a4f;
+@define-color dialog_fg_color #cad3f5;
+@define-color popover_bg_color #24273a;
+@define-color popover_fg_color #cad3f5;
+@define-color shade_color rgba(0, 0, 6, 0.25);
+@define-color scrollbar_outline_color rgba(0, 0, 12, 0.5);

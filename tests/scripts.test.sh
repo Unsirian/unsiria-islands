@@ -66,6 +66,14 @@ check "install.sh installs the Macchiato color scheme of Text Editor and selects
     'cmp -s "$ROOT/gtk/gtksourceview-5/styles/unsiria-macchiato.xml" "$W/home/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml" &&
      grep -qx "gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato" "$W/log"'
 
+check "install.sh puts both GTK themes with their opaque variants" \
+    '(for v in gtk-4.0 gtk-3.0; do cmp -s "$ROOT/gtk/$v/gtk.css" "$W/home/.config/$v/gtk.css" &&
+     cmp -s "$ROOT/gtk/$v/gtk.css.opaque" "$W/home/.config/$v/gtk.css.opaque" || exit 1; done)'
+check "the GTK 3 theme has the look of the Files content: mantle at 40 %, in a single layer" \
+    'grep -qx "@define-color window_bg_color rgba(30, 32, 48, 0.4);" "$ROOT/gtk/gtk-3.0/gtk.css" &&
+     grep -qx "@define-color view_bg_color transparent;" "$ROOT/gtk/gtk-3.0/gtk.css" &&
+     grep -qx "@define-color window_bg_color #24273a;" "$ROOT/gtk/gtk-3.0/gtk.css.opaque"'
+
 check "install.sh sets up the blurred login screen background (a single password prompt)" \
     'grep -qx "sudo bash login/login.sh $(id -un)" "$W/log"'
 

@@ -1,4 +1,6 @@
 /* Catppuccin Macchiato, Blue accent — GTK 3 apps (adw-gtk3-dark theme).
+   Translucent like the content of Files (mantle at 40 %): the Unsiria Islands extension blurs
+   what lies behind the windows. Opaque variant: gtk.css.opaque.
    Made with the Unsiria Islands extension. Delete this file to go back to the GNOME theme. */
 
 @define-color accent_color #8aadf4;
@@ -16,18 +18,18 @@
 @define-color error_color #ed8796;
 @define-color error_bg_color #ed8796;
 @define-color error_fg_color #181926;
-@define-color window_bg_color #24273a;
+@define-color window_bg_color rgba(30, 32, 48, 0.4);
 @define-color window_fg_color #cad3f5;
-@define-color view_bg_color #1e2030;
+@define-color view_bg_color transparent;
 @define-color view_fg_color #cad3f5;
-@define-color headerbar_bg_color #1e2030;
+@define-color headerbar_bg_color transparent;
 @define-color headerbar_fg_color #cad3f5;
 @define-color headerbar_border_color #cad3f5;
-@define-color headerbar_backdrop_color #24273a;
+@define-color headerbar_backdrop_color transparent;
 @define-color headerbar_shade_color rgba(0, 0, 6, 0.36);
-@define-color sidebar_bg_color #1e2030;
+@define-color sidebar_bg_color rgba(30, 32, 48, 0.4);
 @define-color sidebar_fg_color #cad3f5;
-@define-color sidebar_backdrop_color #24273a;
+@define-color sidebar_backdrop_color rgba(30, 32, 48, 0.4);
 @define-color sidebar_shade_color rgba(0, 0, 6, 0.25);
 @define-color card_bg_color rgba(54, 58, 79, 0.6);
 @define-color card_fg_color #cad3f5;
@@ -38,3 +40,29 @@
 @define-color popover_fg_color #cad3f5;
 @define-color shade_color rgba(0, 0, 6, 0.25);
 @define-color scrollbar_outline_color rgba(0, 0, 12, 0.5);
+
+/* A single 40 % layer everywhere: views and header bars let the window background show
+   through, except the title bar, which lies outside it. Sidebars add a second one (64 %), like Files. */
+window > .titlebar,
+window > .titlebar:backdrop {
+  background-color: rgba(30, 32, 48, 0.4);
+}
+
+/* Corners rounded like libadwaita windows: the extension blurs behind them along this curve. */
+decoration {
+  border-radius: 15px;
+}
+
+window.csd > .titlebar {
+  border-radius: 15px 15px 0 0;
+}
+
+/* The window background starts below the title bar, except in libhandy apps (Disks…), which
+   draw their header bars inside it. */
+window.csd.background {
+  border-radius: 0 0 15px 15px;
+}
+
+window.csd.unified.background {
+  border-radius: 15px;
+}

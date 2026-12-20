@@ -9,7 +9,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {BackgroundBlur, BLUR_BRIGHTNESS, BLUR_RADIUS} from './blur.js';
-import {windowBackgroundIsTranslucent} from './lib/theme.js';
+import {toolkitOf, windowBackgroundIsTranslucent} from './lib/theme.js';
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 
@@ -30,16 +30,16 @@ async function readText(path) {
     }
 }
 
-// Without a translucent GTK 4 theme there is nothing to see behind windows: no point in blurring.
-async function themeIsTranslucent() {
-    return windowBackgroundIsTranslucent(await readText(`${GLib.get_user_config_dir()}/gtk-4.0/gtk.css`));
+// Without a translucent theme there is nothing to see behind windows: no point in blurring.
+async function themeIsTranslucent(toolkit) {
+    return windowBackgroundIsTranslucent(await readText(`${GLib.get_user_config_dir()}/${toolkit}/gtk.css`));
 }
 
-// libadwaita apps already draw their rounded corners and follow this theme.
-// They are recognized by the library loaded in their process.
-async function usesAdwaita(window) {
+// Theme of the app (gtk-4.0 for libadwaita, gtk-3.0 for older GTK apps, or null), recognized
+// by the libraries loaded in its process.
+async function toolkit(window) {
     const pid = window.get_pid();
-    return pid > 0 && (await readText(`/proc/${pid}/maps`)).includes('libadwaita-1');
+    return pid > 0 ? toolkitOf(await readText(`/proc/${pid}/maps`)) : null;
 }
 
 // Rounds the corners of the window's frame `rect`. The shadow and the thin outline the app
@@ -120,14 +120,14 @@ class WindowBlur {
     }
 }
 
-// Consistent windows: libadwaita apps, when the theme makes them translucent, blur what
-// lies behind them; all the others get the same rounded corners.
+// Consistent windows: GTK apps, when their theme makes them translucent, blur what lies
+// behind them (the theme rounds their corners); all the others get the same rounded corners.
 export class WindowLook {
     enable() {
         this._actors = new Set();
         this._blurs = new Map();
         this._corners = new Map();
-        this._translucent = themeIsTranslucent();
+        this._translucent = {'gtk-4.0': themeIsTranslucent('gtk-4.0'), 'gtk-3.0': themeIsTranslucent('gtk-3.0')};
         this._scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
 
         global.window_manager.connectObject('map', (wm, actor) => this._add(actor), this);
@@ -169,14 +169,16 @@ export class WindowLook {
     }
 
     async _decorate(window, actor) {
-        const [adwaita, translucent] = await Promise.all([usesAdwaita(window), this._translucent]);
+        const kit = await toolkit(window);
+        const translucent = kit !== null && await this._translucent[kit];
         // Extension disabled or window closed during the read.
         if (!this._actors?.has(actor))
             return;
-        if (adwaita && !translucent)
+        // libadwaita draws its own rounded corners.
+        if (kit === 'gtk-4.0' && !translucent)
             return;
 
-        if (adwaita) {
+        if (translucent) {
             // Connected only once: reconnected each time the count of blurred windows dropped back to
             // zero, the check ran several times per frame.
             if (!this._watchingCovered) {

@@ -2,10 +2,11 @@
 
 Files to put in `~/.config/gtk-4.0/` and `~/.config/gtk-3.0/` (the `install.sh` script does it).
 
-- GTK 4: translucent backgrounds; the extension blurs what lies behind the windows (wallpaper and other windows).
+- GTK 4: translucent backgrounds (mantle at 40 %, like the content of Files); the extension blurs what lies behind the windows (wallpaper and other windows).
   Title bars that GNOME draws for older apps stay opaque.
   `gtk.css.opaque` is the same palette, without transparency.
-- GTK 3: opaque, with the `adw-gtk3-dark` theme.
+- GTK 3, with the `adw-gtk3-dark` theme: translucent like GTK 4, the extension blurs behind these windows too.
+  `gtk.css.opaque` is the same palette, without transparency.
 - Text Editor: `gtksourceview-5/styles/unsiria-macchiato.xml` goes in `~/.local/share/gtksourceview-5/styles/`,
   selected with `gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato`. This color scheme
   has no background: the editing area keeps the one of the app theme.

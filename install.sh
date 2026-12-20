@@ -72,8 +72,8 @@ gsettings set org.gnome.shell always-show-log-out true
 echo "2/5 App colors (Catppuccin Macchiato)"
 for version in gtk-4.0 gtk-3.0; do
     put "gtk/$version/gtk.css" "$CONFIG/$version/gtk.css"
+    cp "gtk/$version/gtk.css.opaque" "$CONFIG/$version/gtk.css.opaque"
 done
-cp gtk/gtk-4.0/gtk.css.opaque "$CONFIG/gtk-4.0/gtk.css.opaque"
 # Text Editor paints the background of its text itself, from its color scheme: this one has
 # none, so the editing area keeps the translucent background of the other apps.
 put gtk/gtksourceview-5/styles/unsiria-macchiato.xml "$DATA/gtksourceview-5/styles/unsiria-macchiato.xml"
