@@ -4,8 +4,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-// Long enough not to follow a pointer that only passes by.
-const DELAY_MS = 800;
+// The timings of the names in GNOME's dash (dash.js), hence of the dock.
+const DELAY_MS = 300;
 const SHOW_MS = 150;
 const HIDE_MS = 100;
 
@@ -41,9 +41,10 @@ export class Tooltip {
             this.hide();
     }
 
-    // From one button to the next, the name follows at once.
+    // From one button to the next, the name follows at once, even across the gap between them.
     _queue(button, text, above) {
-        const wait = this._label.visible ? 0 : DELAY_MS;
+        const sinceHidden = (GLib.get_monotonic_time() - (this._hiddenAt ?? -Infinity)) / 1000;
+        const wait = this._label.visible || sinceHidden < DELAY_MS ? 0 : DELAY_MS;
         this._clearTimeout();
         this._button = button;
         this._timeoutId = GLib.timeout_add_once(GLib.PRIORITY_DEFAULT, wait, () => {
@@ -75,6 +76,8 @@ export class Tooltip {
 
     hide() {
         this._clearTimeout();
+        if (this._label.visible)
+            this._hiddenAt = GLib.get_monotonic_time();
         this._button = null;
         this._label.ease({
             opacity: 0,

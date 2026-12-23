@@ -61,6 +61,16 @@
   margin: 0;
 }
 
+/* The first and the last icon sit 12 px from the island's edges: a bit less than GNOME on the
+   left, a bit more than between two tray icons on the right. */
+#panel.unsiria-islands-panel #panelCenter > :first-child .panel-button {
+  -natural-hpadding: 8px;
+}
+
+#panel.unsiria-islands-panel #panelCenter > :last-child .panel-button.unsiria-islands-tray {
+  margin-right: 8px;
+}
+
 /* Hover and open menu: Macchiato light veil instead of GNOME's white, at the same
    strengths as in the dock and the menus. */
 #panel.unsiria-islands-panel #panelCenter .panel-button:hover,

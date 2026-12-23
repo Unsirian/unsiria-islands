@@ -15,6 +15,11 @@
   -minimum-hpadding: 0;
 }
 
+/* As on the desktop, the first icon sits 12 px from the island's edge. */
+#panel.unsiria-islands-panel #panelCenter > :first-child .panel-button {
+  -natural-hpadding: 8px;
+}
+
 #panel.unsiria-islands-panel #panelCenter .panel-button {
   color: #cad3f5;
 }
