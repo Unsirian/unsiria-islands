@@ -38,6 +38,7 @@ export class PanelLook {
             'child-added', (box, indicator) => {
                 this._indicators.push(indicator);
                 this._orderIndicators();
+                this._pinRecordingSigns();
             },
             // Icon removed by its extension: we forget it.
             'child-removed', (box, indicator) => {
@@ -101,6 +102,17 @@ export class PanelLook {
 
         this._autoHider = new AutoHider({actor: panelBox, rectActor: panel, edge: 'top'});
         this._autoHider.enable();
+        this._pinRecordingSigns();
+    }
+
+    // While the screen is recorded or shared, the island stays in sight over windows: it holds the
+    // sign that says so, and the button that stops it.
+    _pinRecordingSigns() {
+        const {screenRecording, screenSharing, quickSettings} = Main.panel.statusArea;
+        for (const sign of [screenRecording, screenSharing, quickSettings._remoteAccess?._indicator]) {
+            if (sign)
+                this._autoHider?.pin(sign);
+        }
     }
 
     // The hidden island comes back at once (see AutoHider.revealNow).

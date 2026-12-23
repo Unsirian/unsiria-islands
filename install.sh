@@ -41,6 +41,9 @@ has_adw_gtk3() {
     [ -d /usr/share/themes/adw-gtk3-dark ] || [ -d "$DATA/themes/adw-gtk3-dark" ]
 }
 
+# What could not be done, told again at the end: a failed step does not stop the others.
+problems=()
+
 packages=()
 has_adw_gtk3 || packages+=(adw-gtk-theme)
 command -v kvantummanager >/dev/null || packages+=(kvantum)
@@ -54,7 +57,8 @@ fi
 command -v starship >/dev/null || packages+=(starship)
 if [ ${#packages[@]} -gt 0 ] && command -v pacman >/dev/null; then
     echo "Packages to install: ${packages[*]} (your password is asked)"
-    sudo pacman -S --needed --noconfirm "${packages[@]}" || true
+    sudo pacman -S --needed --noconfirm "${packages[@]}" ||
+        problems+=("packages not installed (${packages[*]}): the apps that need them keep their look")
 fi
 
 # Switches an extension on. Until you log out and back in, GNOME does not know a new extension
@@ -184,7 +188,8 @@ esac
 # switches on for its lock screen.
 if command -v pacman >/dev/null && command -v gjs >/dev/null && command -v glib-compile-resources >/dev/null &&
     [ -f /usr/share/gnome-shell/gnome-shell-theme.gresource ]; then
-    sudo bash login/login.sh "$(id -un)" || true
+    sudo bash login/login.sh "$(id -un)" ||
+        problems+=("login screen not set up: its background, colors and island are missing or incomplete")
     enable_extension unsiria-islands-login@unsiria
     # The extension only writes the image at the next login: it is made here once, so that
     # the login screen is blurred from the very first logout.
@@ -193,4 +198,12 @@ else
     echo "    Step skipped: it needs Arch or CachyOS (pacman), gjs and glib-compile-resources."
 fi
 
-echo "Done. Log out and back in to see everything."
+if [ ${#problems[@]} -gt 0 ]; then
+    echo
+    echo "Done, except for this:"
+    printf '  - %s\n' "${problems[@]}"
+    echo "The reason is in the messages above. Once it is solved, run bash install.sh again."
+    echo "The rest is in place: log out and back in to see it."
+else
+    echo "Done. Log out and back in to see everything."
+fi

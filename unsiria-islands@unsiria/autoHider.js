@@ -32,6 +32,7 @@ export class AutoHider {
         this._revealed = false;
         this._swiped = false;
         this._windows = new Set();
+        this._pinning = new Set();
 
         this._trigger = new St.Widget({reactive: true});
         Main.layoutManager.addChrome(this._trigger, {
@@ -104,6 +105,9 @@ export class AutoHider {
         global.workspace_manager.disconnectObject(this);
         Main.overview.disconnectObject(this);
         Main.layoutManager.disconnectObject(this);
+        for (const actor of this._pinning)
+            actor.disconnectObject(this);
+        this._pinning = null;
         this._rectActor.disconnectObject(this);
         this._rectActor.track_hover = false;
 
@@ -115,6 +119,15 @@ export class AutoHider {
         this._actor.opacity = 255;
         this._actor.show();
         Main.layoutManager._queueUpdateRegions();
+    }
+
+    // As long as `actor`, something it holds, is visible, windows no longer hide it.
+    pin(actor) {
+        if (this._pinning.has(actor))
+            return;
+        this._pinning.add(actor);
+        actor.connectObject('notify::visible', () => this._update(), this);
+        this._update();
     }
 
     _watchWindow(window) {
@@ -234,25 +247,32 @@ export class AutoHider {
         return !Main.overview.visible && Boolean(Main.layoutManager.primaryMonitor?.inFullscreen);
     }
 
+    _covered() {
+        return anyWindowCovers(this._rect(), this._coveringWindows());
+    }
+
+    _shouldShow(covered) {
+        const inOverview = Main.overview.visible;
+        return !this._inFullscreen() && shouldShow({
+            covered,
+            hovered: this._held(),
+            menuOpen: !inOverview && Main.modalCount > 0,
+            inOverview,
+            pinned: [...this._pinning].some(actor => actor.visible),
+        });
+    }
+
     _update() {
         if (!this._trigger)
             return;
 
         this._placeTrigger();
-        const inOverview = Main.overview.visible;
-        const covered = anyWindowCovers(this._rect(), this._coveringWindows());
-        const show = !this._inFullscreen() && shouldShow({
-            covered,
-            hovered: this._held(),
-            menuOpen: !inOverview && Main.modalCount > 0,
-            inOverview,
-        });
-
-        if (show) {
+        const covered = this._covered();
+        if (this._shouldShow(covered)) {
             this._clearTimeout('_hideId');
             this._slide(false);
             // Kept visible by the pointer, the keyboard or a menu: check again later.
-            if (covered && !inOverview)
+            if (covered && !Main.overview.visible)
                 this._scheduleRecheck();
         } else if (this._hidden && !this._actor.get_transition('opacity')) {
             // GNOME may have shown it again (leaving fullscreen): it stays hidden for good.
@@ -260,21 +280,11 @@ export class AutoHider {
         } else if (!this._hidden && !this._hideId) {
             this._hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, HIDE_DELAY_MS, () => {
                 this._hideId = 0;
-                if (this._shouldStillHide())
+                if (!this._shouldShow(this._covered()))
                     this._slide(true);
                 return GLib.SOURCE_REMOVE;
             });
         }
-    }
-
-    _shouldStillHide() {
-        const inOverview = Main.overview.visible;
-        return this._inFullscreen() || !shouldShow({
-            covered: anyWindowCovers(this._rect(), this._coveringWindows()),
-            hovered: this._held(),
-            menuOpen: !inOverview && Main.modalCount > 0,
-            inOverview,
-        });
     }
 
     // Shows right away, without sliding: a menu of the island is opening (from the keyboard,

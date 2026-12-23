@@ -11,7 +11,7 @@ import {analyze, composeRound, placeLogo, RADIUS_RATIO, TILE_INSET} from './lib/
 // Size of the rounded icons, cached on disk.
 const SIZE = 256;
 // Icons that are already round, drawn for the theme: left as they are.
-const ROUND_THEME = '/Unsiria-Rond/';
+const ROUND_THEME = '/Unsiria-Round/';
 
 function toImage(pixbuf) {
     return {
