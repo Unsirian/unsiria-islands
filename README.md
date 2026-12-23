@@ -1,19 +1,23 @@
 # Unsiria Islands
 
-A GNOME 51 desktop made of frosted-glass islands, in [Catppuccin Macchiato](https://catppuccin.com) colors: the top bar and the dash become two floating islands, windows, menus and notifications blur whatever sits behind them, and everything shares the same colors, the same rounded corners and the same blur — down to the terminal, the login screen and the lock screen.
+A GNOME 51 desktop made of frosted-glass islands, in [Catppuccin Macchiato](https://catppuccin.com) colors. The top bar and the dash become two floating islands, and windows, menus and notifications blur whatever sits behind them. Apps, terminal, login screen and lock screen follow the same look.
 
 ![The desktop: island at the top, dock at the bottom, frosted-glass windows](docs/screenshots/desktop.jpg)
 
-The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a pack that installs everything else with one command: app colors, round icons, terminal, login screen. There are no settings to tweak, and disabling the extension restores GNOME exactly as it was.
+It comes in two parts: a GNOME Shell extension (`unsiria-islands@unsiria`), and a pack that installs the rest with one command: app colors, round icons, terminal, login screen. There is no settings window: a few questions at install, and that is all. `uninstall.sh` removes everything.
+
+[Preview](#preview) · [How to use it](#how-to-use-it) · [What it changes](#what-it-changes) · [Install](#install) · [Change a choice later](#change-a-choice-later) · [Remove](#remove-everything) · [Performance](#performance) · [Credits](#credits-and-licenses)
 
 ## Preview
 
 | | |
 |---|---|
-| ![Quick Settings](docs/screenshots/quick-settings.png) | ![Calendar and notifications](docs/screenshots/calendar.png) |
-| Quick Settings open right below the island, in frosted glass. | The calendar and notifications: same glass, same corners. |
-| ![The menu of a tray icon](docs/screenshots/tray-menu.png) | ![Notification banner](docs/screenshots/notification.png) |
-| Background apps get their icon at the right end of the island, and their menu in frosted glass. | Banners blur what they cover. |
+| ![Quick Settings: sliders, then round buttons](docs/screenshots/quick-settings.png) | ![The list behind a Quick Settings button](docs/screenshots/quick-settings-list.png) |
+| Quick Settings: the name of a button shows when the pointer stays on it. | **Right-click** a button with a small arrow to open its menu. |
+| ![Calendar and notifications](docs/screenshots/calendar.png) | ![The menu of a tray icon](docs/screenshots/tray-menu.png) |
+| The calendar and the notifications: same glass, same corners. | Background apps get their icon in the island, with their own menu. |
+
+![Notification banner](docs/screenshots/notification.png)
 
 ![Alt+Tab: round icons, selected tile under a light veil](docs/screenshots/alt-tab.png)
 
@@ -21,56 +25,66 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 
 ![The app grid: every icon is round](docs/screenshots/app-grid.jpg)
 
+## How to use it
+
+| To do this | Do that |
+|---|---|
+| **Open the menu of a Quick Settings button** (networks, Bluetooth devices, power modes…) | **Right-click it.** A small arrow under the icon marks the buttons that have a menu. A long press or the Menu key works too |
+| Turn a Quick Settings button on or off | Click it |
+| Keep the computer awake | Click the cup in Quick Settings. It also shows in the island while it is on |
+| Bring back the island or the dock when a window hides them | Leave the pointer at the top or bottom edge of the screen, swipe in from it, or press Ctrl+Alt+Tab |
+| Open the app grid | Super+A: the dock has no "Show Apps" button |
+| Open the menu of a tray icon | Right-click it, or a long press, or the Menu key |
+
 ## What it changes
 
-- **Top island**: one centered pill with Quick Settings on the left (power, network, sound), the clock in the middle, and every other icon on the right, including those added by other extensions. Quick Settings and the calendar open right below it.
-- **Built-in tray icons**: apps that run in the background (chat apps, game launchers, sync tools…) get their icon at the right end of the island, with their own menu in frosted glass. No other extension and no extra package needed: both modern icons (StatusNotifierItem / AppIndicator) and old-style ones (XEmbed, e.g. Wine apps) are handled, and work without a mouse too: a tap or Enter does what a click does, a long press or the Menu key opens the menu. If the AppIndicator extension is enabled, Unsiria Islands leaves the job to it.
-- **Floating dock**: your favorite and running apps at the bottom of the screen, with no "Show Apps" button: Super+A opens the app grid. The same dock stays in the overview. A minimized window shrinks into the icon of its app, and comes back from it, instead of going to the top left corner of the screen.
-- **Smart hiding**: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge, swipe in from it on a touch screen, or press Ctrl+Alt+Tab to reach them from the keyboard. Nothing covers fullscreen apps and games. While your screen is recorded or shared, the island stays in sight over other windows: the sign that says so and its Stop button are in it. (At the bottom, the swipe belongs to GNOME's on-screen keyboard whenever that keyboard is in use.)
-- **Frosted glass**: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included.
-- **Real blur behind apps**: app windows are translucent and blur what is really behind them, other windows included — in the overview too. GNOME apps, older GTK apps and Qt apps (CachyOS tools, package installer included…) share the same glass as Files.
-- **Rounded corners everywhere**: windows that are square or only rounded at the top (browsers, windowed games, apps built around a web page…) get the same corners as GNOME apps.
-- **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically in the dock, the app grid and Alt+Tab.
-- **High Contrast**: with GNOME's High Contrast setting on, the island, the dock, menus, notifications, tooltips and system popups turn opaque with a light outline, and no app window stays translucent: GNOME apps, recent (libadwaita) and older (GTK 3), switch to their own High Contrast look, Qt apps and the terminal get a plain Macchiato background instead of the blur.
-- **Variable refresh rate for games only**: with a screen that supports it (VRR), the install offers to keep the variable rate for fullscreen games and videos, like KDE's "Automatic" mode, and a fixed rate on the desktop, where some screens (OLED especially) flicker when the rate changes.
-- **Matching system popups**: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette.
-- **Round Quick Settings**: the sound and brightness sliders first, then round buttons, with Settings at the right end and Power Off below it. The install asks which of GNOME's buttons you want. A click does what it always did; a right click, a long press or the Menu key opens the list behind a button (networks, Bluetooth devices, power modes…). Leave the pointer on a button for a moment and its name shows.
-- **Caffeine**: a cup among those buttons keeps the computer awake for as long as it is on: it does not go to sleep by itself, even behind the lock screen. The same cup shows in the island meanwhile. Nothing else to install.
-- **Minimize and maximize buttons** on every window, and the session starts on the desktop instead of the overview.
-- **Smooth login and logout**: once your password is accepted, the login screen fades to black without the pointer, and the desktop comes out of it, straight away, without the overview; logging out does the same the other way. GNOME freezes the screen for about a second in between: on black, nothing looks stuck. The install also offers to keep the screen on in between, where the monitor may otherwise go black.
-- **Quick logout**: GNOME no longer hangs for several seconds when you log out with a Wine game or another X11 app open.
+### The island and the dock
+
+- **Top island**: Quick Settings on the left, the clock in the middle, every other icon on the right, including those of other extensions. Menus open right below it.
+- **Round Quick Settings**: the sound and brightness sliders first, then round buttons, with Settings at the right end and Power Off below it. The install asks which of GNOME's buttons you want.
+- **Caffeine**: a cup among those buttons keeps the computer awake for as long as it is on, even behind the lock screen.
+- **Built-in tray icons**: apps that run in the background (chat apps, game launchers, sync tools…) get their icon in the island. Recent icons (StatusNotifierItem / AppIndicator) and old-style ones (XEmbed, e.g. Wine apps) both work, with no other extension. If the AppIndicator extension is enabled, Unsiria Islands leaves the job to it.
+- **Floating dock**: your favorite and running apps, on the desktop and in the overview. A minimized window shrinks into the icon of its app, and comes back from it.
+- **Smart hiding**: both slide away as soon as a window touches them, and nothing covers fullscreen apps and games. While your screen is recorded or shared, the island stays in sight: the sign that says so and its Stop button are in it.
+
+### Windows and apps
+
+- **Real blur**: app windows are translucent and blur what is really behind them, other windows included, in the overview too. GNOME apps, older GTK apps and Qt apps share the same glass.
+- **Rounded corners everywhere**: browsers, windowed games and apps built around a web page get the same corners as GNOME apps.
+- **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically.
+- **Minimize and maximize buttons** on every window.
+- **Matching system popups**: tooltips, volume, Alt+Tab, workspace switcher and system dialogs share the same palette.
+- **High Contrast**: with that GNOME setting on, everything turns opaque, with a light outline.
+
+### The session
+
+- **Login and lock screens**: your own wallpaper, blurred and dimmed, with the same island as the desktop. On the lock screen, the calendar and the notifications stay behind the lock.
+- **Smooth login and logout**: a fade through black hides the second during which GNOME freezes the screen. The session starts on the desktop instead of the overview.
+- **Quick logout**: GNOME no longer hangs for several seconds when a Wine game or another X11 app is open.
+- **Variable refresh rate for games only**: on a screen that supports it (VRR), keep the variable rate for fullscreen games and videos and a fixed one on the desktop, where some screens (OLED especially) flicker.
 - **Matching terminal**: Ghostty, the starship prompt and fastfetch in the same colors.
-- **Login and lock screens**: the login screen shows your own wallpaper, blurred and dimmed like the lock screen. Both screens get the same island as the desktop (same place, same buttons, same icons, date and time), without its background, and their menus, dialogs and on-screen keyboard are in Macchiato colors too. On the lock screen the clock only shows the date and time: the calendar and the notifications stay behind the lock.
-
-## The design in short
-
-| Rule | Value |
-|---|---|
-| Palette | Catppuccin Macchiato, Blue accent `#8aadf4` |
-| Glass | One material everywhere: `#1e2030` at 40 % over a real blur, for app windows as for the island, the dock, menus and banners; cards in `#363a4f` at 60 %; opaque where nothing is blurred (overview, dialogs) |
-| Blur | radius 30, slightly dimmed, light content behind toned down so the text stays readable over a white window; the same for the desktop and for windows |
-| Corners | 16 px for surfaces, 12 px for the cards and tiles inside them, pills for buttons; 15 px for windows, like libadwaita |
-| Veils | 12 % on hover, 20 % when pressed or selected, 10 % for borders |
-| Cards and buttons | one shade lighter on hover, two when pressed |
-| Keyboard focus | a blue ring; a light one around what is already blue |
-
-## Performance
-
-The blur is computed once and then kept in memory: it is only redone when something moves where it sits, and at most 60 times per second, even on a faster display. When the desktop is idle, nothing runs.
-
-Measured on a 3440×1440 display at 360 Hz (time spent by the GNOME Shell main thread):
-
-| Situation | Without the extension | With it |
-|---|---|---|
-| Idle desktop | 0 % | 0 % |
-| A terminal scrolling continuously | 8 % | 10 % |
-| A blurred window in front of that terminal | 7 % | 12 % |
 
 ## Requirements
 
-GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the extension alone installs on any GNOME 51. You do not need the Extension Manager app: everything goes through a command that ships with GNOME.
+GNOME 51 on Wayland. The install script targets Arch Linux and CachyOS; the extension alone installs on any GNOME 51.
 
-## What is in the pack
+## Install
+
+1. Download `unsiria-pack.zip` from the [latest release](https://github.com/Unsirian/unsiria-islands/releases/latest) and extract it **in your home folder** (on a USB stick, it would lose the links of the icon theme, and the script would refuse to go on).
+2. Open a terminal in the extracted folder and run, without `sudo`:
+
+   ```bash
+   bash install.sh
+   ```
+
+3. Log out, then log back in.
+
+The script asks a few questions (Enter keeps the usual answer), and your password for the missing packages and the login screen. It never uninstalls anything, and keeps a copy of the files it replaces (`….before-unsiria`). If a step fails, the others go on, and the script says at the end what is missing.
+
+**To update**, run the script of the new pack: Enter keeps all you chose before.
+
+<details>
+<summary><b>What is in the pack</b></summary>
 
 | Item | Role |
 |---|---|
@@ -80,46 +94,35 @@ GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the exten
 | `icons/Unsiria-Round/` | Round icon theme: Tela Circle dark plus a few added icons (Faugus, CachyOS…). |
 | `terminal/` | The Ghostty terminal and its config, fastfetch fitted to the window width, starship prompt. |
 | `login/` | The blurred wallpaper and the colors of the login screen, the island of the login and lock screens. |
-| `session/` | Two systemd files: one keeps logging out quick when an X11 app (a Wine game…) is open, the other keeps the screen on between the session and the login screen. |
+| `session/` | Three systemd files: one keeps logging out quick when an X11 app (a Wine game…) is open, one starts each session with opaque app windows until the extension blurs behind them, the last keeps the screen on between the session and the login screen. |
 | `wallpaper/` | The wallpaper of the screenshots, two wolves under the moon (8000×3348), offered by the install. |
 | `install.sh` | Installs all of it in one go. |
 | `uninstall.sh` | Removes all of it. |
 
-## Install
+</details>
 
-1. Download `unsiria-pack.zip` from the [latest release](https://github.com/Unsirian/unsiria-islands/releases/latest), copy it to your home folder and extract it **there** (not on a USB stick: it would lose the links of the icon theme, and the script would refuse to go on), then open a terminal in the extracted folder.
-2. Run:
-
-   ```bash
-   bash install.sh
-   ```
-
-3. Log out, then log back in.
-
-Everything is in the pack and goes into your home folder, except two things that touch the system: a few packages, if they are missing (the `adw-gtk3` theme for the colors of older GTK 3 apps, `kvantum` and `qt6ct` for those of Qt apps, the `ghostty` terminal if you want it, and `starship` for the prompt), and the login screen (its background, its colors, its island and its icons). The script asks for your password for those; Internet is only needed for the packages. It can safely be run again, for example to update. If a step fails, the others go on, and the script says at the end what is missing.
-
-Run it without `sudo`: it refuses to run as administrator, otherwise everything would land in the wrong account.
-
-## What the script does
+<details>
+<summary><b>What the script does, step by step</b></summary>
 
 First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme kvantum qt6ct ghostty starship`). It never uninstalls anything: your apps stay as they are.
 
 1. **Extension**: installs it with `gnome-extensions install`, then enables it. It also puts `~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf`: when the session ends, systemd stops GNOME Shell and its Xwayland together, and with an X11 window open (a Wine game, for example) GNOME Shell then waits for the dead Xwayland until it is killed, 5 s later. With this file, only GNOME Shell is asked to stop, and it closes Xwayland itself.
    When a screen supports a variable refresh rate (VRR), the script asks how to use it: **Automatic** (Enter: only for fullscreen games and videos, a fixed rate on the desktop), **Never** or **Always**. GNOME's own switch (Settings, Displays) can only put it on the whole desktop, so the extension handles it: it switches the rate alone, keeping the resolution and HDR, and GNOME asks nothing. While this choice is set, that switch in Settings follows it. To hand the choice back to Settings: `dconf reset /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate`.
-   It then asks, for each button of GNOME's Quick Settings, whether you want it: network, Bluetooth, power mode, airplane mode, Do Not Disturb, Caffeine, Night Light, Dark Style, screenshot, lock, keyboard backlight, screen rotation. Enter keeps the answer in capitals: the usual choice the first time, yours when you run the script again. A button stays hidden when your computer has no use for it, such as Bluetooth without an adapter.
+   It then shows the buttons that Quick Settings will have, and Enter keeps them. Answer `y` to choose them one by one: network, Bluetooth, power mode, airplane mode, Do Not Disturb, Caffeine, Night Light, screenshot, lock, keyboard backlight, screen rotation. A button stays hidden when your computer has no use for it, such as Bluetooth without an adapter.
    Last, it offers to keep the screen on when you log out (Enter for yes): between the session and the login screen, nobody holds the graphics card for a moment, the system changes the screen mode, and the monitor may go black for a few seconds. `~/.config/systemd/user/unsiria-keep-screen.service` holds the card meanwhile. It is a tiny program, asleep the rest of the time, that stops by itself once the login screen is there. Answering `n` later removes it.
+   When you run the script again, to update, it asks a single question instead: Enter keeps all you chose before, wallpaper included; `n` asks each question again, with your last answers on Enter.
 2. **App colors**:
-   - copies `gtk/gtk-4.0/gtk.css` and `gtk/gtk-3.0/gtk.css` to `~/.config/`, with their opaque variants (`gtk.css.opaque`). Both make windows translucent like the content of Files, Macchiato mantle at 40 %, and the extension blurs what lies behind them: recent GNOME apps (libadwaita) as well as older GTK apps (adw-gtk3 theme);
+   - puts `gtk-4.0/gtk.css` and `gtk-3.0/gtk.css` in `~/.config/`, each with two versions next to it. The first (`gtk.css.glass`) makes windows translucent like the content of Files, Macchiato mantle at 40 %, and the extension blurs what lies behind them: recent GNOME apps (libadwaita) as well as older GTK apps (adw-gtk3 theme). The other (`gtk.css.opaque`) is for when nothing is blurred. Each session starts with the opaque one (`~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-glass.conf`) and the extension puts the translucent one in place as it starts: if it is off, or not made for a new version of GNOME, apps stay readable. The terminal and Qt apps work the same way;
    - if a different file was already there, it is kept next to it as `gtk.css.before-unsiria`;
    - switches GNOME to the dark style;
    - lets Flatpak apps read these two files;
    - for Qt apps, puts Catppuccin's Kvantum theme in `~/.config/Kvantum/`, made translucent like the GTK apps, `~/.config/qt6ct/qt6ct.conf` and `~/.config/environment.d/unsiria-qt.conf`, which hands Qt over to qt6ct from the next login. The CachyOS package installer, which draws its own content, gets an Unsiria theme of its own and its transparency switched on (`~/.config/CachyOS/`). Without Kvantum or qt6ct, older GTK apps stay opaque: Qt reads their colors, and paints translucent ones in black.
 3. **Icons**: puts the `Unsiria-Round` theme in `~/.local/share/icons/` and selects it as the icon theme. Apps this theme does not know, even ones installed later, are rounded by the extension in the dock, the app grid and Alt+Tab: a square tile is cut into a circle, a logo with no background is centered on a disc.
 4. **Terminal**:
-   - if Ghostty is there, puts its config in `~/.config/ghostty/config.ghostty`: Catppuccin Macchiato theme, JetBrains Mono font (bundled with Ghostty), Ctrl+C/Ctrl+V to copy and paste and Ctrl+Shift+C to interrupt;
+   - if Ghostty is there, puts its config in `~/.config/ghostty/config.ghostty`: Catppuccin Macchiato theme, JetBrains Mono font (bundled with Ghostty), Ctrl+C to copy the selected text (with nothing selected, it interrupts the program as usual), Ctrl+V to paste, Ctrl+Shift+C to interrupt in any case;
    - puts `~/.config/fastfetch/config.jsonc`, `~/.config/fish/functions/fastfetch.fish` (the box follows the window width), `~/.config/starship.toml` and `~/.config/fish/conf.d/unsiria-starship.fish` (starts the prompt);
    - as with the colors, a different file already there is kept as `….before-unsiria`.
-5. **Wallpaper**: offers the wallpaper of the screenshots (Enter for yes, `n` for no: yours stays), copied to `~/.local/share/backgrounds/`.
+5. **Wallpaper**: offers the wallpaper of the screenshots (Enter for yes the first time, `n` for no: yours stays), copied to `~/.local/share/backgrounds/`.
    **Login and lock screens**: shows your wallpaper on the login screen, blurred and dimmed like the lock screen, instead of the gray background. Since this theme is shared by the whole system, the script:
    - keeps a copy of the original GNOME Shell theme in `/usr/local/lib/unsiria/`;
    - replaces the login screen background rule in that theme, and adds the Unsiria colors: round buttons, "Not listed?" and the account row transparent over the blurred background (readable on any screen), password box under a light veil;
@@ -130,7 +133,10 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
    - copies the symbolic icons of the pack's icon theme to `/usr/share/icons/Unsiria-Login`, a hidden theme selected in the settings of the login screen alone: that screen cannot read the themes of your home folder, and its island would show GNOME's network and sound icons instead of your desktop's.
    If several accounts install the pack, the last one's wallpaper is shown. This step is skipped outside Arch and CachyOS.
 
-## Install the extension alone, by hand
+</details>
+
+<details>
+<summary><b>Install the extension alone, by hand</b></summary>
 
 ```bash
 gnome-extensions install --force unsiria-islands@unsiria.shell-extension.zip
@@ -142,28 +148,35 @@ Log out, log back in, then:
 gnome-extensions enable unsiria-islands@unsiria
 ```
 
-To change the buttons of Quick Settings without running `install.sh` again, list those you want among `network`, `bluetooth`, `power-mode`, `airplane-mode`, `do-not-disturb`, `caffeine`, `night-light`, `dark-style`, `screenshot`, `lock`, `keyboard-backlight` and `auto-rotate`:
+</details>
+
+## Change a choice later
+
+Run `install.sh` again and answer `n` when it offers to keep what you chose last time, or use these commands.
+
+**Buttons of Quick Settings**, among `network`, `bluetooth`, `power-mode`, `airplane-mode`, `do-not-disturb`, `caffeine`, `night-light`, `screenshot`, `lock`, `keyboard-backlight` and `auto-rotate`:
 
 ```bash
 dconf write /org/gnome/shell/extensions/unsiria-islands/quick-settings-buttons "['network', 'power-mode', 'do-not-disturb', 'caffeine']"
 ```
 
-On its own, the extension leaves the refresh rate to GNOME. To keep a variable rate (VRR) for fullscreen games and videos only (or `never`, `always`):
+**Variable refresh rate**: `fullscreen` (games and videos only), `never` or `always`. Until you choose, the extension leaves it to GNOME.
 
 ```bash
 dconf write /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate "'fullscreen'"
 ```
 
-## Opaque windows instead of translucent ones
+<details>
+<summary><b>Opaque windows instead of translucent ones</b></summary>
 
-The blur behind apps comes from the files `~/.config/gtk-4.0/gtk.css` (recent GNOME apps) and `~/.config/gtk-3.0/gtk.css` (older GTK apps). For opaque windows, replace them with their variants:
+The blur behind apps comes from the files `~/.config/gtk-4.0/gtk.css` (recent GNOME apps) and `~/.config/gtk-3.0/gtk.css` (older GTK apps). The extension takes the translucent version from `gtk.css.glass`: without that file, the opaque one stays. For opaque windows:
 
 ```bash
-cp ~/.config/gtk-4.0/gtk.css.opaque ~/.config/gtk-4.0/gtk.css
+rm ~/.config/gtk-4.0/gtk.css.glass; cp ~/.config/gtk-4.0/gtk.css.opaque ~/.config/gtk-4.0/gtk.css
 ```
 
 ```bash
-cp ~/.config/gtk-3.0/gtk.css.opaque ~/.config/gtk-3.0/gtk.css
+rm ~/.config/gtk-3.0/gtk.css.glass; cp ~/.config/gtk-3.0/gtk.css.opaque ~/.config/gtk-3.0/gtk.css
 ```
 
 Apps pick up the change the next time they start.
@@ -173,6 +186,8 @@ For Qt apps, remove the file that hands them over to qt6ct, then log out and bac
 ```bash
 rm ~/.config/environment.d/unsiria-qt.conf
 ```
+
+</details>
 
 ## Remove everything
 
@@ -190,7 +205,31 @@ Then log out and back in. The script asks before it starts, and for your passwor
 - puts the settings that still have the pack's value back to GNOME's defaults. For the wallpaper, that is GNOME's own: pick yours again in Settings, Appearance;
 - leaves the packages installed (`adw-gtk-theme`, `kvantum`, `qt6ct`, `ghostty`, `starship`), in case you use them.
 
-Disabling the extension alone restores GNOME's top bar, dash and window buttons exactly as they were.
+Disabling the extension alone restores GNOME's top bar, dash and window buttons as they were. App windows turn opaque, those already open the next time they start; the pack's colors, icons and login screen stay until `uninstall.sh`. One exception: the CachyOS package installer has its own transparency switch, to turn off in its settings.
+
+## Performance
+
+The blur is computed once and then kept in memory: it is only redone when something moves where it sits, and at most 60 times per second, even on a faster display. When the desktop is idle, nothing runs.
+
+Measured on 23 December 2026 on a powerful PC (Ryzen 7 9800X3D, GeForce RTX 5090) with a 3440×1440 display at 360 Hz. The figures are the share of one processor core used by GNOME Shell's main thread; a smaller machine will spend more.
+
+| Situation | Without the extension | With it |
+|---|---|---|
+| Idle desktop | 0 % | 0 % |
+| A terminal scrolling continuously | 5 % | 8 % |
+| A blurred window in front of that terminal | 7 % | 13 % |
+
+## The design in short
+
+| Rule | Value |
+|---|---|
+| Palette | Catppuccin Macchiato, Blue accent `#8aadf4`. The only one: GNOME's accent color and light style do not change the look |
+| Glass | One material everywhere: `#1e2030` at 40 % over a real blur, for app windows as for the island, the dock, menus and banners; cards in `#363a4f` at 60 %; opaque where nothing is blurred (overview, dialogs, panels inside an app, Alt+Tab, volume, tooltips), and for apps while the extension is off |
+| Blur | radius 30, slightly dimmed, light content behind toned down so the text stays readable over a white window; the same for the desktop and for windows |
+| Corners | 16 px for surfaces, 12 px for the cards and tiles inside them, pills for buttons; 15 px for windows, like libadwaita |
+| Veils | 12 % on hover, 20 % when pressed or selected, 10 % for borders |
+| Cards and buttons | one shade lighter on hover, two when pressed |
+| Keyboard focus | a blue ring; a light one around what is already blue |
 
 ## The repository
 
@@ -201,7 +240,7 @@ Disabling the extension alone restores GNOME's top bar, dash and window buttons 
 | `qt/` | Qt app colors: Kvantum theme, qt6ct, theme of the CachyOS package installer. |
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
 | `login/` | Blurred background and colors of the login screen, island (`unsiria-islands-login@unsiria/`) of the login and lock screens. |
-| `session/` | The systemd setting for a quick logout (`org.gnome.Shell@.service.d/unsiria-logout.conf`) and the service that keeps the screen on (`unsiria-keep-screen.service`). |
+| `session/` | The systemd settings for a quick logout and for opaque apps without the extension (`org.gnome.Shell@.service.d/unsiria-logout.conf`, `unsiria-glass.conf`) and the service that keeps the screen on (`unsiria-keep-screen.service`). |
 | `wallpaper/` | The wallpaper of the screenshots. |
 | `icons/custom/` | Icons added to the Tela Circle theme. |
 | `install.sh`, `uninstall.sh` | The pack's install and removal scripts. |
