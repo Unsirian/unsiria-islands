@@ -4,22 +4,23 @@
 // handoff.js of the login screen's extension).
 
 import Clutter from 'gi://Clutter';
+import Cogl from 'gi://Cogl';
 import GLib from 'gi://GLib';
-import St from 'gi://St';
 
 // Leaving is quicker than arriving. As long as GNOME takes to fade the login form.
 const COVER_MS = 250;
 const REVEAL_MS = 500;
 // Without the login screen of the pack: the plain gray of GNOME's own.
-const COLOR = GLib.file_test('/var/lib/unsiria-login', GLib.FileTest.EXISTS) ? '#000000' : '#282828';
+const LEVEL = GLib.file_test('/var/lib/unsiria-login', GLib.FileTest.EXISTS) ? 0 : 0x28;
 
 export class Blackout {
     // Black at once, or faded in. Resolves once nothing else can be seen.
     async cover(fade = true) {
         if (!this._cover) {
             // Over everything else, the island and the dialogs included.
-            this._cover = new St.Widget({
-                style: `background-color: ${COLOR};`,
+            this._cover = new Clutter.Actor({
+                name: 'unsiriaBlackout',
+                background_color: new Cogl.Color({red: LEVEL, green: LEVEL, blue: LEVEL, alpha: 255}),
                 reactive: true,
                 opacity: fade ? 0 : 255,
             });
@@ -57,6 +58,16 @@ export class Blackout {
             tracker.inhibit_cursor_visibility();
         else
             tracker.uninhibit_cursor_visibility();
+    }
+
+    // GNOME Shell is stopping: it puts the windows and the wallpaper back on the stage, over
+    // everything, and draws once more. That picture is the one that stays: black, to the end.
+    keep() {
+        if (!this._cover)
+            return;
+        global.stage.set_child_above_sibling(this._cover, null);
+        this._cover = null;
+        this._pointerHidden = false;
     }
 
     destroy() {

@@ -41,6 +41,11 @@ export class SessionFade {
         this._blackout.destroy();
     }
 
+    // The session ends: the black stays, whatever is disabled next.
+    keepBlack() {
+        this._blackout.keep();
+    }
+
     // Session startup: black, as the login screen left it, until reveal().
     coverStartup() {
         this._blackout.cover(false);

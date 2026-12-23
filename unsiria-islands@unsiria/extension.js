@@ -53,7 +53,10 @@ export default class UnsiriaIslandsExtension extends Extension {
         // GNOME leaves extensions enabled when the session ends: it destroys its interface, then
         // its script engine, then the windows. Whatever we still had on them by then made GNOME
         // Shell crash while stopping.
-        Main.layoutManager.uiGroup.connectObject('destroy', () => this._disableParts(), this);
+        Main.layoutManager.uiGroup.connectObject('destroy', () => {
+            this._sessionFade?.keepBlack();
+            this._disableParts();
+        }, this);
     }
 
     disable() {
