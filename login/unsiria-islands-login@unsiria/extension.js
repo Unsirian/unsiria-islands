@@ -2,6 +2,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {Handoff} from './handoff.js';
 import {islandOrder, indicatorOrder} from './islandOrder.js';
 
 // The island of the desktop on the login and lock screens, as panelLook.js of Unsiria Islands
@@ -10,6 +11,11 @@ import {islandOrder, indicatorOrder} from './islandOrder.js';
 // one of these screens (the colors come from the login theme). islandOrder.js is the desktop's.
 export default class UnsiriaIslandsLoginExtension extends Extension {
     enable() {
+        if (Main.sessionMode.isGreeter) {
+            this._handoff = new Handoff();
+            this._handoff.enable();
+        }
+
         const panel = Main.panel;
 
         this._origins = new Map();
@@ -137,6 +143,9 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
     }
 
     disable() {
+        this._handoff?.disable();
+        this._handoff = null;
+
         const panel = Main.panel;
         const {layoutManager} = Main;
 

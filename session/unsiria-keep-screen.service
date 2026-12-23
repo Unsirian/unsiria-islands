@@ -1,0 +1,22 @@
+# At logout, GNOME Shell closes the graphics card before the login screen opens it. With nobody
+# left on it, the kernel puts its text console back, in the monitor's default mode: the monitor
+# then goes black twice, to change mode and back. This service only keeps the card open, asleep.
+# systemd stops it by itself some 10 s after logout, once the login screen is there.
+[Unit]
+Description=Keep the screen on between the session and the login screen
+# Never before GNOME Shell: the first program to open a free card gets control of the screen
+# (given back at once below, just in case).
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 -c "\
+import fcntl, glob, os\n\
+for card in glob.glob('/dev/dri/card*'):\n\
+    fd = os.open(card, os.O_RDWR)\n\
+    os.set_inheritable(fd, True)\n\
+    try: fcntl.ioctl(fd, 0x641f)  # DRM_IOCTL_DROP_MASTER\n\
+    except OSError: pass          # we did not have it\n\
+os.execvp('sleep', ['sleep', 'infinity'])"
+
+[Install]
+WantedBy=graphical-session.target

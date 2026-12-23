@@ -4,6 +4,8 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
 import {analyze, composeRound, placeLogo, RADIUS_RATIO, TILE_INSET} from './lib/roundIcon.js';
 
 // Size of the rounded icons, cached on disk.
@@ -69,11 +71,17 @@ export class RoundAppIcons {
                 icon.gicon = round;
             return icon;
         };
-        // Icons already on screen are rebuilt.
-        St.TextureCache.get_default().emit('icon-theme-changed');
+        // Icons made before are rebuilt. At session startup, once the desktop is there: these are
+        // those of the app grid, not seen yet, and all of them would delay its first image.
+        const rebuild = () => St.TextureCache.get_default().emit('icon-theme-changed');
+        if (Main.layoutManager._startingUp)
+            Main.layoutManager.connectObject('startup-complete', rebuild, this);
+        else
+            rebuild();
     }
 
     disable() {
+        Main.layoutManager.disconnectObject(this);
         Shell.App.prototype.create_icon_texture = this._original;
         this._original = null;
         this._theme = null;

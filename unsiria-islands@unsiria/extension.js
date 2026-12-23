@@ -11,6 +11,7 @@ import {withMinMax} from './lib/buttons.js';
 import {LoginBackground} from './loginBackground.js';
 import {PanelLook} from './panelLook.js';
 import {RefreshRate} from './refreshRate.js';
+import {SessionFade} from './sessionFade.js';
 import {Tray} from './tray.js';
 import {WindowLook} from './windows.js';
 
@@ -21,9 +22,14 @@ const HIGH_CONTRAST_CLASS = 'unsiria-islands-high-contrast';
 
 export default class UnsiriaIslandsExtension extends Extension {
     enable() {
+        this._sessionFade = new SessionFade();
+        this._sessionFade.enable();
         this._skipStartupOverview();
         this._addWindowButtons();
 
+        // Before the dock, whose icons are then round from the start.
+        this._appIcons = new RoundAppIcons();
+        this._appIcons.enable();
         this._panelLook = new PanelLook();
         this._panelLook.enable();
         this._tray = new Tray();
@@ -34,8 +40,6 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._windowLook.enable();
         this._glass = new Glass();
         this._glass.enable();
-        this._appIcons = new RoundAppIcons();
-        this._appIcons.enable();
         this._loginBackground = new LoginBackground();
         this._loginBackground.enable();
         this._refreshRate = new RefreshRate(this.getSettings());
@@ -84,6 +88,8 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._tray = null;
         this._panelLook?.disable();
         this._panelLook = null;
+        this._sessionFade?.disable();
+        this._sessionFade = null;
     }
 
     // GNOME's High Contrast setting: the glass turns opaque and outlined (stylesheet.css).
@@ -121,15 +127,33 @@ export default class UnsiriaIslandsExtension extends Extension {
                 this._leaveStartupOverview();
             return;
         }
+        // Extensions usually load just after GNOME has started to open the overview.
+        if (Main.overview.visible) {
+            this._cutStartupOverview().catch(logError);
+            return;
+        }
         this._hadOverview = Main.sessionMode.hasOverview;
         Main.sessionMode.hasOverview = false;
         Main.layoutManager.connectObject('startup-complete', () => {
             Main.sessionMode.hasOverview = this._hadOverview;
             this._hadOverview = undefined;
             Main.layoutManager.disconnectObject(this);
-            // The extension is sometimes enabled after the overview has started to open.
-            this._leaveStartupOverview();
         }, this);
+    }
+
+    // The overview is still transparent: closed at once, without its animation, it is never
+    // seen. The desktop appears out of the image of the login screen instead.
+    async _cutStartupOverview() {
+        this._sessionFade.coverStartup();
+
+        // GNOME waits for this too: hidden before, the overview would never let startup end.
+        const {controls} = Main.overview._overview;
+        await controls.layout_manager.ensureAllocation();
+        Main.overview.hide();
+        controls._stateAdjustment.remove_transition('value');
+        controls._stateAdjustment.value = 0;
+
+        this._sessionFade?.reveal();
     }
 
     // Closes the overview opened at startup. During its opening animation GNOME ignores the
