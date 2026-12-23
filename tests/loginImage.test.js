@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 import {assertEqual} from './assert.js';
-import {renderLoginImage, renderSharpImage} from '../unsiria-islands@unsiria/lib/loginImage.js';
+import {renderLoginImage} from '../unsiria-islands@unsiria/lib/loginImage.js';
 
 const SCREEN = {width: 3440, height: 1440};
 
@@ -31,21 +31,6 @@ function pixel(pixbuf, x, y) {
 }
 
 export const tests = {
-    'sharp image: covers the screen, not blurred, readable by the login screen': async () => {
-        const dir = setup();
-        try {
-            const size = await renderSharpImage(`${dir}/source.png`, `${dir}/background.jpg`, {width: 400, height: 100});
-            assertEqual(size, {width: 400, height: 200});
-            const out = GdkPixbuf.Pixbuf.new_from_file(`${dir}/background.jpg`);
-            assertEqual(pixel(out, 190, 100)[0] > 245, true, 'white up to the edge');
-            assertEqual(pixel(out, 210, 100)[0] < 10, true, 'black right after it');
-            const mode = Gio.File.new_for_path(`${dir}/background.jpg`).query_info('unix::mode', 0, null)
-                .get_attribute_uint32('unix::mode') & 0o777;
-            assertEqual(mode.toString(8), '644');
-        } finally {
-            cleanup(dir);
-        }
-    },
     'image blurred, dimmed, at the working size, with no temporary file': async () => {
         const dir = setup();
         try {

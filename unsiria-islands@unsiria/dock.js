@@ -90,16 +90,6 @@ export class Dock {
         this._autoHider?.revealNow();
     }
 
-    // The dock and what is below it, down to the edge of the screen: [x, y, width, height], of an
-    // even width, thus centered to the pixel. Null while it is hidden.
-    restingArea() {
-        const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor || !this._bin.visible || this._bin.translation_y)
-            return null;
-        const {x, y, width} = this._bin;
-        return [x, y, 2 * Math.ceil(width / 2), monitor.y + monitor.height - y];
-    }
-
     _place() {
         if (Main.overview.dash.visible === false && this._bin.height > 0)
             Main.overview.dash.height = this._bin.height + MARGIN;

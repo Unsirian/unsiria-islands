@@ -23,7 +23,7 @@ const HIGH_CONTRAST_CLASS = 'unsiria-islands-high-contrast';
 
 export default class UnsiriaIslandsExtension extends Extension {
     enable() {
-        this._sessionFade = new SessionFade(() => this._panelLook?.reveal());
+        this._sessionFade = new SessionFade();
         this._sessionFade.enable();
         this._skipStartupOverview();
         this._addWindowButtons();
@@ -146,8 +146,8 @@ export default class UnsiriaIslandsExtension extends Extension {
         }, this);
     }
 
-    // The overview is still transparent: closed at once, without its animation, it is never
-    // seen. The island and the dock are there from the first image, where the login screen left them.
+    // Behind the black that the login screen left, the overview is closed at once, without its
+    // animation: it is never seen.
     async _cutStartupOverview() {
         this._sessionFade.coverStartup();
 
@@ -158,11 +158,7 @@ export default class UnsiriaIslandsExtension extends Extension {
         controls._stateAdjustment.remove_transition('value');
         controls._stateAdjustment.value = 0;
 
-        await this._sessionFade?.reveal();
-        // For the next login. An app that is already open would be in the picture.
-        const area = this._dock?.restingArea();
-        if (area && !global.get_window_actors().some(actor => actor.visible))
-            await this._sessionFade.saveDock(area);
+        this._sessionFade?.reveal();
     }
 
     // Closes the overview opened at startup. During its opening animation GNOME ignores the

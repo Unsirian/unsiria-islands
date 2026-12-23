@@ -8,19 +8,14 @@ export const BLUR_BRIGHTNESS = 0.65;
 // and the blur is so wide that no pixel shows once it is stretched over the screen.
 const WORK_DIVISOR = 6;
 
-// Size at which the image covers the area, in its own proportions (never larger than itself).
-export function coverSize(source, area) {
-    const scale = Math.min(1, Math.max(area.width / source.width, area.height / source.height));
-    return {width: Math.round(source.width * scale), height: Math.round(source.height * scale)};
-}
-
 // Size of the working image (never larger than the source) and blur to apply to it so
 // that, once stretched over the screen, it has the blur of the lock screen.
 export function workSize(source, screen, uiScale) {
-    const {width, height} = coverSize(source, {
-        width: Math.ceil(screen.width / WORK_DIVISOR),
-        height: Math.ceil(screen.height / WORK_DIVISOR),
-    });
+    const scale = Math.min(1, Math.max(
+        Math.ceil(screen.width / WORK_DIVISOR) / source.width,
+        Math.ceil(screen.height / WORK_DIVISOR) / source.height));
+    const width = Math.round(source.width * scale);
+    const height = Math.round(source.height * scale);
     const coverScale = Math.max(screen.width / width, screen.height / height);
     return {width, height, sigma: BLUR_RADIUS / 2 * uiScale / coverScale};
 }

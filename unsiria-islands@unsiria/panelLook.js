@@ -1,4 +1,3 @@
-import St from 'gi://St';
 
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -35,16 +34,10 @@ export class PanelLook {
         // Power, network and sound lead the Quick Settings icons. GNOME adds them lazily, each
         // one at the end: `_indicators` keeps GNOME's own order, to put it back on disable.
         const indicators = panel.statusArea.quickSettings._indicators;
-        if (layoutManager._startingUp && !panel.statusArea.quickSettings._system)
-            this._addFirstIcons(indicators);
         this._indicators = indicators.get_children();
         indicators.connectObject(
             'child-added', (box, indicator) => {
                 this._indicators.push(indicator);
-                if (panel.statusArea.quickSettings._system) {
-                    this._firstIcons?.destroy();
-                    this._firstIcons = null;
-                }
                 this._orderIndicators();
                 this._pinRecordingSigns();
             },
@@ -105,15 +98,6 @@ export class PanelLook {
         this._autoHider = new AutoHider({actor: panelBox, rectActor: panel, edge: 'top'});
         this._autoHider.enable();
         this._pinRecordingSigns();
-    }
-
-    // At session startup, GNOME's icons come a moment after the first image: the usual three
-    // meanwhile, so that the island looks as it did on the login screen.
-    _addFirstIcons(indicators) {
-        this._firstIcons = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
-        for (const name of ['system-shutdown', 'network-wired', 'audio-volume-high'])
-            this._firstIcons.add_child(new St.Icon({style_class: 'system-status-icon', icon_name: `${name}-symbolic`}));
-        indicators.add_child(this._firstIcons);
     }
 
     // While the screen is recorded or shared, the island stays in sight over windows: it holds the
@@ -215,8 +199,6 @@ export class PanelLook {
         // Quick Settings icons back in GNOME's order; those that arrived since go last.
         const indicators = panel.statusArea.quickSettings._indicators;
         indicators.disconnectObject(this);
-        this._firstIcons?.destroy();
-        this._firstIcons = null;
         this._indicators?.filter(indicator => indicator.get_parent() === indicators)
             .forEach((indicator, index) => indicators.set_child_at_index(indicator, index));
         this._indicators = null;

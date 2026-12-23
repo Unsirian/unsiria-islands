@@ -1,13 +1,13 @@
-// Keeps the login screen images up to date: the wallpaper, blurred and sharp, written to the folder
+// Keeps the login screen background up to date: the blurred wallpaper, written to the folder
 // that the Unsiria pack prepares (login/login.sh). Without that folder, does nothing.
-// The images are only redone if the wallpaper, its date or the screen size changed.
+// The image is only redone if the wallpaper, its date or the screen size changed.
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {activeUri, sourceKey, usableUri} from './lib/loginBlur.js';
-import {renderLoginImage, renderSharpImage} from './lib/loginImage.js';
+import {renderLoginImage} from './lib/loginImage.js';
 
 const DIR = '/var/lib/unsiria-login';
 // Wait after a change: changing the wallpaper often modifies two settings at once.
@@ -63,15 +63,12 @@ export class LoginBackground {
             const screen = {width: global.stage.width, height: global.stage.height};
             const key = sourceKey(uri, mtime, screen);
             const source = dir.get_child('source');
-            if (source.query_exists(null) && dir.get_child('wallpaper.jpg').query_exists(null) && new TextDecoder().decode(source.load_contents(null)[1]) === key)
+            if (source.query_exists(null) && new TextDecoder().decode(source.load_contents(null)[1]) === key)
                 return;
 
             const start = GLib.get_monotonic_time();
             const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
             await renderLoginImage(wallpaper.get_path(), `${DIR}/background.jpg`, screen, scale, cancellable);
-            await renderSharpImage(wallpaper.get_path(), `${DIR}/wallpaper.jpg`, screen, cancellable);
-            // It shows the old wallpaper through its glass; the next session makes a new one.
-            GLib.unlink(`${DIR}/dock.png`);
             source.replace_contents(new TextEncoder().encode(key), null, false,
                 Gio.FileCreateFlags.REPLACE_DESTINATION, null);
             const ms = Math.round((GLib.get_monotonic_time() - start) / 1000);

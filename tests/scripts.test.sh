@@ -420,6 +420,8 @@ check "login.sh installs the pacman hook and the scripts" \
 
 check "the island of the login screen orders its icons with the desktop's own code" \
     'cmp -s "$ROOT/unsiria-islands@unsiria/lib/islandOrder.js" "$ROOT/login/unsiria-islands-login@unsiria/islandOrder.js"'
+check "the login screen fades to black with the desktop's own code" \
+    'cmp -s "$ROOT/unsiria-islands@unsiria/lib/blackout.js" "$ROOT/login/unsiria-islands-login@unsiria/blackout.js"'
 check "login.sh installs the island of the login screen for the whole system" \
     'diff -r "$ROOT/login/unsiria-islands-login@unsiria" "$ISLAND" > /dev/null'
 check "login.sh switches the island on in the settings of the login screen only" \
