@@ -2,8 +2,8 @@
 # Builds in dist/:
 # - the extension .zip (for extensions.gnome.org);
 # - the full pack for a fresh GNOME: extension, app colors, terminal, Unsiria-Round icon
-#   theme (Tela Circle dark, master, + icons/custom), login screen background (login/) and
-#   install.sh.
+#   theme (Tela Circle dark, master, + icons/custom), login screen background (login/),
+#   install.sh and uninstall.sh.
 # The pack is assembled on the target machine: Tela Circle's script needs Linux. Tela Circle
 # is fetched here and sent over: the target machine does not need git.
 set -euo pipefail
@@ -16,7 +16,7 @@ rm -f "dist/$UUID.shell-extension.zip" dist/unsiria-pack.zip
 echo "Assembling the pack on $HOST (Tela Circle master)…"
 REMOTE=/tmp/unsiria-pack-build
 ssh "${SSH_OPTS[@]}" "$HOST" bash -s <<< "rm -rf $REMOTE && mkdir -p $REMOTE/pack $REMOTE/custom"
-COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf - README.md LICENSE install.sh gtk qt terminal login session wallpaper "dist/$UUID.shell-extension.zip" \
+COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf - README.md LICENSE install.sh uninstall.sh gtk qt terminal login session wallpaper "dist/$UUID.shell-extension.zip" \
     | ssh "${SSH_OPTS[@]}" "$HOST" bash -s -c "'tar -xf - -C $REMOTE/pack && mv $REMOTE/pack/dist/* $REMOTE/pack/ && rmdir $REMOTE/pack/dist'"
 COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -C icons/custom -cf - . \
     | ssh "${SSH_OPTS[@]}" "$HOST" tar -xf - -C "$REMOTE/custom"

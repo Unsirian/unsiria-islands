@@ -17,9 +17,9 @@ export const BLUR_BRIGHTNESS = 0.85;
 // over a white window, 2:1 without). Dark content behind is left as it is.
 const CEILING = 0.4;
 const KNEE = 0.3;
-// High Contrast: a plain color takes the place of the blur, the tint of the glass laid on it
-// (Macchiato mantle), so that a translucent window turns opaque in its own color.
-const SOLID = [0x1e, 0x20, 0x30];
+// Tint of the glass laid on the blur (Macchiato mantle, as in stylesheet.css). High Contrast: it
+// takes the place of the blur, so that a translucent window turns opaque in its own color.
+export const GLASS_TINT = [0x1e, 0x20, 0x30];
 // Margin around the blurred area: the blur samples its colors there, with no dark edge.
 const PADDING = 40;
 // A blur is recomputed at most every 16 ms (60 times per second), even on a faster display:
@@ -99,7 +99,7 @@ if (shape_lightness > ${KNEE.toFixed(2)}) {
     float room = ${(CEILING - KNEE).toFixed(2)};
     shape_color *= (${KNEE.toFixed(2)} + room * excess / (excess + room)) / shape_lightness;
 }
-shape_color = mix(shape_color, vec3(${SOLID.map(c => (c / 255).toFixed(4)).join(', ')}), shape_solid);
+shape_color = mix(shape_color, vec3(${GLASS_TINT.map(c => (c / 255).toFixed(4)).join(', ')}), shape_solid);
 cogl_color_out = vec4(shape_color * inside, inside);
 `;
 

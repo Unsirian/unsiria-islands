@@ -19,11 +19,39 @@ import {choosePixmap, itemName} from './lib/trayLogic.js';
 
 const ITEM_INTERFACE = 'org.kde.StatusNotifierItem';
 const MENU_INTERFACE = 'com.canonical.dbusmenu';
+// At the usual text size; the icons grow with it, like GNOME's (icon-size of system-status-icon).
 const ICON_SIZE = 16;
+const MAIN_KEYS = [Clutter.KEY_Return, Clutter.KEY_KP_Enter, Clutter.KEY_space];
+
+// A finger sends no button event: a tap stands for the left click, a long press for the right
+// one, as on GNOME's app icons. Both are given the point touched.
+function onTouch(actor, tap, longPress) {
+    for (const [gesture, act] of [[new Clutter.ClickGesture(), tap], [new Clutter.LongPressGesture(), longPress]]) {
+        gesture.connect('should-handle-sequence',
+            (_gesture, event) => event.type() === Clutter.EventType.TOUCH_BEGIN);
+        gesture.connect('recognize', () => {
+            const {x, y} = gesture.get_coords_abs();
+            act([x, y]);
+        });
+        actor.add_action(gesture);
+    }
+}
+
+function centerOf(actor) {
+    const [x, y] = actor.get_transformed_position();
+    const [width, height] = actor.get_transformed_size();
+    return [x + width / 2, y + height / 2];
+}
+
+// A point of the screen, as StatusNotifierItem wants it.
+function toPosition(coords) {
+    return new GLib.Variant('(ii)', coords.map(Math.round));
+}
 
 // The icon of one app in the island, as the app describes it over D-Bus (StatusNotifierItem),
-// with its menu (dbusmenu). Left click: the app's main action, or its menu when it has none;
-// right click: its menu; middle click and wheel are passed on.
+// with its menu (dbusmenu). Left click, tap, Enter or Space: the app's main action, or its menu
+// when it has none; right click, long press or Menu key: its menu; middle click and wheel are
+// passed on.
 // An app that answers badly or leaves mid-call only loses its icon or its menu: nothing is logged.
 export const TrayButton = GObject.registerClass(
 class TrayButton extends PanelMenu.Button {
@@ -37,8 +65,12 @@ class TrayButton extends PanelMenu.Button {
         this.add_style_class_name(TRAY_CLASS);
         // Clicks are sorted out below, not by the panel's "any click opens the menu".
         this._clickGesture.set_enabled(false);
+        onTouch(this,
+            coords => this._mainAction(toPosition(coords), global.get_current_time()),
+            coords => this._toggleMenu(toPosition(coords)));
+        this._addKeyboard();
 
-        this._icon = new St.Icon({style_class: 'system-status-icon', icon_size: ICON_SIZE});
+        this._icon = new St.Icon({style_class: 'system-status-icon'});
         this.add_child(this._icon);
         // Shown once the app has told what its icon is.
         this.hide();
@@ -159,8 +191,10 @@ class TrayButton extends PanelMenu.Button {
 
     // An icon given as raw images (ARGB, several sizes).
     _pixmapIcon(pixmaps) {
-        const {scaleFactor} = St.ThemeContext.get_for_stage(global.stage);
-        const pixmap = choosePixmap(pixmaps, ICON_SIZE * scaleFactor);
+        const size = this._icon.get_stage()
+            ? this._icon.get_theme_node().get_length('icon-size')
+            : ICON_SIZE * St.ThemeContext.get_for_stage(global.stage).scaleFactor;
+        const pixmap = choosePixmap(pixmaps, size);
         if (!pixmap)
             return null;
         const [width, height, bytes] = pixmap;
@@ -263,14 +297,34 @@ class TrayButton extends PanelMenu.Button {
             this._callItem('Activate', position, reply => reply ?? this._toggleMenu(position)));
     }
 
+    // GNOME's panel buttons only open their menu from the keyboard: Enter and Space do what the
+    // left click does, the Menu key (or Shift+F10) what the right one does. Down still opens the menu.
+    _addKeyboard() {
+        const {menu} = this;
+        const onKeyPress = menu._onKeyPress;
+        menu._onKeyPress = () => {
+            const [, symbol] = menu._keyController.get_key();
+            const [, pressed, latched] = menu._keyController.get_state();
+            if (pressed || latched || !MAIN_KEYS.includes(symbol))
+                return onKeyPress.call(menu);
+            this._mainAction(toPosition(centerOf(this)), global.get_current_time());
+            return Clutter.EVENT_STOP;
+        };
+        this.connect('popup-menu', () => this._toggleMenu(toPosition(centerOf(this))));
+    }
+
+    _mainAction(position, time) {
+        if (this._itemIsMenu || this.menu.isOpen)
+            this._toggleMenu(position);
+        else
+            this._activate(position, time);
+    }
+
     vfunc_button_press_event(event) {
-        const position = new GLib.Variant('(ii)', event.get_coords().map(Math.round));
+        const position = toPosition(event.get_coords());
         switch (event.get_button()) {
         case Clutter.BUTTON_PRIMARY:
-            if (this._itemIsMenu || this.menu.isOpen)
-                this._toggleMenu(position);
-            else
-                this._activate(position, event.get_time());
+            this._mainAction(position, event.get_time());
             break;
         case Clutter.BUTTON_MIDDLE:
             this._callItem('SecondaryActivate', position);
@@ -317,18 +371,41 @@ class LegacyTrayButton extends PanelMenu.Button {
         super._init(0.5, icon.title ?? '', true);
         this.add_style_class_name(TRAY_CLASS);
 
-        const size = ICON_SIZE * St.ThemeContext.get_for_stage(global.stage).scaleFactor;
-        icon.set({
-            width: size,
-            height: size,
-            xAlign: Clutter.ActorAlign.CENTER,
-            yAlign: Clutter.ActorAlign.CENTER,
+        icon.set({xAlign: Clutter.ActorAlign.CENTER, yAlign: Clutter.ActorAlign.CENTER});
+        // Same size and same room around it as the other icons.
+        const bin = new St.Bin({style_class: 'system-status-icon', child: icon});
+        bin.connect('style-changed', () => {
+            const size = Math.round(bin.get_theme_node().get_length('icon-size'));
+            icon.set_size(size, size);
         });
-        // Same room around it as around the other icons.
-        this.add_child(new St.Bin({style_class: 'system-status-icon', child: icon}));
+        this.add_child(bin);
         this.connect('button-release-event', (actor, event) => {
             icon.click(event);
             return Clutter.EVENT_STOP;
         });
+
+        // Made in advance: a click sent right after it is made is lost.
+        this._pointer = global.stage.context.get_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+        onTouch(this,
+            coords => this._click(Clutter.BUTTON_PRIMARY, coords),
+            coords => this._click(Clutter.BUTTON_SECONDARY, coords));
+        this.connect('popup-menu', () => this._click(Clutter.BUTTON_SECONDARY, centerOf(this)));
+    }
+
+    vfunc_key_press_event(event) {
+        if (!MAIN_KEYS.includes(event.get_key_symbol()))
+            return super.vfunc_key_press_event(event);
+        this._click(Clutter.BUTTON_PRIMARY, centerOf(this));
+        return Clutter.EVENT_STOP;
+    }
+
+    // These apps only know the mouse, and open their menu where it is: a finger or a key moves
+    // it onto the icon and clicks.
+    _click(button, [x, y]) {
+        const time = GLib.get_monotonic_time();
+        this._pointer.notify_absolute_motion(time, x, y);
+        this._pointer.notify_button(time, button, Clutter.ButtonState.PRESSED);
+        this._pointer.notify_button(time, button, Clutter.ButtonState.RELEASED);
     }
 });

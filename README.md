@@ -24,14 +24,14 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 ## What it changes
 
 - **Top island**: one centered pill with Quick Settings on the left (power, network, sound), the clock in the middle, and every other icon on the right, including those added by other extensions. Quick Settings and the calendar open right below it.
-- **Built-in tray icons**: apps that run in the background (chat apps, game launchers, sync tools…) get their icon at the right end of the island, with their own menu in frosted glass. No other extension and no extra package needed: both modern icons (StatusNotifierItem / AppIndicator) and old-style ones (XEmbed, e.g. Wine apps) are handled. If the AppIndicator extension is enabled, Unsiria Islands leaves the job to it.
-- **Floating dock**: your favorite and running apps at the bottom of the screen, with no "Show Apps" button. The same dock stays in the overview. A minimized window shrinks into the icon of its app, and comes back from it, instead of going to the top left corner of the screen.
-- **Smart hiding**: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge, swipe in from it on a touch screen, or press Ctrl+Alt+Tab to reach them from the keyboard. Nothing covers fullscreen apps and games. (At the bottom, the swipe belongs to GNOME's on-screen keyboard whenever that keyboard is in use.)
+- **Built-in tray icons**: apps that run in the background (chat apps, game launchers, sync tools…) get their icon at the right end of the island, with their own menu in frosted glass. No other extension and no extra package needed: both modern icons (StatusNotifierItem / AppIndicator) and old-style ones (XEmbed, e.g. Wine apps) are handled, and work without a mouse too: a tap or Enter does what a click does, a long press or the Menu key opens the menu. If the AppIndicator extension is enabled, Unsiria Islands leaves the job to it.
+- **Floating dock**: your favorite and running apps at the bottom of the screen, with no "Show Apps" button: Super+A opens the app grid. The same dock stays in the overview. A minimized window shrinks into the icon of its app, and comes back from it, instead of going to the top left corner of the screen.
+- **Smart hiding**: the island and the dock slide away as soon as a window touches them, and come back when you push the pointer to the screen edge, swipe in from it on a touch screen, or press Ctrl+Alt+Tab to reach them from the keyboard. Nothing covers fullscreen apps and games. While your screen is recorded or shared, the island stays in sight over other windows: the sign that says so and its Stop button are in it. (At the bottom, the swipe belongs to GNOME's on-screen keyboard whenever that keyboard is in use.)
 - **Frosted glass**: the island, the dock, their menus, app icon menus and notifications blur whatever sits behind them, windows included.
 - **Real blur behind apps**: app windows are translucent and blur what is really behind them, other windows included — in the overview too. GNOME apps, older GTK apps and Qt apps (CachyOS tools, package installer included…) share the same glass as Files.
 - **Rounded corners everywhere**: windows that are square or only rounded at the top (browsers, windowed games, apps built around a web page…) get the same corners as GNOME apps.
 - **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically in the dock, the app grid and Alt+Tab.
-- **High Contrast**: with GNOME's High Contrast setting on, the island, the dock, menus and notifications turn opaque with a light outline, and no app window stays translucent: GNOME apps, recent (libadwaita) and older (GTK 3), switch to their own High Contrast look, Qt apps and the terminal get a plain Macchiato background instead of the blur.
+- **High Contrast**: with GNOME's High Contrast setting on, the island, the dock, menus, notifications, tooltips and system popups turn opaque with a light outline, and no app window stays translucent: GNOME apps, recent (libadwaita) and older (GTK 3), switch to their own High Contrast look, Qt apps and the terminal get a plain Macchiato background instead of the blur.
 - **Variable refresh rate for games only**: with a screen that supports it (VRR), the install offers to keep the variable rate for fullscreen games and videos, like KDE's "Automatic" mode, and a fixed rate on the desktop, where some screens (OLED especially) flicker when the rate changes.
 - **Matching system popups**: tooltips, the volume and brightness popup, Alt+Tab, the workspace switcher and system dialogs share the same palette.
 - **Tidy Quick Settings**: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
@@ -49,6 +49,8 @@ The project is made of a GNOME Shell extension (`unsiria-islands@unsiria`) and a
 | Blur | radius 30, slightly dimmed, light content behind toned down so the text stays readable over a white window; the same for the desktop and for windows |
 | Corners | 16 px for surfaces, 12 px for the cards and tiles inside them, pills for buttons; 15 px for windows, like libadwaita |
 | Veils | 12 % on hover, 20 % when pressed or selected, 10 % for borders |
+| Cards and buttons | one shade lighter on hover, two when pressed |
+| Keyboard focus | a blue ring; a light one around what is already blue |
 
 ## Performance
 
@@ -79,6 +81,7 @@ GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the exten
 | `session/` | A systemd setting that keeps logging out quick when an X11 app (a Wine game…) is open. |
 | `wallpaper/` | The wallpaper of the screenshots, two wolves under the moon (8000×3348), offered by the install. |
 | `install.sh` | Installs all of it in one go. |
+| `uninstall.sh` | Removes all of it. |
 
 ## Install
 
@@ -91,7 +94,7 @@ GNOME 51 (Wayland). The install script targets Arch Linux and CachyOS; the exten
 
 3. Log out, then log back in.
 
-Everything is in the pack and goes into your home folder, except two things that touch the system: a few packages, if they are missing (the `adw-gtk3` theme for the colors of older GTK 3 apps, `kvantum` and `qt6ct` for those of Qt apps, the `ghostty` terminal if you want it, and `starship` for the prompt), and the login screen (its background, its colors, its island and its icons). The script asks for your password for those; Internet is only needed for the packages. It can safely be run again, for example to update.
+Everything is in the pack and goes into your home folder, except two things that touch the system: a few packages, if they are missing (the `adw-gtk3` theme for the colors of older GTK 3 apps, `kvantum` and `qt6ct` for those of Qt apps, the `ghostty` terminal if you want it, and `starship` for the prompt), and the login screen (its background, its colors, its island and its icons). The script asks for your password for those; Internet is only needed for the packages. It can safely be run again, for example to update. If a step fails, the others go on, and the script says at the end what is missing.
 
 Run it without `sudo`: it refuses to run as administrator, otherwise everything would land in the wrong account.
 
@@ -163,75 +166,21 @@ rm ~/.config/environment.d/unsiria-qt.conf
 
 ## Remove everything
 
-```bash
-gnome-extensions uninstall unsiria-islands@unsiria
-```
+From the extracted pack (download it again if you no longer have it):
 
 ```bash
-rm ~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf
+bash uninstall.sh
 ```
 
-```bash
-systemctl --user daemon-reload
-```
+Then log out and back in. The script asks before it starts, and for your password to restore the original login screen. It:
 
-```bash
-rm ~/.config/gtk-4.0/gtk.css ~/.config/gtk-4.0/gtk.css.opaque ~/.config/gtk-3.0/gtk.css ~/.config/gtk-3.0/gtk.css.opaque
-```
+- removes the extension, the colors, the icons, the wallpaper and the config files that `install.sh` put in place;
+- gives back the files you had before (kept as `….before-unsiria`);
+- keeps next to its place, as `….unsiria-old`, any file you changed since the install;
+- puts the settings that still have the pack's value back to GNOME's defaults. For the wallpaper, that is GNOME's own: pick yours again in Settings, Appearance;
+- leaves the packages installed (`adw-gtk-theme`, `kvantum`, `qt6ct`, `ghostty`, `starship`), in case you use them.
 
-```bash
-rm -rf ~/.local/share/icons/Unsiria-Round ~/.cache/unsiria-islands
-```
-
-```bash
-gnome-extensions disable unsiria-islands-login@unsiria
-```
-
-```bash
-sudo bash /usr/local/lib/unsiria/login.sh --remove
-```
-
-```bash
-gsettings reset org.gnome.desktop.interface icon-theme
-```
-
-```bash
-gsettings reset org.gnome.desktop.interface gtk-theme
-```
-
-```bash
-gsettings reset org.gnome.desktop.interface color-scheme
-```
-
-```bash
-rm ~/.config/fish/functions/fastfetch.fish ~/.config/fish/conf.d/unsiria-starship.fish ~/.config/ghostty/config.ghostty ~/.config/fastfetch/config.jsonc ~/.config/starship.toml
-```
-
-```bash
-rm ~/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml
-```
-
-```bash
-rm ~/.local/share/backgrounds/unsiria-moonlit-wolves.jpg
-```
-
-Then pick another wallpaper in Settings, Appearance.
-
-```bash
-rm -r ~/.config/Kvantum/catppuccin-macchiato-blue ~/.config/Kvantum/kvantum.kvconfig ~/.config/qt6ct/qt6ct.conf ~/.config/environment.d/unsiria-qt.conf
-```
-
-```bash
-rm -r ~/.config/CachyOS/cachyos-pi/unsiria ~/.config/CachyOS/cachyos-pi.conf
-```
-
-```bash
-gsettings reset org.gnome.TextEditor style-scheme
-```
-
-A file you had before the pack is still next to the new one, as `….before-unsiria`: rename it to get it back.
-
-Disabling the extension restores GNOME exactly as it was: top bar, dash and window buttons.
+Disabling the extension alone restores GNOME's top bar, dash and window buttons exactly as they were.
 
 ## The repository
 
@@ -245,7 +194,7 @@ Disabling the extension restores GNOME exactly as it was: top bar, dash and wind
 | `session/` | The systemd setting for a quick logout (`org.gnome.Shell@.service.d/unsiria-logout.conf`). |
 | `wallpaper/` | The wallpaper of the screenshots. |
 | `icons/custom/` | Icons added to the Tela Circle theme. |
-| `install.sh` | The pack's install script. |
+| `install.sh`, `uninstall.sh` | The pack's install and removal scripts. |
 | `scripts/` | Working tools: `pack.sh` builds the pack, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |
 | `tests/` | Tests of the logic (blur geometry, hiding, icons, scripts). |
 

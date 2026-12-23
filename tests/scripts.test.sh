@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests of install.sh and login.sh, with a fake pacman and a fake sudo that
+# Tests of install.sh, uninstall.sh and login.sh, with a fake pacman and a fake sudo that
 # record what they are asked. Usage, from the repository root, on Linux: bash tests/scripts.test.sh
 set -u
 ROOT=$(pwd)
@@ -8,7 +8,7 @@ trap 'rm -rf "$W"' EXIT
 fails=0
 # Basic commands, without ghostty: only the fake tools in $W/bin stand in for them.
 mkdir -p "$W/base"
-for c in bash grep cmp cp mv rm mkdir chmod sed cat dirname id gjs glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
+for c in bash grep cmp cp mv rm rmdir mkdir chmod sed cat dirname id gjs glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
 check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 
 # Fake system. INSTALLED: packages present.
@@ -34,7 +34,7 @@ SH
 # --- install.sh -------------------------------------------------------------------------
 PACK=$W/pack
 mkdir -p "$PACK/icons/Unsiria-Round/scalable/places"
-cp -R "$ROOT/install.sh" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$ROOT/session" "$ROOT/wallpaper" "$PACK/"
+cp -R "$ROOT/install.sh" "$ROOT/uninstall.sh" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$ROOT/session" "$ROOT/wallpaper" "$PACK/"
 touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Round/scalable/places/default-folder.svg"
 ln -s default-folder.svg "$PACK/icons/Unsiria-Round/scalable/places/folder.svg"
 # ANSWER: what is typed when the script asks a question (nothing = Enter).
@@ -165,6 +165,10 @@ printf '#!/bin/sh\nexit 1\n' > "$W/bin/sudo"; chmod +x "$W/bin/sudo"
 INSTALLED="gvfs-mtp" install
 check "install.sh leaves Qt apps alone when Kvantum or qt6ct could not be installed" \
     '[ ! -e "$W/home/.config/environment.d/unsiria-qt.conf" ] && ! grep -q "set-environment" "$W/log" && grep -q "^Done" "$W/output"'
+check "install.sh says at the end what could not be done, and how to go on" \
+    '! grep -q "^Done\. " "$W/output" && grep -q "^Done, except for this:" "$W/output" &&
+     grep -q "  - packages not installed (.*kvantum.*)" "$W/output" && grep -q "  - login screen not set up" "$W/output" &&
+     grep -q "run bash install.sh again" "$W/output"'
 # Without qt6ct, Qt reads the colors of older GTK apps and paints translucent ones in black.
 check "install.sh then keeps older GTK apps opaque, so that Qt apps read opaque colors" \
     'cmp -s "$ROOT/gtk/gtk-3.0/gtk.css.opaque" "$W/home/.config/gtk-3.0/gtk.css" &&
@@ -194,6 +198,68 @@ for css in gtk.css gtk.css.opaque; do
         'grep -qE "^toast \{ *background: var\(--dialog-bg-color\); *color: var\(--dialog-fg-color\);" "$ROOT/gtk/gtk-4.0/$css" &&
          grep -qE "^tooltip.background \{ *background-color: var\(--popover-bg-color\); *color: var\(--popover-fg-color\);" "$ROOT/gtk/gtk-4.0/$css"'
 done
+
+# --- uninstall.sh -----------------------------------------------------------------------
+uninstall() { (cd "$PACK" && printf '%s\n' "${ANSWER:-}" | env -i HOME="$W/home" PATH="$W/bin:$W/base" LOGIN_SCRIPT="$W/login.sh" bash uninstall.sh > "$W/output" 2>&1); }
+home_files() { (cd "$W/home" && find . -type f -exec md5sum {} + | sort -k 2); }
+# A fake gsettings that remembers what it is given; a home with files and settings of its own.
+setup
+for c in ghostty cachyos-pi; do printf '#!/bin/sh\n' > "$W/bin/$c"; chmod +x "$W/bin/$c"; done
+rm -rf "$W/settings"; mkdir "$W/settings"; touch "$W/login.sh"
+cat > "$W/bin/gsettings" <<SH
+#!/bin/bash
+f="$W/settings/\$2.\$3"
+case "\$1" in
+    get) if [ -f "\$f" ]; then cat "\$f"; else echo "@as []"; fi ;;
+    set) case "\$4" in true|\[*) echo "\$4" ;; *) echo "'\$4'" ;; esac > "\$f" ;;
+    reset) rm -f "\$f" ;;
+esac
+SH
+mkdir -p "$W/home/.config/gtk-4.0" "$W/home/.config/fish/conf.d" "$W/home/.local/share/flatpak/overrides"
+echo "mine" > "$W/home/.config/gtk-4.0/gtk.css"; echo "mine too" > "$W/home/.config/starship.toml"
+echo "untouched" > "$W/home/.config/fish/conf.d/mine.fish"
+O="$W/home/.local/share/flatpak/overrides/global"
+printf '[Context]\nfilesystems=~/Games;\n' > "$O"
+home_files > "$W/before"
+INSTALLED="gvfs-mtp" install
+printf '[Context]\nfilesystems=~/Games;xdg-config/gtk-4.0:ro;xdg-config/gtk-3.0:ro;\n' > "$O"   # what flatpak does
+home_files > "$W/installed"
+ANSWER= uninstall
+check "uninstall.sh changes nothing unless you say yes" \
+    'grep -q "Nothing was changed" "$W/output" && [ "$(home_files)" = "$(cat "$W/installed")" ]'
+ANSWER=y uninstall
+check "uninstall.sh gives the home folder back as it was before install.sh, your own files included" \
+    '! cmp -s "$W/before" "$W/installed" && [ "$(home_files)" = "$(cat "$W/before")" ]'
+check "uninstall.sh resets every setting of the pack" \
+    '[ -z "$(ls "$W/settings" | grep -vxE "org.gnome.shell.enabled-extensions|org.gnome.desktop.background.picture-options")" ] &&
+     grep -qx "dconf reset /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate" "$W/log"'
+check "uninstall.sh removes both extensions and has the login screen restored, but removes no app" \
+    'grep -qx "gnome-extensions uninstall unsiria-islands@unsiria" "$W/log" &&
+     grep -qx "gnome-extensions disable unsiria-islands-login@unsiria" "$W/log" &&
+     grep -qx "sudo bash $W/login.sh --remove" "$W/log" && ! grep -qE "pacman -R|Rns" "$W/log" &&
+     grep -q "^Unsiria Islands is removed" "$W/output"'
+
+INSTALLED="gvfs-mtp" ANSWER= install
+echo "# my own line" >> "$W/home/.config/ghostty/config.ghostty"
+"$W/bin/gsettings" set org.gnome.desktop.interface icon-theme Papirus
+printf '#!/bin/sh\nexit 1\n' > "$W/bin/sudo"
+ANSWER=y uninstall
+check "uninstall.sh keeps a file you changed since the install, next to its place" \
+    'G="$W/home/.config/ghostty/config.ghostty" && [ ! -e "$G" ] && grep -qx "# my own line" "$G.unsiria-old" && grep -q "kept as $G.unsiria-old" "$W/output"'
+check "uninstall.sh leaves alone a setting you changed since the install" \
+    '[ "$("$W/bin/gsettings" get org.gnome.desktop.interface icon-theme)" = "'"'"'Papirus'"'"'" ]'
+check "uninstall.sh says what it could not remove" \
+    'grep -q "^Removed, except for this:" "$W/output" && grep -q "  - login screen still in Unsiria colors" "$W/output"'
+
+# --- The glass --------------------------------------------------------------------------
+# Its tint is written in each toolkit's own language, hence in many files: all must agree.
+read -r R G B <<< "$(sed -n 's/^export const GLASS_TINT = \[0x\(..\), 0x\(..\), 0x\(..\)\];$/\1 \2 \3/p' "$ROOT/unsiria-islands@unsiria/blur.js")"
+TINT_FILES="unsiria-islands@unsiria/stylesheet.css gtk/gtk-4.0/gtk.css gtk/gtk-4.0/gtk.css.opaque gtk/gtk-3.0/gtk.css gtk/gtk-3.0/gtk.css.opaque
+qt/Kvantum/catppuccin-macchiato-blue/catppuccin-macchiato-blue.kvconfig qt/Kvantum/catppuccin-macchiato-blue/catppuccin-macchiato-blue.svg
+qt/CachyOS/cachyos-pi/unsiria/theme.json login/login-theme.js README.md"
+check "the glass has the same tint everywhere: desktop, GTK and Qt apps, login screen" \
+    '[ -n "$B" ] && D="$((16#$R)), $((16#$G)), $((16#$B))" &&
+     (for f in $TINT_FILES; do grep -qiE "#$R$G$B|rgba\($D," "$ROOT/$f" || { echo "    $f: other tint"; exit 1; }; done)'
 
 # --- login/login.sh ---------------------------------------------------------------------
 # Fake shell theme, compiled like the real one: the three styles have the login background

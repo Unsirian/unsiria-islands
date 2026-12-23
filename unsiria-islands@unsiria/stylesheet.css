@@ -14,7 +14,10 @@
  * 12 px for the cards and tiles inside them; pills for buttons, the volume popup and
  * tooltips, as in GNOME.
  * Light veil (text): 12 % on hover, 20 % for the pressed or selected item; 10 % for
- * borders.
+ * borders. Cards and buttons go up one surface instead: surface1 on hover, surface2 pressed.
+ * Keyboard focus: blue ring inside; text ring around what is already blue.
+ * A rule here beats all of GNOME's for the same property, its :hover, :focus and :active ones
+ * included: an element given a background needs those states here too.
  * Accent: GNOME does not accept a custom accent, its blue is replaced rule by rule.
  */
 
@@ -280,8 +283,27 @@
   background-color: rgba(73, 77, 100, 0.9);
 }
 
+.unsiria-islands-menu .quick-toggle:active,
+.unsiria-islands-menu .icon-button:active,
+.unsiria-islands-menu .button:active,
+.unsiria-islands-menu .events-button:active,
+.unsiria-islands-menu .world-clocks-button:active,
+.unsiria-islands-menu .weather-button:active,
+.unsiria-islands-menu .datemenu-today-button:active {
+  background-color: rgba(91, 96, 120, 0.9);
+}
+
+/* The arrow of a toggle is already one surface up: its states are too. */
 .unsiria-islands-menu .quick-toggle-menu-button {
   background-color: rgba(73, 77, 100, 0.9);
+}
+
+.unsiria-islands-menu .quick-toggle-menu-button:hover {
+  background-color: rgba(91, 96, 120, 0.9);
+}
+
+.unsiria-islands-menu .quick-toggle-menu-button:active {
+  background-color: rgba(110, 115, 141, 0.9);
 }
 
 /* Submenus (Power Off, Sound, Network…): Macchiato card laid on the menu. */
@@ -338,6 +360,14 @@
   color: #cad3f5;
 }
 
+.unsiria-islands-menu .message:hover {
+  background-color: rgba(73, 77, 100, 0.9);
+}
+
+.unsiria-islands-menu .message:active {
+  background-color: rgba(91, 96, 120, 0.9);
+}
+
 /* Active toggle: Macchiato blue, dark text. */
 .unsiria-islands-menu .quick-toggle-menu .header .icon.active,
 .quick-toggle-menu.unsiria-islands-menu .header .icon.active,
@@ -357,8 +387,22 @@
   color: #181926;
 }
 
+.unsiria-islands-menu .quick-toggle:checked:active,
 .unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
   background-color: #b5cbf8;
+}
+
+.unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked:active {
+  background-color: #cad9fa;
+}
+
+/* Keyboard focus on blue: GNOME's ring, drawn inside, cannot be told from the blue. This one
+ * goes around. */
+.unsiria-islands-menu .quick-toggle:checked:focus,
+.unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked:focus,
+.unsiria-islands-menu .calendar .calendar-day.calendar-today:focus,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:focus {
+  box-shadow: 0 0 0 2px #cad3f5;
 }
 
 .unsiria-islands-menu .quick-toggle-has-menu:checked .quick-toggle-separator {
@@ -432,10 +476,19 @@
   background-color: rgba(202, 211, 245, 0.12);
 }
 
+.unsiria-islands-menu .calendar .calendar-day:active,
+.unsiria-islands-menu .calendar .pager-button:active {
+  background-color: rgba(202, 211, 245, 0.2);
+}
+
 .unsiria-islands-menu .calendar .calendar-day.calendar-today,
 .unsiria-islands-menu .calendar .calendar-day.calendar-today:hover {
   background-color: #8aadf4;
   color: #181926 !important;
+}
+
+.unsiria-islands-menu .calendar .calendar-day.calendar-today:active {
+  background-color: #b5cbf8;
 }
 
 /* Compact dock */
@@ -517,6 +570,11 @@
   background-color: rgba(202, 211, 245, 0.2);
 }
 
+.message.notification-banner .message-close-button:active,
+.message.notification-banner .notification-button:active {
+  background-color: rgba(202, 211, 245, 0.3);
+}
+
 /* Transient popups: volume, brightness, workspace switcher, Alt+Tab.
    Placed above the dock (72 px + 4 px margin + 12 px gap). */
 .osd-window,
@@ -596,6 +654,10 @@
   background-color: #494d64;
 }
 
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:active {
+  background-color: #5b6078;
+}
+
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:default {
   background-color: #8aadf4;
   color: #181926;
@@ -604,6 +666,10 @@
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:default:hover,
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:default:focus {
   background-color: #a0bcf6;
+}
+
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:default:active {
+  background-color: #b5cbf8;
 }
 
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:insensitive {
@@ -647,6 +713,21 @@
 .unsiria-islands-high-contrast .message.notification-banner {
   background-color: #181926;
   border-color: rgba(202, 211, 245, 0.6);
+}
+
+/* Transient popups and tooltips: the same crust and outline (GNOME's own is 2 px wide there). */
+.unsiria-islands-high-contrast .osd-window,
+.unsiria-islands-high-contrast .workspace-switcher,
+.unsiria-islands-high-contrast .resize-popup,
+.unsiria-islands-high-contrast .switcher-list,
+.unsiria-islands-high-contrast .dash-label,
+.unsiria-islands-high-contrast .window-caption {
+  background-color: #181926;
+  border-color: rgba(202, 211, 245, 0.6);
+}
+
+.unsiria-islands-high-contrast .switcher-list .item-box:selected {
+  background-color: rgba(202, 211, 245, 0.3);
 }
 
 .unsiria-islands-high-contrast .message.notification-banner:hover {

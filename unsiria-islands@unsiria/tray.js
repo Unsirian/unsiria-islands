@@ -7,6 +7,7 @@ import St from 'gi://St';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {GLASS_TINT} from './blur.js';
 import {appIndicatorPresent, itemKey, parseItemId} from './lib/trayLogic.js';
 import {LegacyTrayButton, TrayButton} from './trayButton.js';
 
@@ -26,8 +27,9 @@ const WATCHER_XML = `<node>
 </node>`;
 
 // What old-style icons are drawn on when their app cannot draw on a transparent window: the
-// tint of the island's glass (Macchiato mantle).
-const ISLAND_COLOR = new Cogl.Color({red: 0x1e, green: 0x20, blue: 0x30, alpha: 0xff});
+// tint of the island's glass.
+const [red, green, blue] = GLASS_TINT;
+const ISLAND_COLOR = new Cogl.Color({red, green, blue, alpha: 0xff});
 
 // Written with "AppIndicator and KStatusNotifierItem Support" as the reference
 // (https://github.com/ubuntu/gnome-shell-extension-appindicator, GPL-2.0-or-later): the watcher
