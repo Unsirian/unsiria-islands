@@ -51,14 +51,17 @@
 /* Tray icons sit closer together than GNOME's panel buttons: with the usual padding, three
    background apps would take more room than the clock. */
 #panel.unsiria-islands-panel #panelCenter .panel-button.unsiria-islands-tray {
-  -natural-hpadding: 4px;
-  -minimum-hpadding: 4px;
+  -natural-hpadding: 0;
+  -minimum-hpadding: 0;
 }
 
-/* GNOME adds 10 px on each side of the icon itself, on top of the padding of its button. */
+/* The icon carries its hover area, a circle 4 px around it: the button is higher than wide, and
+   would show an oval. */
 #panel.unsiria-islands-panel #panelCenter .unsiria-islands-tray .system-status-icon {
-  padding: 0;
+  padding: 4px;
   margin: 0;
+  border-radius: 99px;
+  transition-duration: 150ms;
 }
 
 /* The first and the last icon sit 12 px from the island's edges: a bit less than GNOME on the
@@ -90,6 +93,29 @@
 #panel.unsiria-islands-panel #panelCenter .clock-display:active .clock,
 #panel.unsiria-islands-panel #panelCenter .clock-display:checked .clock {
   box-shadow: inset 0 0 0 100px rgba(202, 211, 245, 0.2);
+}
+
+#panel.unsiria-islands-panel #panelCenter .panel-button.unsiria-islands-tray,
+#panel.unsiria-islands-panel #panelCenter .panel-button.unsiria-islands-tray:hover,
+#panel.unsiria-islands-panel #panelCenter .panel-button.unsiria-islands-tray:focus,
+#panel.unsiria-islands-panel #panelCenter .panel-button.unsiria-islands-tray:active,
+#panel.unsiria-islands-panel #panelCenter .panel-button.unsiria-islands-tray:checked {
+  box-shadow: none;
+}
+
+/* The same veils and focus ring, on the icon: GNOME draws no inset shadow on an icon. */
+#panel.unsiria-islands-panel #panelCenter .unsiria-islands-tray:hover .system-status-icon {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+#panel.unsiria-islands-panel #panelCenter .unsiria-islands-tray:focus .system-status-icon {
+  padding: 2px;
+  border: 2px solid rgba(138, 173, 244, 0.8);
+}
+
+#panel.unsiria-islands-panel #panelCenter .unsiria-islands-tray:active .system-status-icon,
+#panel.unsiria-islands-panel #panelCenter .unsiria-islands-tray:checked .system-status-icon {
+  background-color: rgba(202, 211, 245, 0.2);
 }
 
 /* Screen sharing and recording: Macchiato peach and red, dark text. */

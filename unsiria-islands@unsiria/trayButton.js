@@ -70,7 +70,8 @@ class TrayButton extends PanelMenu.Button {
             coords => this._toggleMenu(toPosition(coords)));
         this._addKeyboard();
 
-        this._icon = new St.Icon({style_class: 'system-status-icon'});
+        // Not stretched to the height of the island: its hover area is a circle.
+        this._icon = new St.Icon({style_class: 'system-status-icon', y_align: Clutter.ActorAlign.CENTER});
         this.add_child(this._icon);
         // Shown once the app has told what its icon is.
         this.hide();
@@ -373,7 +374,7 @@ class LegacyTrayButton extends PanelMenu.Button {
 
         icon.set({xAlign: Clutter.ActorAlign.CENTER, yAlign: Clutter.ActorAlign.CENTER});
         // Same size and same room around it as the other icons.
-        const bin = new St.Bin({style_class: 'system-status-icon', child: icon});
+        const bin = new St.Bin({style_class: 'system-status-icon', child: icon, y_align: Clutter.ActorAlign.CENTER});
         bin.connect('style-changed', () => {
             const size = Math.round(bin.get_theme_node().get_length('icon-size'));
             icon.set_size(size, size);
