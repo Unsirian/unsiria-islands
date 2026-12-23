@@ -4,8 +4,9 @@ import GObject from 'gi://GObject';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {QuickMenuToggle, QuickSlider, QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
-import {CaffeineToggle, keepAwake} from './caffeine.js';
+import {CaffeineIndicator, CaffeineToggle, keepAwake} from './caffeine.js';
 import {BUTTONS, buttonGrid} from './lib/buttonGrid.js';
+import {Tooltip} from './tooltip.js';
 
 const KEY = 'quick-settings-buttons';
 const MENU_CLASS = 'unsiria-islands-round-menu';
@@ -52,10 +53,13 @@ export class QuickMenu {
         this._items = new Map();     // GNOME's items, in its order, with their column span
         this._gestures = new Map();
         this._gaps = [];
+        this._tooltip = new Tooltip();
 
         this._caffeine = new CaffeineToggle(this._iconsDir);
         this._caffeine.show();
         this._makeRound(this._caffeine);
+        this._cup = new CaffeineIndicator(this._caffeine);
+        this._quickSettings._indicators.add_child(this._cup);
 
         this._menu.box.add_style_class_name(MENU_CLASS);
         this._settings.connectObject(`changed::${KEY}`, () => this._queueArrange(), this);
@@ -153,6 +157,7 @@ export class QuickMenu {
                 .map(child => [SYSTEM_BUTTONS[child.constructor.name], child]));
             for (const button of this._system.values()) {
                 button.x_align = Clutter.ActorAlign.CENTER;
+                this._watchName(button, () => button.accessible_name);
                 this._watch(button);
             }
             this._batteryBinding = line.powerToggle.bind_property('visible', line, 'visible',
@@ -216,6 +221,7 @@ export class QuickMenu {
         item.add_style_class_name(ROUND_CLASS);
         item.x_align = Clutter.ActorAlign.CENTER;
         toggle._box.get_last_child().hide();
+        this._watchName(toggle, () => item.title);
         if (toggle === item)
             return;
 
@@ -226,7 +232,11 @@ export class QuickMenu {
         // GNOME's own click gesture answers to every button of the mouse, and cancels the others.
         const click = toggle.get_action(CLICK_GESTURE);
         click.required_button = Clutter.BUTTON_PRIMARY;
-        const open = () => item.menuEnabled && item.menu.open();
+        const open = () => {
+            this._tooltip.hide();
+            if (item.menuEnabled)
+                item.menu.open();
+        };
         const gestures = [
             new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY}),
             new Clutter.LongPressGesture(),
@@ -238,6 +248,13 @@ export class QuickMenu {
         this._gestures.set(item, gestures);
     }
 
+    // The name must not hide another button: above the first row, which Settings ends, and below
+    // the last one.
+    _watchName(button, name) {
+        const rowOf = actor => actor.get_transformed_position()[1];
+        this._tooltip.watch(button, name, () => rowOf(button) <= rowOf(this._system.get('settings')));
+    }
+
     _makeWide(item) {
         const toggle = this._toggleOf(item);
         if (!toggle)
@@ -245,6 +262,7 @@ export class QuickMenu {
         item.remove_style_class_name(ROUND_CLASS);
         item.x_align = Clutter.ActorAlign.FILL;
         toggle._box.get_last_child().show();
+        this._tooltip.unwatch(toggle);
         if (toggle === item)
             return;
         item._menuButton.disconnectObject(this);
@@ -265,6 +283,7 @@ export class QuickMenu {
         this._grid.disconnectObject(this);
         this._menu.box.remove_style_class_name(MENU_CLASS);
         this._gaps.forEach(gap => gap.destroy());
+        this._cup.destroy();
         this._caffeine.destroy();
         if (!Main.sessionMode.isLocked)
             keepAwake(false).catch(logError);
@@ -274,6 +293,8 @@ export class QuickMenu {
             const line = this._quickSettings._system._systemItem;
             this._batteryBinding.unbind();
             this._systemLine.forEach((child, index) => {
+                if ([...this._system.values()].includes(child))
+                    this._tooltip.unwatch(child);
                 if (child.get_parent() !== line.child) {
                     this._give(child, line.child);
                     child.x_align = Clutter.ActorAlign.FILL;
@@ -292,12 +313,15 @@ export class QuickMenu {
             this._place(item, span);
             this._grid.set_child_at_index(item, index++);
         }
+        this._tooltip.destroy();
+        this._tooltip = null;
         this._items = null;
         this._gestures = null;
         this._system = null;
         this._systemLine = null;
         this._lineMenu = null;
         this._caffeine = null;
+        this._cup = null;
         this._gaps = null;
     }
 }

@@ -1,5 +1,5 @@
 import {assertEqual} from './assert.js';
-import {capacity, downscale, refreshGroup, visibleArea} from '../unsiria-islands@unsiria/lib/blurArea.js';
+import {capacity, downscale, reducedArea, refreshGroup, visibleArea} from '../unsiria-islands@unsiria/lib/blurArea.js';
 
 const SCREEN = {width: 3440, height: 1440};
 // Repaint margin, then three blurs: A and B overlap, so do B and C, but not A and C.
@@ -10,6 +10,12 @@ const C = {x: 650, y: 450, width: 400, height: 300};
 const FAR = {x: 2000, y: 900, width: 400, height: 300};
 
 export const tests = {
+    'reduced area: starts on the grid of the screen and covers the whole area': () => assertEqual(
+        reducedArea({x: 603, y: 421, width: 700, height: 500}, 4),
+        {x: 600, y: 420, width: 176, height: 126}),
+    'reduced area already on the grid: nothing added': () => assertEqual(
+        reducedArea({x: 600, y: 420, width: 700, height: 500}, 4),
+        {x: 600, y: 420, width: 175, height: 125}),
     'area fully on screen: expanded to whole pixels': () => assertEqual(
         visibleArea({x: 100.4, y: 50.6, width: 400, height: 300}, SCREEN),
         {x: 100, y: 50, width: 401, height: 301}),

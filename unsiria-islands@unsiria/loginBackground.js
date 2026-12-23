@@ -70,6 +70,8 @@ export class LoginBackground {
             const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
             await renderLoginImage(wallpaper.get_path(), `${DIR}/background.jpg`, screen, scale, cancellable);
             await renderSharpImage(wallpaper.get_path(), `${DIR}/wallpaper.jpg`, screen, cancellable);
+            // It shows the old wallpaper through its glass; the next session makes a new one.
+            GLib.unlink(`${DIR}/dock.png`);
             source.replace_contents(new TextEncoder().encode(key), null, false,
                 Gio.FileCreateFlags.REPLACE_DESTINATION, null);
             const ms = Math.round((GLib.get_monotonic_time() - start) / 1000);

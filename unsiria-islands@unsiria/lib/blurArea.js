@@ -18,6 +18,20 @@ export function downscale(width, height) {
     return Math.min(width, height) >= 64 ? 4 : 2;
 }
 
+// `area` once downscaled `reduction` times: its size, and where it starts on screen. It starts on a
+// multiple of `reduction`: a same spot of the screen always gives the same pixels, wherever the
+// area over it has moved, otherwise what lies behind a moving glass shimmers.
+export function reducedArea(area, reduction) {
+    const x = Math.floor(area.x / reduction) * reduction;
+    const y = Math.floor(area.y / reduction) * reduction;
+    return {
+        x,
+        y,
+        width: Math.ceil((area.x + area.width - x) / reduction),
+        height: Math.ceil((area.y + area.height - y) / reduction),
+    };
+}
+
 // Side of the working buffers, kept from one frame to the next: grown in steps when a
 // larger window shows up, never shrunk, so that none is recreated during a resize.
 export function capacity(needed, current) {

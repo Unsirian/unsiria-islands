@@ -2,7 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 
-import {QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
+import {QuickToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 // "The session must not be seen as idle": no dimmed screen, no lock, no automatic suspend.
 const INHIBIT_IDLE = 8;
@@ -50,5 +50,16 @@ class CaffeineToggle extends QuickToggle {
             syncIcon();
             keepAwake(this.checked).catch(logError);
         });
+    }
+});
+
+// The cup in the island, next to power, network and sound, while Caffeine is on.
+export const CaffeineIndicator = GObject.registerClass(
+class CaffeineIndicator extends SystemIndicator {
+    _init(toggle) {
+        super._init();
+        const icon = this._addIndicator();
+        toggle.bind_property('gicon', icon, 'gicon', GObject.BindingFlags.SYNC_CREATE);
+        toggle.bind_property('checked', icon, 'visible', GObject.BindingFlags.SYNC_CREATE);
     }
 });

@@ -55,6 +55,12 @@
   -minimum-hpadding: 4px;
 }
 
+/* GNOME adds 10 px on each side of the icon itself, on top of the padding of its button. */
+#panel.unsiria-islands-panel #panelCenter .unsiria-islands-tray .system-status-icon {
+  padding: 0;
+  margin: 0;
+}
+
 /* Hover and open menu: Macchiato light veil instead of GNOME's white, at the same
    strengths as in the dock and the menus. */
 #panel.unsiria-islands-panel #panelCenter .panel-button:hover,

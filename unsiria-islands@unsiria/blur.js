@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {capacity, downscale, refreshGroup, visibleArea} from './lib/blurArea.js';
+import {capacity, downscale, reducedArea, refreshGroup, visibleArea} from './lib/blurArea.js';
 
 export const BLUR_RADIUS = 30;
 // Slightly dimmed: a white window behind does not wash out the glass.
@@ -27,8 +27,32 @@ const PADDING = 40;
 const REFRESH_INTERVAL = 16;
 // Clutter repaints a few more pixels than the requested rectangle.
 const REDRAW_MARGIN = 4;
+// An actor that moved further than this (in pixels) since its blur was made gets a new one at once.
+const MAX_SHIFT = 40;
 // Set on the actor when there is no blur behind it: its glass becomes opaque (stylesheet.css).
 const SOLID_CLASS = 'unsiria-islands-solid';
+
+// Downscaling before the blur: each pixel is the average of all those it replaces. Reading only
+// some of them made the text of a window shimmer behind a glass moving over it.
+// `reduce_max_*`: as `blur_max_*` below.
+const REDUCE_DECLARATIONS = `
+uniform float reduce_step_u;
+uniform float reduce_step_v;
+uniform float reduce_max_u;
+uniform float reduce_max_v;
+`;
+
+const REDUCE_CODE = `
+vec2 reduce_uv = cogl_tex_coord_in[0].xy;
+vec2 reduce_max = vec2(reduce_max_u, reduce_max_v);
+vec4 reduced = vec4(0.0);
+for (int i = 0; i < 4; i++) {
+    vec2 corner = vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0);
+    reduced += texture2D(cogl_sampler0,
+        clamp(reduce_uv + corner * vec2(reduce_step_u, reduce_step_v), vec2(0.0), reduce_max));
+}
+cogl_color_out = reduced * 0.25;
+`;
 
 // Two-pass gaussian blur (horizontal, then vertical), the same math as GNOME's
 // (clutter-blur.c), each pass into a working buffer: done straight onto the screen, the
@@ -69,8 +93,13 @@ cogl_color_out = blurred / gauss_total;
 
 // Last step: the blur is dimmed, its light parts toned down, then it is clipped to a rounded
 // rectangle. `shape_x`, `shape_y`: where the corner of the painted part sits within that
-// rectangle.
+// rectangle. `shape_shift_*`: how far the actor moved since the blur was made; the blur stays where
+// it was on screen, its last pixels stretched over the edge uncovered meanwhile.
 const SHAPE_DECLARATIONS = `
+uniform float shape_shift_u;
+uniform float shape_shift_v;
+uniform float shape_max_u;
+uniform float shape_max_v;
 uniform float shape_span_u;
 uniform float shape_span_v;
 uniform float shape_area_width;
@@ -86,13 +115,15 @@ uniform float shape_solid;
 `;
 
 const SHAPE_CODE = `
+vec4 shape_blur = texture2D(cogl_sampler0, clamp(cogl_tex_coord_in[0].xy + vec2(shape_shift_u, shape_shift_v),
+    vec2(0.0), vec2(shape_max_u, shape_max_v)));
 vec2 p = cogl_tex_coord_in[0].xy / vec2(shape_span_u, shape_span_v)
     * vec2(shape_area_width, shape_area_height) + vec2(shape_x, shape_y);
 vec2 half_size = vec2(shape_width, shape_height) * 0.5;
 vec2 q = abs(p - half_size) - (half_size - vec2(shape_radius));
 float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - shape_radius;
 float inside = clamp(0.5 - d, 0.0, 1.0) * shape_opacity;
-vec3 shape_color = cogl_color_out.rgb * shape_brightness;
+vec3 shape_color = shape_blur.rgb * shape_brightness;
 float shape_lightness = dot(shape_color, vec3(0.2126, 0.7152, 0.0722));
 if (shape_lightness > ${KNEE.toFixed(2)}) {
     float excess = shape_lightness - ${KNEE.toFixed(2)};
@@ -114,7 +145,7 @@ class BlurBuffers {
         this._sent = new WeakMap();
         // Used to fill a working buffer: nothing is painted with it.
         this.blank = Cogl.Pipeline.new(this._context);
-        this.reduce = this._pipeline();
+        this.reduce = this._pipeline(REDUCE_DECLARATIONS, REDUCE_CODE);
         this.horizontal = this._pipeline(BLUR_DECLARATIONS, BLUR_CODE);
         this.vertical = this._pipeline(BLUR_DECLARATIONS, BLUR_CODE);
         this.shape = this._pipeline(SHAPE_DECLARATIONS, SHAPE_CODE);
@@ -323,37 +354,45 @@ class BackgroundBlur extends Clutter.Effect {
         const scaleX = box.width / actorWidth;
         const scaleY = box.height / actorHeight;
         const reduction = downscale(area.width, area.height);
-        const reducedWidth = Math.ceil(area.width / reduction);
-        const reducedHeight = Math.ceil(area.height / reduction);
+        const reduced = reducedArea(area, reduction);
         if (view)
-            kept = this._keptFor(framebuffer, view, reducedWidth, reducedHeight);
+            kept = this._keptFor(framebuffer, view, reduced.width, reduced.height);
 
         // Redone if asked, or if the actor changed size. In both cases this paint covers the whole
         // actor: the screen read underneath is up to date everywhere. An actor that only moved
-        // (a window being dragged, a sliding island) or faded takes its kept blur along: it is
-        // refreshed shortly, like when something moves behind it. Redone on every frame, a
-        // window dragged on a 360 Hz display doubled the desktop's work.
+        // (a window being dragged, a sliding island) or faded keeps its blur, which stays in place
+        // on screen while the actor slides over it: it is refreshed shortly, like when something
+        // moves behind it. Redone on every frame, a window dragged on a 360 Hz display doubled the
+        // desktop's work; taken along by the window, what lies behind seemed to shake.
         // `areaKey`: the blurred area, then what its blur depends on besides its place on screen.
         const areaKey = [area.x, area.y, area.width, area.height, area.x - box.x, area.y - box.y, scaleX];
         const sameShape = kept?.area.length && areaKey.every((value, i) => i < 2 || value === kept.area[i]);
-        if (!kept || kept.stale || !sameShape) {
+        const moved = kept?.blurred && Math.max(Math.abs(area.x - kept.blurred.x), Math.abs(area.y - kept.blurred.y));
+        if (!kept || kept.stale || !sameShape || moved > MAX_SHIFT) {
             // GNOME blurs with a standard deviation equal to half the requested radius.
-            this._blur(node, framebuffer, area, reduction, this.radius * scaleX / 2 / reduction, kept?.framebuffer);
+            this._blur(node, framebuffer, area, reduction, reduced, this.radius * scaleX / 2 / reduction, kept?.framebuffer);
+            if (kept)
+                kept.blurred = reduced;
         } else {
             pool.ask(this);
         }
 
         // The blur, dimmed and clipped, is put on screen over the visible part of the actor.
         const shown = kept ?? {pipeline: buffers.shape, width: buffers.smallWidth, height: buffers.smallHeight};
-        shown.u = reducedWidth / shown.width;
-        shown.v = reducedHeight / shown.height;
+        shown.u = area.width / reduction / shown.width;
+        shown.v = area.height / reduction / shown.height;
         shown.rect = new Clutter.ActorBox({
             x1: (area.x - box.x) / scaleX,
             y1: (area.y - box.y) / scaleY,
             x2: (area.x - box.x + area.width) / scaleX,
             y2: (area.y - box.y + area.height) / scaleY,
         });
+        const blurred = kept?.blurred ?? reduced;
         buffers.setUniforms(shown.pipeline, {
+            shape_shift_u: (area.x - blurred.x) / reduction / shown.width,
+            shape_shift_v: (area.y - blurred.y) / reduction / shown.height,
+            shape_max_u: (blurred.width - 0.5) / shown.width,
+            shape_max_v: (blurred.height - 0.5) / shown.height,
             shape_span_u: shown.u,
             shape_span_v: shown.v,
             shape_area_width: area.width,
@@ -411,19 +450,17 @@ class BackgroundBlur extends Clutter.Effect {
 
     // The part `area` of the screen is copied, downscaled, then blurred in two passes into
     // `target` (the shared working buffer by default).
-    _blur(node, screen, area, reduction, sigma, target) {
+    _blur(node, screen, area, reduction, reduced, sigma, target) {
         const {buffers} = pool;
-        buffers.reserve(area.width, area.height);
-        const reducedWidth = Math.ceil(area.width / reduction);
-        const reducedHeight = Math.ceil(area.height / reduction);
-        const reducedBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: reducedWidth, y2: reducedHeight});
-        const u = reducedWidth / buffers.smallWidth;
-        const v = reducedHeight / buffers.smallHeight;
+        buffers.reserve(area.width + 2 * reduction, area.height + 2 * reduction);
+        const reducedBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: reduced.width, y2: reduced.height});
+        const u = reduced.width / buffers.smallWidth;
+        const v = reduced.height / buffers.smallHeight;
         // `blur_max_*`: last texel of the working buffer that holds the area to blur.
         const blur = {
             blur_sigma: sigma,
-            blur_max_u: (reducedWidth - 0.5) / buffers.smallWidth,
-            blur_max_v: (reducedHeight - 0.5) / buffers.smallHeight,
+            blur_max_u: (reduced.width - 0.5) / buffers.smallWidth,
+            blur_max_v: (reduced.height - 0.5) / buffers.smallHeight,
         };
 
         // 1. The screen, where the actor is.
@@ -431,9 +468,18 @@ class BackgroundBlur extends Clutter.Effect {
         source.add_blit_rectangle(area.x, area.y, 0, 0, area.width, area.height);
         this._fill(node, buffers.full, source);
 
-        // 2. It is downscaled.
+        // 2. It is downscaled, along the grid of the screen.
+        buffers.setUniforms(buffers.reduce, {
+            reduce_step_u: reduction / 4 / buffers.width,
+            reduce_step_v: reduction / 4 / buffers.height,
+            reduce_max_u: (area.width - 0.5) / buffers.width,
+            reduce_max_v: (area.height - 0.5) / buffers.height,
+        });
+        const left = reduced.x - area.x;
+        const top = reduced.y - area.y;
         const reduce = Clutter.PipelineNode.new(buffers.reduce);
-        reduce.add_texture_rectangle(reducedBox, 0, 0, area.width / buffers.width, area.height / buffers.height);
+        reduce.add_texture_rectangle(reducedBox, left / buffers.width, top / buffers.height,
+            (left + reduced.width * reduction) / buffers.width, (top + reduced.height * reduction) / buffers.height);
         this._fill(node, buffers.small, reduce);
 
         // 3. Horizontal blur, then vertical.

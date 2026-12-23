@@ -1,3 +1,5 @@
+import St from 'gi://St';
+
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -38,10 +40,16 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
         // one at the end: `_indicators` keeps GNOME's own order, to put it back on disable.
         const {quickSettings} = panel.statusArea;
         const indicators = quickSettings._indicators;
+        if (Main.layoutManager._startingUp && !quickSettings._system)
+            this._addFirstIcons(indicators);
         this._indicators = indicators.get_children();
         indicators.connectObject(
             'child-added', (_box, indicator) => {
                 this._indicators.push(indicator);
+                if (quickSettings._system) {
+                    this._firstIcons?.destroy();
+                    this._firstIcons = null;
+                }
                 this._orderIndicators();
             },
             'child-removed', (_box, indicator) => {
@@ -71,6 +79,15 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
         panel._centerBox.connectObject('notify::width', () => this._fitToContent(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this._fitToContent(), this);
         this._fitToContent();
+    }
+
+    // GNOME's icons come a moment after the first image: the usual three meanwhile, so that the
+    // island looks as it did on the desktop.
+    _addFirstIcons(indicators) {
+        this._firstIcons = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
+        for (const name of ['system-shutdown', 'network-wired', 'audio-volume-high'])
+            this._firstIcons.add_child(new St.Icon({style_class: 'system-status-icon', icon_name: `${name}-symbolic`}));
+        indicators.add_child(this._firstIcons);
     }
 
     // Puts `child`, taken from `box` (left or right) at position `index`, into the island.
@@ -164,6 +181,8 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
         // Quick Settings icons back in GNOME's order, and its buttons back.
         const {quickSettings} = panel.statusArea;
         quickSettings._indicators.disconnectObject(this);
+        this._firstIcons?.destroy();
+        this._firstIcons = null;
         this._indicators.filter(indicator => indicator.get_parent() === quickSettings._indicators)
             .forEach((indicator, index) => quickSettings._indicators.set_child_at_index(indicator, index));
         this._indicators = null;

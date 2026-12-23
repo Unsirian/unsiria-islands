@@ -7,6 +7,13 @@
 
 #panel.unsiria-islands-panel #panelCenter {
   padding: 0;
+  border-radius: 16px;
+  transition-duration: 250ms;
+}
+
+/* On the way from and to the desktop, the glass of its island (handoff.js). */
+#panel.unsiria-islands-panel.unsiria-islands-glass #panelCenter {
+  background-color: rgba(30, 32, 48, 0.4);
 }
 
 /* The clock already carries its hover pill: without the button margin around it. */
