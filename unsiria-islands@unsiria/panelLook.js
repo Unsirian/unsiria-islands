@@ -58,12 +58,6 @@ export class PanelLook {
         panel.statusArea.quickSettings.menu._overlay.connectObject('child-added', () => this._styleSubmenus(), this);
         this._styleSubmenus();
 
-        // Tidied Quick Settings. GNOME fills them lazily at session startup: what arrives after
-        // the extension is enabled is removed too.
-        this._hiddenToggles = new Map();
-        panel.statusArea.quickSettings.menu._grid.connectObject('child-added', () => this._hideToggles(), this);
-        this._hideToggles();
-
         // Menus (Quick Settings, calendar) centered below the island.
         const {setPosition} = BoxPointer.BoxPointer.prototype;
         this._centered = [panel.statusArea.quickSettings.menu, panel.statusArea.dateMenu.menu]
@@ -170,23 +164,6 @@ export class PanelLook {
         }
     }
 
-    // Without Night Light, Dark Style, Do Not Disturb or the screenshot button.
-    _hideToggles() {
-        const quickSettings = Main.panel.statusArea.quickSettings;
-        const items = [quickSettings._nightLight, quickSettings._darkMode, quickSettings._doNotDisturb]
-            .flatMap(indicator => indicator?.quickSettingsItems ?? []);
-        const systemButtons = quickSettings._system?._systemItem?.child?.get_children() ?? [];
-        items.push(...systemButtons.filter(button => button.constructor.name === 'ScreenshotItem'));
-
-        for (const item of items) {
-            if (this._hiddenToggles.has(item))
-                continue;
-            // Original visibility kept: Night Light is already hidden on a display that does not support it.
-            this._hiddenToggles.set(item, item.visible);
-            item.hide();
-        }
-    }
-
     _fitToContent() {
         const monitor = Main.layoutManager.primaryMonitor;
         if (!monitor)
@@ -225,11 +202,7 @@ export class PanelLook {
             .forEach((indicator, index) => indicators.set_child_at_index(indicator, index));
         this._indicators = null;
 
-        panel.statusArea.quickSettings.menu._grid.disconnectObject(this);
         panel.statusArea.quickSettings.menu._overlay.disconnectObject(this);
-        for (const [toggle, visible] of this._hiddenToggles ?? [])
-            toggle.visible = visible;
-        this._hiddenToggles = null;
 
         for (const boxPointer of this._centered ?? [])
             delete boxPointer.setPosition;

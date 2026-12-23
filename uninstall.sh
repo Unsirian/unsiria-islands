@@ -58,10 +58,14 @@ gnome-extensions uninstall "$UUID" 2>/dev/null || true
 if [ -d "$DATA/gnome-shell/extensions/$UUID" ]; then
     problems+=("extension still there: remove it with gnome-extensions uninstall $UUID")
 fi
-dconf reset /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate || true
+for key in variable-refresh-rate quick-settings-buttons; do
+    dconf reset "/org/gnome/shell/extensions/unsiria-islands/$key" || true
+done
 reset_setting org.gnome.shell always-show-log-out true
 take_back "$CONFIG/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf" \
     "session/org.gnome.Shell@.service.d/unsiria-logout.conf"
+systemctl --user disable --now unsiria-keep-screen.service 2>/dev/null || true
+take_back "$CONFIG/systemd/user/unsiria-keep-screen.service" session/unsiria-keep-screen.service
 systemctl --user daemon-reload 2>/dev/null || true
 
 echo "2/5 App colors"

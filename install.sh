@@ -94,13 +94,64 @@ case "$screens" in
         dconf write /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate "'$vrr'"
         ;;
 esac
+# The buttons of Quick Settings. Enter keeps the answer in capitals: at first the usual choice,
+# then yours when the script is run again.
+buttons_key=/org/gnome/shell/extensions/unsiria-islands/quick-settings-buttons
+chosen=$(dconf read "$buttons_key" 2>/dev/null || true)
+case "$chosen" in
+    "["*|"@as"*) ;;
+    *) chosen="['network', 'bluetooth', 'power-mode', 'airplane-mode', 'do-not-disturb', 'caffeine', 'keyboard-backlight', 'auto-rotate']" ;;
+esac
+echo "Quick Settings: which buttons do you want below the sound and brightness sliders?"
+echo "Settings and Power Off are always there. A button your computer has no use for stays hidden."
+buttons=
+while IFS='|' read -r name label <&3; do
+    case "$chosen" in *"'$name'"*) usual=yes hint="Y/n" ;; *) usual=no hint="y/N" ;; esac
+    printf '  %s? [%s] ' "$label" "$hint"
+    answer=
+    read -r answer || true
+    case "${answer:-$usual}" in [yY]*) buttons+="${buttons:+, }'$name'" ;; esac
+done 3<<'EOF'
+network|Network (wired, Wi-Fi, VPN)
+bluetooth|Bluetooth
+power-mode|Power mode (saver, balanced, performance)
+airplane-mode|Airplane mode
+do-not-disturb|Do Not Disturb
+caffeine|Caffeine, a cup that keeps the computer awake
+night-light|Night Light
+dark-style|Dark Style
+screenshot|Screenshot
+lock|Lock the screen
+keyboard-backlight|Keyboard backlight
+auto-rotate|Automatic screen rotation
+EOF
+echo
+dconf write "$buttons_key" "@as [$buttons]"
 # With a single account, GNOME hides "Log Out" in the power menu.
 gsettings set org.gnome.shell always-show-log-out true
 # Logging out with an X11 window open (a Wine game, for example) froze for 5 s: systemd now
 # stops GNOME Shell alone, which closes Xwayland itself (see the file for the details).
 put "session/org.gnome.Shell@.service.d/unsiria-logout.conf" \
     "$CONFIG/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf"
-systemctl --user daemon-reload 2>/dev/null || true
+# Between the session and the login screen, nobody holds the graphics card for a moment: the
+# kernel changes the screen mode, and the monitor goes black twice. See the file for the details.
+keep_screen=unsiria-keep-screen.service
+echo "Keep the screen on when you log out? Without this, the monitor may go black for a few seconds"
+echo "before the login screen. A tiny program, asleep the rest of the time, prevents it. [Y/n]"
+read -r answer || true
+case "${answer:-}" in
+    [nN]*)
+        systemctl --user disable --now "$keep_screen" 2>/dev/null || true
+        rm -f "$CONFIG/systemd/user/$keep_screen"
+        systemctl --user daemon-reload 2>/dev/null || true
+        ;;
+    *)
+        put "session/$keep_screen" "$CONFIG/systemd/user/$keep_screen"
+        systemctl --user daemon-reload 2>/dev/null || true
+        systemctl --user enable --now "$keep_screen" 2>/dev/null ||
+            problems+=("screen not kept on at logout: the service $keep_screen did not start")
+        ;;
+esac
 
 echo "2/5 App colors (Catppuccin Macchiato)"
 for version in gtk-4.0 gtk-3.0; do

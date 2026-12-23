@@ -6,6 +6,11 @@
       <summary>Window button layout before the extension added minimize and maximize</summary>
       <description>Restored when the extension is disabled, even after a logout or a reboot. Empty when nothing needs restoring.</description>
     </key>
+    <key name="quick-settings-buttons" type="as">
+      <default>['network', 'bluetooth', 'power-mode', 'airplane-mode', 'do-not-disturb', 'caffeine', 'keyboard-backlight', 'auto-rotate']</default>
+      <summary>Buttons of Quick Settings</summary>
+      <description>Any of: network, bluetooth, power-mode, airplane-mode, do-not-disturb, caffeine, night-light, dark-style, screenshot, lock, keyboard-backlight, auto-rotate. GNOME still hides a button your computer has no hardware for. Settings, Power Off, the sound and brightness sliders and the buttons of other extensions are always there.</description>
+    </key>
     <key name="variable-refresh-rate" type="s">
       <choices>
         <choice value="system"/>

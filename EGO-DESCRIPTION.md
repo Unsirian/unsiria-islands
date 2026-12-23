@@ -12,7 +12,8 @@ Unsiria Islands turns the GNOME top bar and dash into two floating, translucent 
 • High Contrast: with GNOME's High Contrast setting on, the island, the dock, menus and notifications turn opaque with a light outline, and translucent app windows get a plain background instead of the blur.
 • Real blur behind apps: when their theme makes app windows translucent, they blur what is really behind them, other windows included: GNOME (libadwaita) apps, older GTK 3 apps and Qt apps with a translucent Kvantum theme.
 • Rounded corners everywhere: windows that are square or only rounded at the top (Qt, browsers, older apps, windowed games…) get the same rounded corners as GNOME apps.
-• Tidy Quick Settings: Night Light, Dark Style, Do Not Disturb and the screenshot button are removed.
+• Round Quick Settings: the sound and brightness sliders first, then round buttons, with Settings at the right end and Power Off below it. You choose which of GNOME's buttons you keep. A right click or a long press opens the list behind a button (networks, power modes…).
+• Caffeine: a cup among those buttons keeps the computer awake for as long as it is on.
 • Minimize and maximize buttons on every window.
 • Starts on the desktop instead of the overview.
 • Login and lock screens: installed with the Unsiria pack, the login screen shows your own wallpaper, blurred and dimmed like the lock screen, and follows it when you change it; both screens get the same island as the desktop. On its own, the extension leaves these screens untouched.

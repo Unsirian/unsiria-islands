@@ -409,6 +409,34 @@
   background-color: rgba(24, 25, 38, 0.25);
 }
 
+/* Quick Settings: round buttons, all of the size of Settings and Power Off. Their colors and
+ * states are those of the other buttons, above. */
+.unsiria-islands-round-menu .quick-settings-grid {
+  min-width: 324px;   /* divides into whole pixels, whatever the number of columns */
+  spacing-rows: 14px;
+}
+
+.unsiria-islands-round-menu .quick-settings-grid > .icon-button,
+.unsiria-islands-round-menu .quick-settings-grid .unsiria-islands-round .quick-toggle,
+.unsiria-islands-round-menu .quick-settings-grid .quick-toggle.unsiria-islands-round {
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  border-radius: 999px;
+}
+
+.unsiria-islands-round-menu .unsiria-islands-round,
+.unsiria-islands-round-menu .unsiria-islands-round .quick-toggle {
+  min-width: 0;
+  min-height: 0;
+}
+
+.unsiria-islands-round-menu .unsiria-islands-round .quick-toggle > StBoxLayout,
+.unsiria-islands-round-menu .quick-toggle.unsiria-islands-round > StBoxLayout {
+  padding: 0;
+  spacing: 0;
+}
+
 .unsiria-islands-menu .slider {
   -barlevel-active-background-color: #8aadf4;
   -barlevel-background-color: rgba(202, 211, 245, 0.15);

@@ -1,0 +1,303 @@
+import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {QuickMenuToggle, QuickSlider, QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
+
+import {CaffeineToggle, keepAwake} from './caffeine.js';
+import {BUTTONS, buttonGrid} from './lib/buttonGrid.js';
+
+const KEY = 'quick-settings-buttons';
+const MENU_CLASS = 'unsiria-islands-round-menu';
+const ROUND_CLASS = 'unsiria-islands-round';
+// Named so by GNOME (st-button.c).
+const CLICK_GESTURE = 'StButton click gesture';
+
+// Our button names: the Quick Settings field that holds each button…
+const FIELDS = {
+    _network: 'network',
+    _bluetooth: 'bluetooth',
+    _powerProfiles: 'power-mode',
+    _rfkill: 'airplane-mode',
+    _doNotDisturb: 'do-not-disturb',
+    _nightLight: 'night-light',
+    _darkMode: 'dark-style',
+    _backlight: 'keyboard-backlight',
+    _autoRotate: 'auto-rotate',
+};
+// … or, for the first line of GNOME's menu, its class.
+const SYSTEM_BUTTONS = {
+    ScreenshotItem: 'screenshot',
+    SettingsItem: 'settings',
+    LockItem: 'lock',
+    ShutdownItem: 'power',
+};
+
+// Quick Settings: the sliders first, then round buttons, those chosen in our settings, with
+// Settings at the right end and Power Off below it. They are GNOME's own buttons, moved and
+// made round: a click does what it did, a right click or a long press opens the list of those
+// that have one (networks, power modes…).
+export class QuickMenu {
+    constructor(settings, dir) {
+        this._settings = settings;
+        this._iconsDir = dir.get_child('icons');
+    }
+
+    enable() {
+        this._quickSettings = Main.panel.statusArea.quickSettings;
+        this._menu = this._quickSettings.menu;
+        this._grid = this._menu._grid;
+        this._layout = this._grid.layout_manager;
+        this._columns = this._layout.nColumns;
+        this._items = new Map();     // GNOME's items, in its order, with their column span
+        this._gestures = new Map();
+        this._gaps = [];
+
+        this._caffeine = new CaffeineToggle(this._iconsDir);
+        this._caffeine.show();
+        this._makeRound(this._caffeine);
+
+        this._menu.box.add_style_class_name(MENU_CLASS);
+        this._settings.connectObject(`changed::${KEY}`, () => this._queueArrange(), this);
+        // GNOME fills the menu lazily at session startup, other extensions add to it later.
+        this._grid.connectObject('child-added', () => this._queueArrange(), this);
+        this._queueArrange();
+    }
+
+    // Once per batch of changes, when GNOME is done with them.
+    _queueArrange() {
+        if (this._queued || this._arranging)
+            return;
+        this._queued = true;
+        Promise.resolve().then(() => {
+            this._queued = false;
+            if (!this._items || !this._quickSettings._system)
+                return;
+            this._arranging = true;
+            this._arrange();
+        }).catch(logError).finally(() => (this._arranging = false));
+    }
+
+    _arrange() {
+        this._adoptItems();
+
+        const chosen = this._settings.get_strv(KEY);
+        const names = this._names();
+        const sliders = [];
+        const wide = [];
+        const buttons = [];
+        for (const [item, span] of this._items) {
+            if (item instanceof QuickSlider)
+                sliders.push(item);
+            else if (span > 1)
+                wide.push(item);
+            else if (!names.has(item) || chosen.includes(names.get(item)))
+                buttons.push(item);
+            else
+                this._take(item);
+        }
+        for (const [name, button] of this._system) {
+            if (chosen.includes(name))
+                buttons.push(button);
+            else if (BUTTONS.includes(name))
+                this._take(button);
+        }
+        if (chosen.includes('caffeine'))
+            buttons.push(this._caffeine);
+        else
+            this._take(this._caffeine);
+        // Those of other extensions come last.
+        const rank = button => names.has(button) ? BUTTONS.indexOf(names.get(button)) : BUTTONS.length;
+        buttons.sort((a, b) => rank(a) - rank(b));
+
+        const visible = buttons.filter(button => button.visible);
+        const {columns, cells} = buttonGrid(visible.length);
+        this._layout.nColumns = columns;
+        this._gaps.forEach(gap => gap.destroy());
+        this._gaps = [];
+        const line = cells.map(cell => {
+            if (typeof cell === 'number')
+                return visible[cell];
+            if (typeof cell === 'string')
+                return this._system.get(cell);
+            const gap = new Clutter.Actor();
+            gap.show();
+            this._gaps.push(gap);
+            this._place(gap, cell.gap);
+            return gap;
+        });
+
+        // The battery stays in GNOME's first line, now below the sliders; apps running in the
+        // background stay at the bottom.
+        const {_systemItem: battery} = this._quickSettings._system;
+        const order = [
+            ...sliders, battery, ...line,
+            ...buttons.filter(button => !button.visible),
+            ...wide.filter(item => item !== battery),
+        ];
+        order.forEach((item, index) => {
+            if (!this._gaps.includes(item))
+                this._place(item, sliders.includes(item) || wide.includes(item) ? columns : 1);
+            this._grid.set_child_at_index(item, index);
+        });
+    }
+
+    // GNOME's items that arrived since the last time.
+    _adoptItems() {
+        // Its first line is opened: each of its buttons gets a cell of its own.
+        if (!this._system) {
+            const line = this._quickSettings._system._systemItem;
+            this._systemLine = line.child.get_children();
+            this._system = new Map(this._systemLine
+                .filter(child => child.constructor.name in SYSTEM_BUTTONS)
+                .map(child => [SYSTEM_BUTTONS[child.constructor.name], child]));
+            for (const button of this._system.values()) {
+                button.x_align = Clutter.ActorAlign.CENTER;
+                this._watch(button);
+            }
+            this._batteryBinding = line.powerToggle.bind_property('visible', line, 'visible',
+                GObject.BindingFlags.SYNC_CREATE);
+            // The menu of Power Off, whose button has left that line.
+            this._lineMenu = line.menu;
+            line.menu = null;
+        }
+
+        const ours = [...this._system.values(), this._caffeine, ...this._gaps, this._layout._overlay];
+        for (const item of this._grid.get_children()) {
+            if (ours.includes(item) || this._items.has(item))
+                continue;
+            this._items.set(item, this._layout.get_child_meta(this._grid, item).columnSpan);
+            this._makeRound(item);
+            this._watch(item);
+        }
+    }
+
+    _watch(item) {
+        item.connectObject(
+            'notify::visible', () => this._queueArrange(),
+            'destroy', () => {
+                this._items?.delete(item);
+                this._gestures?.delete(item);
+            },
+            this);
+    }
+
+    _names() {
+        const names = new Map([[this._caffeine, 'caffeine']]);
+        for (const [field, name] of Object.entries(FIELDS))
+            this._quickSettings[field]?.quickSettingsItems.forEach(item => names.set(item, name));
+        this._system.forEach((button, name) => names.set(button, name));
+        return names;
+    }
+
+    _take(item) {
+        item.get_parent()?.remove_child(item);
+    }
+
+    // Clutter shows an actor that gets a parent: a button hidden by GNOME must stay so.
+    _give(item, parent) {
+        const {visible} = item;
+        this._take(item);
+        parent.add_child(item);
+        item.visible = visible;
+    }
+
+    _place(item, span) {
+        if (item.get_parent() !== this._grid)
+            this._give(item, this._grid);
+        this._layout.child_set_property(this._grid, item, 'column-span', span);
+    }
+
+    // The icon alone, in a circle: the text is hidden, but still read out by screen readers.
+    _makeRound(item) {
+        const toggle = this._toggleOf(item);
+        if (!toggle)
+            return;
+        item.add_style_class_name(ROUND_CLASS);
+        item.x_align = Clutter.ActorAlign.CENTER;
+        toggle._box.get_last_child().hide();
+        if (toggle === item)
+            return;
+
+        // The arrow that opens its list goes too: right click and long press instead.
+        const arrow = item._menuButton;
+        arrow.connectObject('notify::visible', () => arrow.hide(), this);
+        arrow.hide();
+        // GNOME's own click gesture answers to every button of the mouse, and cancels the others.
+        const click = toggle.get_action(CLICK_GESTURE);
+        click.required_button = Clutter.BUTTON_PRIMARY;
+        const open = () => item.menuEnabled && item.menu.open();
+        const gestures = [
+            new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY}),
+            new Clutter.LongPressGesture(),
+        ];
+        for (const gesture of gestures) {
+            gesture.connect('recognize', open);
+            toggle.add_action(gesture);
+        }
+        this._gestures.set(item, gestures);
+    }
+
+    _makeWide(item) {
+        const toggle = this._toggleOf(item);
+        if (!toggle)
+            return;
+        item.remove_style_class_name(ROUND_CLASS);
+        item.x_align = Clutter.ActorAlign.FILL;
+        toggle._box.get_last_child().show();
+        if (toggle === item)
+            return;
+        item._menuButton.disconnectObject(this);
+        item._menuButton.visible = item.menuEnabled;
+        this._gestures.get(item).forEach(gesture => toggle.remove_action(gesture));
+        toggle.get_action(CLICK_GESTURE).required_button = 0;
+    }
+
+    // The part of a button that holds its icon and its text, or null.
+    _toggleOf(item) {
+        if (item instanceof QuickMenuToggle)
+            return item._box.get_first_child();
+        return item instanceof QuickToggle ? item : null;
+    }
+
+    disable() {
+        this._settings.disconnectObject(this);
+        this._grid.disconnectObject(this);
+        this._menu.box.remove_style_class_name(MENU_CLASS);
+        this._gaps.forEach(gap => gap.destroy());
+        this._caffeine.destroy();
+        if (!Main.sessionMode.isLocked)
+            keepAwake(false).catch(logError);
+
+        // Back into GNOME's first line, in their order.
+        if (this._system) {
+            const line = this._quickSettings._system._systemItem;
+            this._batteryBinding.unbind();
+            this._systemLine.forEach((child, index) => {
+                if (child.get_parent() !== line.child) {
+                    this._give(child, line.child);
+                    child.x_align = Clutter.ActorAlign.FILL;
+                    child.disconnectObject(this);
+                }
+                line.child.set_child_at_index(child, index);
+            });
+            line.menu = this._lineMenu;
+            line.show();
+        }
+        this._layout.nColumns = this._columns;
+        let index = 0;
+        for (const [item, span] of this._items) {
+            item.disconnectObject(this);
+            this._makeWide(item);
+            this._place(item, span);
+            this._grid.set_child_at_index(item, index++);
+        }
+        this._items = null;
+        this._gestures = null;
+        this._system = null;
+        this._systemLine = null;
+        this._lineMenu = null;
+        this._caffeine = null;
+        this._gaps = null;
+    }
+}

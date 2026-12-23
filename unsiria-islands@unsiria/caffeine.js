@@ -1,0 +1,54 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+
+import {QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
+
+// "The session must not be seen as idle": no dimmed screen, no lock, no automatic suspend.
+const INHIBIT_IDLE = 8;
+
+// Kept here rather than in the button: a screen lock turns extensions off, and a download
+// under way must not be cut by the suspend that would follow.
+let awake = false;
+let cookie = null;
+
+async function callSessionManager(method, params) {
+    const reply = await Gio.DBus.session.call('org.gnome.SessionManager', '/org/gnome/SessionManager',
+        'org.gnome.SessionManager', method, params, null, Gio.DBusCallFlags.NONE, -1, null);
+    return reply.deepUnpack()[0];
+}
+
+export async function keepAwake(wanted) {
+    awake = wanted;
+    if (awake && cookie === null) {
+        const granted = await callSessionManager('Inhibit',
+            new GLib.Variant('(susu)', ['unsiria-islands', 0, 'Caffeine is on', INHIBIT_IDLE]));
+        // Two clicks in a row: the first request may be answered after the second.
+        if (awake && cookie === null)
+            cookie = granted;
+        else
+            await callSessionManager('Uninhibit', new GLib.Variant('(u)', [granted]));
+    } else if (!awake && cookie !== null) {
+        const given = cookie;
+        cookie = null;
+        await callSessionManager('Uninhibit', new GLib.Variant('(u)', [given]));
+    }
+}
+
+// Keeps the computer awake while it is on. The cup is the one of the Caffeine extension
+// (https://github.com/eonpatapon/gnome-shell-extension-caffeine, GPL-2.0-or-later).
+export const CaffeineToggle = GObject.registerClass(
+class CaffeineToggle extends QuickToggle {
+    _init(iconsDir) {
+        super._init({title: 'Caffeine', toggleMode: true, checked: awake});
+        const syncIcon = () => {
+            const name = `caffeine-${this.checked ? 'on' : 'off'}-symbolic.svg`;
+            this.gicon = new Gio.FileIcon({file: iconsDir.get_child(name)});
+        };
+        syncIcon();
+        this.connect('notify::checked', () => {
+            syncIcon();
+            keepAwake(this.checked).catch(logError);
+        });
+    }
+});

@@ -10,6 +10,7 @@ import {Glass} from './glass.js';
 import {withMinMax} from './lib/buttons.js';
 import {LoginBackground} from './loginBackground.js';
 import {PanelLook} from './panelLook.js';
+import {QuickMenu} from './quickMenu.js';
 import {RefreshRate} from './refreshRate.js';
 import {SessionFade} from './sessionFade.js';
 import {Tray} from './tray.js';
@@ -32,6 +33,8 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._appIcons.enable();
         this._panelLook = new PanelLook();
         this._panelLook.enable();
+        this._quickMenu = new QuickMenu(this.getSettings(), this.dir);
+        this._quickMenu.enable();
         this._tray = new Tray();
         this._tray.enable();
         this._dock = new Dock();
@@ -86,6 +89,8 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._dock = null;
         this._tray?.disable();
         this._tray = null;
+        this._quickMenu?.disable();
+        this._quickMenu = null;
         this._panelLook?.disable();
         this._panelLook = null;
         this._sessionFade?.disable();

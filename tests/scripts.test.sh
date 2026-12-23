@@ -73,6 +73,45 @@ for case in ":fullscreen:Enter" "2:never:2" "3:always:3"; do
          grep -q "^Done" "$W/output"'
 done
 
+# The buttons of Quick Settings: twelve questions, in this order.
+BUTTONS_ENTER=$(printf '\n%.0s' {1..12}; echo x); BUTTONS_ENTER=${BUTTONS_ENTER%x}
+KEY=/org/gnome/shell/extensions/unsiria-islands/quick-settings-buttons
+USUAL="'network', 'bluetooth', 'power-mode', 'airplane-mode', 'do-not-disturb', 'caffeine', 'keyboard-backlight', 'auto-rotate'"
+KEEP=unsiria-keep-screen.service
+setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
+INSTALLED="gvfs-mtp" install
+check "install.sh asks for each button of Quick Settings, and keeps the usual ones on Enter" \
+    '[ "$(grep -oE "\? \[(Y/n|y/N)\] " "$W/output" | wc -l)" -eq 12 ] && grep -qxF "dconf write $KEY @as [$USUAL]" "$W/log"'
+check "install.sh and the extension agree on the usual buttons, and on every name" \
+    'grep -qF "<default>[$USUAL]</default>" "$ROOT/unsiria-islands@unsiria/schemas/org.gnome.shell.extensions.unsiria-islands.gschema.xml" &&
+     [ "$(sed -n "/^network|/,/^EOF/s/|.*//p" "$ROOT/install.sh")" = "$(sed -n "/BUTTONS = \[/,/\];/p" "$ROOT/unsiria-islands@unsiria/lib/buttonGrid.js" | grep -oE "'"'[a-z-]+'"'" | tr -d "'"'"'")" ]'
+check "install.sh sets up the service that keeps the screen on at logout, on Enter" \
+    'cmp -s "$ROOT/session/$KEEP" "$W/home/.config/systemd/user/$KEEP" && grep -qx "systemctl --user enable --now $KEEP" "$W/log"'
+
+setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
+mkdir -p "$W/home/.config/systemd/user"; cp "$ROOT/session/$KEEP" "$W/home/.config/systemd/user/"
+INSTALLED="gvfs-mtp" ANSWER="n
+n
+n
+n
+n
+y
+n
+n
+y
+n
+n
+n
+n" install
+check "install.sh keeps only the buttons you say yes to" 'grep -qxF "dconf write $KEY @as ['"'"'caffeine'"'"', '"'"'screenshot'"'"']" "$W/log"'
+check "install.sh removes the screen service when you say no to it" \
+    '[ ! -e "$W/home/.config/systemd/user/$KEEP" ] && grep -qx "systemctl --user disable --now $KEEP" "$W/log" && ! grep -q "enable --now" "$W/log"'
+
+setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
+printf '#!/bin/sh\necho "dconf $*" >> "%s"\n[ "$1" = read ] && echo "@as []"\nexit 0\n' "$W/log" > "$W/bin/dconf"
+INSTALLED="gvfs-mtp" install
+check "install.sh run again keeps your buttons on Enter, even none at all" 'grep -qxF "dconf write $KEY @as []" "$W/log"'
+
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="gvfs-mtp" install
 check "install.sh asks nothing when Ghostty is already there, and installs its config" \
@@ -141,7 +180,8 @@ check "install.sh tries to make the first login image, and runs to the end when 
     'grep -q "^Login screen: first image not made" "$W/output" && grep -q "^Done" "$W/output"'
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
-INSTALLED="gvfs-mtp" ANSWER=n install
+INSTALLED="gvfs-mtp" ANSWER="${BUTTONS_ENTER}
+n" install
 check "install.sh leaves your wallpaper alone when its own is declined" \
     '[ ! -e "$W/home/.local/share/backgrounds" ] && ! grep -q "desktop.background" "$W/log" && grep -q "^Done" "$W/output"'
 
@@ -232,7 +272,9 @@ check "uninstall.sh gives the home folder back as it was before install.sh, your
     '! cmp -s "$W/before" "$W/installed" && [ "$(home_files)" = "$(cat "$W/before")" ]'
 check "uninstall.sh resets every setting of the pack" \
     '[ -z "$(ls "$W/settings" | grep -vxE "org.gnome.shell.enabled-extensions|org.gnome.desktop.background.picture-options")" ] &&
-     grep -qx "dconf reset /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate" "$W/log"'
+     grep -qx "dconf reset /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate" "$W/log" &&
+     grep -qx "dconf reset $KEY" "$W/log"'
+check "uninstall.sh stops the service that keeps the screen on" 'grep -qx "systemctl --user disable --now $KEEP" "$W/log"'
 check "uninstall.sh removes both extensions and has the login screen restored, but removes no app" \
     'grep -qx "gnome-extensions uninstall unsiria-islands@unsiria" "$W/log" &&
      grep -qx "gnome-extensions disable unsiria-islands-login@unsiria" "$W/log" &&
