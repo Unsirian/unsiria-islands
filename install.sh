@@ -37,6 +37,27 @@ put() { # source target
     fi
     cp "$1" "$2"
 }
+# Windows of apps: a translucent version (.glass) and an opaque one. The extension puts the first
+# in place as it starts, each session begins with the second (session/…/unsiria-glass.conf).
+put_window() { # glass opaque target
+    local look=$2 version
+    if gnome-extensions list --active 2>/dev/null | grep -qx "$UUID"; then look=$1; fi
+    # One of ours, from this install or the last: nothing of yours to keep aside.
+    for version in "$1" "$2" "$3.glass" "$3.opaque"; do
+        ! cmp -s "$3" "$version" || rm "$3"
+    done
+    put "$look" "$3"
+    cp "$1" "$3.glass"
+    cp "$2" "$3.opaque"
+}
+# A question answered by yes or no. Enter gives the usual answer (y or n), in capitals.
+ask() { # question usual
+    local answer= hint=y/N
+    [ "$2" = n ] || hint=Y/n
+    echo "$1 [$hint]"
+    read -r answer || true
+    case "${answer:-$2}" in [yY]*) ;; *) return 1 ;; esac
+}
 has_adw_gtk3() {
     [ -d /usr/share/themes/adw-gtk3-dark ] || [ -d "$DATA/themes/adw-gtk3-dark" ]
 }
@@ -50,9 +71,7 @@ command -v kvantummanager >/dev/null || packages+=(kvantum)
 command -v qt6ct >/dev/null || packages+=(qt6ct)
 # Ghostty is offered, not imposed: without it, its config is skipped and the current terminal stays.
 if ! command -v ghostty >/dev/null && command -v pacman >/dev/null; then
-    echo "The Ghostty terminal is not installed. Install it with its Unsiria config? [Y/n]"
-    read -r answer || true
-    case "${answer:-}" in [nN]*) ;; *) packages+=(ghostty) ;; esac
+    ! ask "The Ghostty terminal is not installed. Install it with its Unsiria config?" y || packages+=(ghostty)
 fi
 command -v starship >/dev/null || packages+=(starship)
 if [ ${#packages[@]} -gt 0 ] && command -v pacman >/dev/null; then
@@ -75,12 +94,24 @@ enable_extension() {
 }
 
 echo "1/5 Unsiria Islands extension"
+settings=/org/gnome/shell/extensions/unsiria-islands
+updating=
+[ ! -d "$DATA/gnome-shell/extensions/$UUID" ] || updating=yes
+chosen=$(dconf read "$settings/quick-settings-buttons" 2>/dev/null || true)
+case "$chosen" in "["*|"@as"*) ;; *) chosen= ;; esac
+# To update, a single question: everything stays as you chose it.
+keep=
+if [ -n "$updating" ] && [ -n "$chosen" ] &&
+    ask "Keep what you chose last time (refresh rate, buttons, screen at logout, wallpaper)?" y; then
+    keep=yes
+fi
 gnome-extensions install --force "$UUID.shell-extension.zip"
 enable_extension "$UUID"
 # Variable refresh rate (VRR): the screen follows the frame rate of games. GNOME's own switch
 # puts it on the whole desktop, where some screens (OLED especially) flicker as the rate changes;
 # the extension can keep it for fullscreen apps. Asked only when a screen supports it.
-screens=$(gdbus call --session --dest org.gnome.Mutter.DisplayConfig --object-path /org/gnome/Mutter/DisplayConfig \
+screens=
+[ -n "$keep" ] || screens=$(gdbus call --session --dest org.gnome.Mutter.DisplayConfig --object-path /org/gnome/Mutter/DisplayConfig \
     --method org.gnome.Mutter.DisplayConfig.GetCurrentState 2>/dev/null || true)
 case "$screens" in
     *"+vrr'"*)
@@ -88,30 +119,18 @@ case "$screens" in
         echo "  1) Automatic: only for fullscreen games and videos, no flicker on the desktop"
         echo "  2) Never"
         echo "  3) Always, on the whole desktop"
-        echo "Your choice? [1]"
+        case "$(dconf read "$settings/variable-refresh-rate" 2>/dev/null || true)" in
+            "'never'") usual=2 ;; "'always'") usual=3 ;; *) usual=1 ;;
+        esac
+        echo "Your choice? [$usual]"
+        answer=
         read -r answer || true
-        case "${answer:-}" in 2*) vrr=never ;; 3*) vrr=always ;; *) vrr=fullscreen ;; esac
-        dconf write /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate "'$vrr'"
+        case "${answer:-$usual}" in 2*) vrr=never ;; 3*) vrr=always ;; *) vrr=fullscreen ;; esac
+        dconf write "$settings/variable-refresh-rate" "'$vrr'"
         ;;
 esac
-# The buttons of Quick Settings. Enter keeps the answer in capitals: at first the usual choice,
-# then yours when the script is run again.
-buttons_key=/org/gnome/shell/extensions/unsiria-islands/quick-settings-buttons
-chosen=$(dconf read "$buttons_key" 2>/dev/null || true)
-case "$chosen" in
-    "["*|"@as"*) ;;
-    *) chosen="['network', 'bluetooth', 'power-mode', 'airplane-mode', 'do-not-disturb', 'caffeine', 'keyboard-backlight', 'auto-rotate']" ;;
-esac
-echo "Quick Settings: which buttons do you want below the sound and brightness sliders?"
-echo "Settings and Power Off are always there. A button your computer has no use for stays hidden."
-buttons=
-while IFS='|' read -r name label <&3; do
-    case "$chosen" in *"'$name'"*) usual=yes hint="Y/n" ;; *) usual=no hint="y/N" ;; esac
-    printf '  %s? [%s] ' "$label" "$hint"
-    answer=
-    read -r answer || true
-    case "${answer:-$usual}" in [yY]*) buttons+="${buttons:+, }'$name'" ;; esac
-done 3<<'EOF'
+# The buttons of Quick Settings: the usual ones at first, then yours when the script is run again.
+buttons_table() { cat <<'EOF'
 network|Network (wired, Wi-Fi, VPN)
 bluetooth|Bluetooth
 power-mode|Power mode (saver, balanced, performance)
@@ -119,44 +138,65 @@ airplane-mode|Airplane mode
 do-not-disturb|Do Not Disturb
 caffeine|Caffeine, a cup that keeps the computer awake
 night-light|Night Light
-dark-style|Dark Style
 screenshot|Screenshot
 lock|Lock the screen
 keyboard-backlight|Keyboard backlight
 auto-rotate|Automatic screen rotation
 EOF
-echo
-dconf write "$buttons_key" "@as [$buttons]"
+}
+if [ -z "$keep" ]; then
+    wanted=${chosen:-"['network', 'bluetooth', 'power-mode', 'airplane-mode', 'do-not-disturb', 'caffeine', 'keyboard-backlight', 'auto-rotate']"}
+    echo "Quick Settings, below the sound and brightness sliders, will have these buttons:"
+    while IFS='|' read -r name label; do
+        case "$wanted" in *"'$name'"*) echo "  - $label" ;; esac
+    done < <(buttons_table)
+    echo "Settings and Power Off are always there. A button your computer has no use for stays hidden."
+    one_by_one=
+    ! ask "Choose them one by one instead?" n || one_by_one=yes
+    buttons=
+    while IFS='|' read -r name label <&3; do
+        case "$wanted" in *"'$name'"*) usual=y ;; *) usual=n ;; esac
+        if [ -n "$one_by_one" ]; then
+            if ask "  $label?" "$usual"; then usual=y; else usual=n; fi
+        fi
+        [ "$usual" = n ] || buttons+="${buttons:+, }'$name'"
+    done 3< <(buttons_table)
+    dconf write "$settings/quick-settings-buttons" "@as [$buttons]"
+fi
 # With a single account, GNOME hides "Log Out" in the power menu.
 gsettings set org.gnome.shell always-show-log-out true
 # Logging out with an X11 window open (a Wine game, for example) froze for 5 s: systemd now
 # stops GNOME Shell alone, which closes Xwayland itself (see the file for the details).
 put "session/org.gnome.Shell@.service.d/unsiria-logout.conf" \
     "$CONFIG/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf"
+# App windows start each session opaque: the extension makes them translucent (see the file).
+put "session/org.gnome.Shell@.service.d/unsiria-glass.conf" \
+    "$CONFIG/systemd/user/org.gnome.Shell@.service.d/unsiria-glass.conf"
 # Between the session and the login screen, nobody holds the graphics card for a moment: the
 # kernel changes the screen mode, and the monitor goes black twice. See the file for the details.
 keep_screen=unsiria-keep-screen.service
-echo "Keep the screen on when you log out? Without this, the monitor may go black for a few seconds"
-echo "before the login screen. A tiny program, asleep the rest of the time, prevents it. [Y/n]"
-read -r answer || true
-case "${answer:-}" in
-    [nN]*)
-        systemctl --user disable --now "$keep_screen" 2>/dev/null || true
-        rm -f "$CONFIG/systemd/user/$keep_screen"
-        systemctl --user daemon-reload 2>/dev/null || true
-        ;;
-    *)
-        put "session/$keep_screen" "$CONFIG/systemd/user/$keep_screen"
-        systemctl --user daemon-reload 2>/dev/null || true
-        systemctl --user enable --now "$keep_screen" 2>/dev/null ||
-            problems+=("screen not kept on at logout: the service $keep_screen did not start")
-        ;;
-esac
+# Without the service, whoever has already answered said no.
+usual=y
+[ -z "$chosen" ] || [ -e "$CONFIG/systemd/user/$keep_screen" ] || usual=n
+if [ -z "$keep" ]; then
+    echo "Without a tiny program, asleep the rest of the time, the monitor may go black for a few"
+    echo "seconds when you log out, before the login screen."
+    if ask "Keep the screen on when you log out?" "$usual"; then usual=y; else usual=n; fi
+fi
+if [ "$usual" = n ]; then
+    systemctl --user disable --now "$keep_screen" 2>/dev/null || true
+    rm -f "$CONFIG/systemd/user/$keep_screen"
+    systemctl --user daemon-reload 2>/dev/null || true
+else
+    put "session/$keep_screen" "$CONFIG/systemd/user/$keep_screen"
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user enable --now "$keep_screen" 2>/dev/null ||
+        problems+=("screen not kept on at logout: the service $keep_screen did not start")
+fi
 
 echo "2/5 App colors (Catppuccin Macchiato)"
 for version in gtk-4.0 gtk-3.0; do
-    put "gtk/$version/gtk.css" "$CONFIG/$version/gtk.css"
-    cp "gtk/$version/gtk.css.opaque" "$CONFIG/$version/gtk.css.opaque"
+    put_window "gtk/$version/gtk.css" "gtk/$version/gtk.css.opaque" "$CONFIG/$version/gtk.css"
 done
 # Text Editor paints the background of its text itself, from its color scheme: this one has
 # none, so the editing area keeps the translucent background of the other apps.
@@ -177,9 +217,9 @@ fi
 if command -v kvantummanager >/dev/null && command -v qt6ct >/dev/null; then
     theme=catppuccin-macchiato-blue
     put qt/Kvantum/kvantum.kvconfig "$CONFIG/Kvantum/kvantum.kvconfig"
-    for file in "$theme.kvconfig" "$theme.svg"; do
-        put "qt/Kvantum/$theme/$file" "$CONFIG/Kvantum/$theme/$file"
-    done
+    put "qt/Kvantum/$theme/$theme.svg" "$CONFIG/Kvantum/$theme/$theme.svg"
+    put_window "qt/Kvantum/$theme/$theme.kvconfig" "qt/Kvantum/$theme/$theme.kvconfig.opaque" \
+        "$CONFIG/Kvantum/$theme/$theme.kvconfig"
     put qt/qt6ct/qt6ct.conf "$CONFIG/qt6ct/qt6ct.conf"
     put qt/environment.d/unsiria-qt.conf "$CONFIG/environment.d/unsiria-qt.conf"
     systemctl --user set-environment QT_QPA_PLATFORMTHEME=qt6ct 2>/dev/null || true
@@ -194,12 +234,12 @@ if command -v kvantummanager >/dev/null && command -v qt6ct >/dev/null; then
 else
     # Without qt6ct, Qt reads the colors of older GTK apps and paints translucent ones in black.
     cp gtk/gtk-3.0/gtk.css.opaque "$CONFIG/gtk-3.0/gtk.css"
+    rm "$CONFIG/gtk-3.0/gtk.css.glass"
     echo "    Kvantum or qt6ct missing: older apps and Qt apps stay opaque."
 fi
 
 echo "3/5 Round icons (Tela Circle)"
 mkdir -p "$DATA/icons"
-rm -rf "$DATA/icons/Unsiria" "$DATA/icons/Unsiria-Carre" "$DATA/icons/Unsiria-Rond"   # older versions
 rm -rf "${DATA:?}/icons/$ICONS"
 cp -R "icons/$ICONS" "$DATA/icons/$ICONS"
 gtk-update-icon-cache -q "$DATA/icons/$ICONS" 2>/dev/null || true
@@ -208,6 +248,8 @@ gsettings set $INTERFACE icon-theme "$ICONS"
 echo "4/5 Terminal: Ghostty, fastfetch and prompt"
 if command -v ghostty >/dev/null; then
     put terminal/ghostty/config.ghostty "$CONFIG/ghostty/config.ghostty"
+    put_window terminal/ghostty/unsiria-window.glass terminal/ghostty/unsiria-window.opaque \
+        "$CONFIG/ghostty/unsiria-window"
 else
     echo "    Ghostty missing: its config is skipped, your current terminal stays in place."
 fi
@@ -217,22 +259,22 @@ put terminal/fish/conf.d/unsiria-starship.fish "$CONFIG/fish/conf.d/unsiria-star
 put terminal/starship.toml "$CONFIG/starship.toml"
 
 echo "5/5 Wallpaper, login and lock screens"
-# The wallpaper of the screenshots is offered, not imposed. It is set before the login image is
-# made below, which blurs whatever wallpaper you use.
-echo "Use the Unsiria wallpaper, two wolves under the moon? [Y/n]"
-read -r answer || true
-case "${answer:-}" in
-    [nN]*) ;;
-    *)
-        wallpaper="$DATA/backgrounds/unsiria-moonlit-wolves.jpg"
-        mkdir -p "$DATA/backgrounds"
-        cp wallpaper/unsiria-moonlit-wolves.jpg "$wallpaper"
-        gsettings set org.gnome.desktop.background picture-uri "file://$wallpaper"
-        gsettings set org.gnome.desktop.background picture-uri-dark "file://$wallpaper"
-        gsettings set org.gnome.desktop.background picture-options zoom
-        gsettings set org.gnome.desktop.screensaver picture-uri "file://$wallpaper"
-        ;;
-esac
+# The wallpaper of the screenshots is offered, not imposed: to update, Enter keeps yours. It is
+# set before the login image is made below, which blurs whatever wallpaper you use.
+wallpaper=$DATA/backgrounds/unsiria-moonlit-wolves.jpg
+usual=y
+[ -z "$updating" ] || usual=n
+if [ "$(gsettings get org.gnome.desktop.background picture-uri 2>/dev/null || true)" = "'file://$wallpaper'" ]; then
+    mkdir -p "$DATA/backgrounds"
+    cp wallpaper/unsiria-moonlit-wolves.jpg "$wallpaper"
+elif [ -z "$keep" ] && ask "Use the Unsiria wallpaper, two wolves under the moon?" "$usual"; then
+    mkdir -p "$DATA/backgrounds"
+    cp wallpaper/unsiria-moonlit-wolves.jpg "$wallpaper"
+    gsettings set org.gnome.desktop.background picture-uri "file://$wallpaper"
+    gsettings set org.gnome.desktop.background picture-uri-dark "file://$wallpaper"
+    gsettings set org.gnome.desktop.background picture-options zoom
+    gsettings set org.gnome.desktop.screensaver picture-uri "file://$wallpaper"
+fi
 # The login screen theme belongs to the whole system: a small script patches it and a pacman
 # hook redoes it after each GNOME update. The extension provides the image. The same script
 # installs the island of the login screen, a small extension of its own, which your session

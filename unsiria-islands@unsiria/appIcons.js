@@ -11,7 +11,7 @@ import {analyze, composeRound, placeLogo, RADIUS_RATIO, TILE_INSET} from './lib/
 // Size of the rounded icons, cached on disk.
 const SIZE = 256;
 // Icons that are already round, drawn for the theme: left as they are.
-const ROUND_THEME = '/Unsiria-Round/';
+const ROUND_ICONS = /\/Unsiria-Round\/.*\/apps\//;
 
 function toImage(pixbuf) {
     return {
@@ -56,7 +56,7 @@ function roundPixbuf(pixbuf) {
 export class RoundAppIcons {
     enable() {
         this._theme = new St.IconTheme();
-        this._dir = `${GLib.get_user_cache_dir()}/unsiria-islands/icones`;
+        this._dir = `${GLib.get_user_cache_dir()}/unsiria-islands/icons`;
         GLib.mkdir_with_parents(this._dir, 0o755);
         // Original image → round icon (null: leave it as it is).
         this._round = new Map();
@@ -90,13 +90,14 @@ export class RoundAppIcons {
     }
 
     _roundIconFor(app) {
-        const gicon = app.get_app_info()?.get_icon();
+        // For an app GNOME does not know (no .desktop file), GNOME's generic icon.
+        const gicon = app.get_icon();
         let path = null;
         if (gicon instanceof Gio.FileIcon)
             path = gicon.get_file().get_path();
         else if (gicon instanceof Gio.ThemedIcon)
             path = this._theme.lookup_by_gicon(gicon, SIZE, 0)?.get_filename();
-        if (!path || path.includes(ROUND_THEME))
+        if (!path || ROUND_ICONS.test(path))
             return null;
         if (!this._round.has(path))
             this._round.set(path, this._makeRound(path));

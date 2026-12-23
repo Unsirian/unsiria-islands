@@ -7,9 +7,8 @@
  *   peach    #f5a97f   red      #ed8796
  * Material: the glass of app windows (content of Files), mantle at 40 % over a real blur of
  * what lies behind (windows included), for the island, the dock, their menus and the
- * notifications, with cards in surface0 at 60 % as in apps; base at 94 % for transient
- * popups (volume, Alt+Tab); opaque base for menus opened in the overview, where there is no
- * blur.
+ * notifications, with cards in surface0 at 60 % as in apps; opaque base where
+ * nothing is blurred: transient popups (volume, Alt+Tab), names, menus opened in the overview.
  * Corners: 16 px for the island, the dock, menus, Alt+Tab, search cards and dialogs;
  * 12 px for the cards and tiles inside them; pills for buttons, the volume popup and
  * tooltips, as in GNOME.
@@ -18,7 +17,8 @@
  * Keyboard focus: blue ring inside; text ring around what is already blue.
  * A rule here beats all of GNOME's for the same property, its :hover, :focus and :active ones
  * included: an element given a background needs those states here too.
- * Accent: GNOME does not accept a custom accent, its blue is replaced rule by rule.
+ * Accent: GNOME does not accept a custom accent, its blue is replaced rule by rule. The look has a
+ * single palette: GNOME's accent color and light style do not change it.
  */
 
 /* Island */
@@ -309,19 +309,6 @@
   background-color: rgba(91, 96, 120, 0.9);
 }
 
-/* The arrow of a toggle is already one surface up: its states are too. */
-.unsiria-islands-menu .quick-toggle-menu-button {
-  background-color: rgba(73, 77, 100, 0.9);
-}
-
-.unsiria-islands-menu .quick-toggle-menu-button:hover {
-  background-color: rgba(91, 96, 120, 0.9);
-}
-
-.unsiria-islands-menu .quick-toggle-menu-button:active {
-  background-color: rgba(110, 115, 141, 0.9);
-}
-
 /* Submenus (Power Off, Sound, Network…): Macchiato card laid on the menu. */
 .quick-toggle-menu.unsiria-islands-menu {
   background-color: rgba(54, 58, 79, 0.92);
@@ -397,32 +384,21 @@
   color: #181926;
 }
 
-.unsiria-islands-menu .quick-toggle:checked:hover,
-.unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+.unsiria-islands-menu .quick-toggle:checked:hover {
   background-color: #a0bcf6;
   color: #181926;
 }
 
-.unsiria-islands-menu .quick-toggle:checked:active,
-.unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked:hover {
+.unsiria-islands-menu .quick-toggle:checked:active {
   background-color: #b5cbf8;
-}
-
-.unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked:active {
-  background-color: #cad9fa;
 }
 
 /* Keyboard focus on blue: GNOME's ring, drawn inside, cannot be told from the blue. This one
  * goes around. */
 .unsiria-islands-menu .quick-toggle:checked:focus,
-.unsiria-islands-menu .quick-toggle-has-menu .quick-toggle-menu-button:checked:focus,
 .unsiria-islands-menu .calendar .calendar-day.calendar-today:focus,
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:default:focus {
   box-shadow: 0 0 0 2px #cad3f5;
-}
-
-.unsiria-islands-menu .quick-toggle-has-menu:checked .quick-toggle-separator {
-  background-color: rgba(24, 25, 38, 0.25);
 }
 
 /* Quick Settings: round buttons, all of the size of Settings and Power Off. Their colors and
@@ -451,6 +427,22 @@
 .unsiria-islands-round-menu .quick-toggle.unsiria-islands-round > StBoxLayout {
   padding: 0;
   spacing: 0;
+}
+
+/* A button that opens a list on a right click: GNOME's arrow, small, under the icon. */
+.unsiria-islands-round-menu .quick-toggle.unsiria-islands-has-list {
+  background-image: url("icons/list-light.svg");
+  background-size: 8px 5px;
+  background-position: 18px 34px;
+}
+
+.unsiria-islands-round-menu .quick-toggle.unsiria-islands-has-list:checked {
+  background-image: url("icons/list-dark.svg");
+}
+
+/* Under the sliders, room for the names of the first row: they hide nothing. */
+.unsiria-islands-round-menu .unsiria-islands-above-buttons {
+  margin-bottom: 14px;
 }
 
 .unsiria-islands-menu .slider {
@@ -583,9 +575,15 @@
 /* Tooltip of the dock icons and of the overview windows. */
 .dash-label,
 .window-caption {
-  background-color: rgba(36, 39, 58, 0.94);
+  background-color: #24273a;
   border: 1px solid rgba(202, 211, 245, 0.1);
   color: #cad3f5;
+}
+
+/* The names of the Quick Settings buttons fit between two rows. */
+.dash-label.unsiria-islands-name {
+  padding: 4px 12px;
+  -y-offset: 4px;
 }
 
 /* Notifications: below the island (4 px + 2.2em + 8 px gap), as a Macchiato card. In em, like
@@ -625,7 +623,7 @@
 .workspace-switcher,
 .resize-popup,
 .switcher-list {
-  background-color: rgba(36, 39, 58, 0.94);
+  background-color: #24273a;
   border-color: rgba(202, 211, 245, 0.1);
   color: #cad3f5;
 }

@@ -48,7 +48,7 @@ export class Dock {
         this._blur = new BackdropBlur({target: this._dash._background, top: this._bin, radius: 16});
         this._blur.enable();
 
-        this._autoHider = new AutoHider({actor: this._bin, edge: 'bottom'});
+        this._autoHider = new AutoHider({actor: this._bin, buttonBox: this._dash._box, edge: 'bottom'});
         this._autoHider.enable();
 
         // GNOME shrinks a minimized window to the top left corner of the screen unless a dock

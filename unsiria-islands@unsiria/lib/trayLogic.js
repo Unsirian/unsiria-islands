@@ -1,5 +1,5 @@
 // The AppIndicator extension, under its two names: while it runs, it shows the tray icons.
-export const APPINDICATOR_UUIDS = ['appindicatorsupport@rgcjonas.gmail.com', 'ubuntu-appindicators@ubuntu.com'];
+const APPINDICATOR_UUIDS = ['appindicatorsupport@rgcjonas.gmail.com', 'ubuntu-appindicators@ubuntu.com'];
 
 const DEFAULT_PATH = '/StatusNotifierItem';
 

@@ -8,7 +8,7 @@ trap 'rm -rf "$W"' EXIT
 fails=0
 # Basic commands, without ghostty: only the fake tools in $W/bin stand in for them.
 mkdir -p "$W/base"
-for c in bash grep cmp cp mv rm rmdir mkdir chmod sed cat dirname id gjs glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
+for c in bash grep cmp cp mv rm rmdir mkdir chmod sed cat dirname id gjs sh glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
 check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 
 # Fake system. INSTALLED: packages present.
@@ -55,6 +55,7 @@ INSTALLED="ptyxis" install
 check "install.sh offers Ghostty when it is missing and installs it with its config on Enter" \
     'grep -q "Ghostty terminal is not installed" "$W/output" && grep -q "pacman -S.*ghostty" "$W/log" &&
      cmp -s "$ROOT/terminal/ghostty/config.ghostty" "$W/home/.config/ghostty/config.ghostty" &&
+     cmp -s "$ROOT/terminal/ghostty/unsiria-window.opaque" "$W/home/.config/ghostty/unsiria-window" &&
      ! grep -qE "pacman -R|Rns" "$W/log"'
 
 # A screen with a variable refresh rate, as GNOME's display settings list it.
@@ -73,15 +74,24 @@ for case in ":fullscreen:Enter" "2:never:2" "3:always:3"; do
          grep -q "^Done" "$W/output"'
 done
 
-# The buttons of Quick Settings: twelve questions, in this order.
-BUTTONS_ENTER=$(printf '\n%.0s' {1..12}; echo x); BUTTONS_ENTER=${BUTTONS_ENTER%x}
+# The choices of the last time, in a fake dconf: SETTING=value.
+remembers() {
+    local setting
+    { echo '#!/bin/sh'; echo "echo \"dconf \$*\" >> \"$W/log\""; echo 'case "$*" in'
+      for setting in "$@"; do echo "\"read /org/gnome/shell/extensions/unsiria-islands/${setting%%=*}\") echo \"${setting#*=}\" ;;"; done
+      echo esac; } > "$W/bin/dconf"
+    mkdir -p "$W/home/.local/share/gnome-shell/extensions/unsiria-islands@unsiria"
+}
+questions() { grep -cE "\[(Y/n|y/N|[123])\]$" "$W/output"; }
 KEY=/org/gnome/shell/extensions/unsiria-islands/quick-settings-buttons
 USUAL="'network', 'bluetooth', 'power-mode', 'airplane-mode', 'do-not-disturb', 'caffeine', 'keyboard-backlight', 'auto-rotate'"
 KEEP=unsiria-keep-screen.service
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="gvfs-mtp" install
-check "install.sh asks for each button of Quick Settings, and keeps the usual ones on Enter" \
-    '[ "$(grep -oE "\? \[(Y/n|y/N)\] " "$W/output" | wc -l)" -eq 12 ] && grep -qxF "dconf write $KEY @as [$USUAL]" "$W/log"'
+check "install.sh shows the usual buttons of Quick Settings, and keeps them on Enter" \
+    'grep -qx "  - Bluetooth" "$W/output" && ! grep -q "  - Night Light" "$W/output" &&
+     grep -qxF "dconf write $KEY @as [$USUAL]" "$W/log"'
+check "install.sh asks no more than three questions when nothing is missing" '[ "$(questions)" -eq 3 ]'
 check "install.sh and the extension agree on the usual buttons, and on every name" \
     'grep -qF "<default>[$USUAL]</default>" "$ROOT/unsiria-islands@unsiria/schemas/org.gnome.shell.extensions.unsiria-islands.gschema.xml" &&
      [ "$(sed -n "/^network|/,/^EOF/s/|.*//p" "$ROOT/install.sh")" = "$(sed -n "/BUTTONS = \[/,/\];/p" "$ROOT/unsiria-islands@unsiria/lib/buttonGrid.js" | grep -oE "'"'[a-z-]+'"'" | tr -d "'"'"'")" ]'
@@ -90,13 +100,13 @@ check "install.sh sets up the service that keeps the screen on at logout, on Ent
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 mkdir -p "$W/home/.config/systemd/user"; cp "$ROOT/session/$KEEP" "$W/home/.config/systemd/user/"
-INSTALLED="gvfs-mtp" ANSWER="n
+INSTALLED="gvfs-mtp" ANSWER="y
+n
 n
 n
 n
 n
 y
-n
 n
 y
 n
@@ -108,9 +118,17 @@ check "install.sh removes the screen service when you say no to it" \
     '[ ! -e "$W/home/.config/systemd/user/$KEEP" ] && grep -qx "systemctl --user disable --now $KEEP" "$W/log" && ! grep -q "enable --now" "$W/log"'
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
-printf '#!/bin/sh\necho "dconf $*" >> "%s"\n[ "$1" = read ] && echo "@as []"\nexit 0\n' "$W/log" > "$W/bin/dconf"
+remembers "quick-settings-buttons=@as []" "variable-refresh-rate='never'"; vrr_screen
 INSTALLED="gvfs-mtp" install
-check "install.sh run again keeps your buttons on Enter, even none at all" 'grep -qxF "dconf write $KEY @as []" "$W/log"'
+check "install.sh asks a single question to update, and Enter keeps all your choices" \
+    '[ "$(questions)" -eq 1 ] && ! grep -q "dconf write" "$W/log" &&
+     ! grep -q "gsettings set org.gnome.desktop.background" "$W/log" && [ ! -e "$W/home/.config/systemd/user/$KEEP" ] &&
+     grep -q "^Done" "$W/output"'
+: > "$W/log"; INSTALLED="gvfs-mtp" ANSWER="n" install
+check "install.sh then asks again on demand, with your last answers on Enter" \
+    'grep -qx "Your choice? \[2\]" "$W/output" && grep -q "variable-refresh-rate .never.$" "$W/log" &&
+     grep -qxF "dconf write $KEY @as []" "$W/log" && [ ! -e "$W/home/.config/systemd/user/$KEEP" ] &&
+     ! grep -q "gsettings set org.gnome.desktop.background" "$W/log"'
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="gvfs-mtp" install
@@ -137,9 +155,9 @@ check "install.sh installs the Macchiato color scheme of Text Editor and selects
     'cmp -s "$ROOT/gtk/gtksourceview-5/styles/unsiria-macchiato.xml" "$W/home/.local/share/gtksourceview-5/styles/unsiria-macchiato.xml" &&
      grep -qx "gsettings set org.gnome.TextEditor style-scheme unsiria-macchiato" "$W/log"'
 
-check "install.sh puts both GTK themes with their opaque variants" \
-    '(for v in gtk-4.0 gtk-3.0; do cmp -s "$ROOT/gtk/$v/gtk.css" "$W/home/.config/$v/gtk.css" &&
-     cmp -s "$ROOT/gtk/$v/gtk.css.opaque" "$W/home/.config/$v/gtk.css.opaque" || exit 1; done)'
+check "install.sh puts both GTK themes, opaque until the extension runs, with their two versions" \
+    '(for v in gtk-4.0 gtk-3.0; do F="$W/home/.config/$v/gtk.css"; cmp -s "$ROOT/gtk/$v/gtk.css.opaque" "$F" &&
+     cmp -s "$ROOT/gtk/$v/gtk.css" "$F.glass" && cmp -s "$ROOT/gtk/$v/gtk.css.opaque" "$F.opaque" || exit 1; done)'
 check "the island, the dock, their menus and the notifications have the glass of app windows" \
     '[ "$(grep -c "background-color: rgba(30, 32, 48, 0.4);" "$ROOT/unsiria-islands@unsiria/stylesheet.css")" -eq 4 ] &&
      ! grep -q "rgba(36, 39, 58, 0.8)" "$ROOT/unsiria-islands@unsiria/stylesheet.css"'
@@ -157,7 +175,8 @@ check "install.sh installs Kvantum and qt6ct for Qt apps" \
 check "install.sh gives Qt apps the Catppuccin Kvantum theme through qt6ct" \
     'K="$W/home/.config/Kvantum" && T=catppuccin-macchiato-blue &&
      cmp -s "$ROOT/qt/Kvantum/kvantum.kvconfig" "$K/kvantum.kvconfig" &&
-     cmp -s "$ROOT/qt/Kvantum/$T/$T.kvconfig" "$K/$T/$T.kvconfig" && cmp -s "$ROOT/qt/Kvantum/$T/$T.svg" "$K/$T/$T.svg" &&
+     cmp -s "$ROOT/qt/Kvantum/$T/$T.kvconfig.opaque" "$K/$T/$T.kvconfig" &&
+     cmp -s "$ROOT/qt/Kvantum/$T/$T.kvconfig" "$K/$T/$T.kvconfig.glass" && cmp -s "$ROOT/qt/Kvantum/$T/$T.svg" "$K/$T/$T.svg" &&
      cmp -s "$ROOT/qt/qt6ct/qt6ct.conf" "$W/home/.config/qt6ct/qt6ct.conf" &&
      grep -qx "QT_QPA_PLATFORMTHEME=qt6ct" "$W/home/.config/environment.d/unsiria-qt.conf"'
 check "install.sh leaves the settings of the CachyOS package installer alone when it is not installed" \
@@ -180,10 +199,11 @@ check "install.sh tries to make the first login image, and runs to the end when 
     'grep -q "^Login screen: first image not made" "$W/output" && grep -q "^Done" "$W/output"'
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
-INSTALLED="gvfs-mtp" ANSWER="${BUTTONS_ENTER}
+INSTALLED="gvfs-mtp" ANSWER="
+
 n" install
 check "install.sh leaves your wallpaper alone when its own is declined" \
-    '[ ! -e "$W/home/.local/share/backgrounds" ] && ! grep -q "desktop.background" "$W/log" && grep -q "^Done" "$W/output"'
+    '[ ! -e "$W/home/.local/share/backgrounds" ] && ! grep -q "gsettings set org.gnome.desktop.background" "$W/log" && grep -q "^Done" "$W/output"'
 
 setup   # CachyOS package installer there, with settings of its own
 for c in ghostty cachyos-pi; do printf '#!/bin/sh\n' > "$W/bin/$c"; chmod +x "$W/bin/$c"; done
@@ -212,7 +232,7 @@ check "install.sh says at the end what could not be done, and how to go on" \
 # Without qt6ct, Qt reads the colors of older GTK apps and paints translucent ones in black.
 check "install.sh then keeps older GTK apps opaque, so that Qt apps read opaque colors" \
     'cmp -s "$ROOT/gtk/gtk-3.0/gtk.css.opaque" "$W/home/.config/gtk-3.0/gtk.css" &&
-     cmp -s "$ROOT/gtk/gtk-4.0/gtk.css" "$W/home/.config/gtk-4.0/gtk.css" && grep -q "older apps and Qt apps stay opaque" "$W/output"'
+     [ ! -e "$W/home/.config/gtk-3.0/gtk.css.glass" ] && [ -e "$W/home/.config/gtk-4.0/gtk.css.glass" ] && grep -q "older apps and Qt apps stay opaque" "$W/output"'
 
 setup; rm "$W/base/gjs"   # system without gjs: the step is skipped, the rest goes on
 INSTALLED="" install
@@ -228,8 +248,33 @@ check "the Ghostty config takes the CachyOS logo of the prompt from the full-siz
 # Measured in Files: its content is the theme's mantle at 40 %, over the blur. Ghostty
 # brightens its background (linear light): crust comes out as mantle.
 check "the Ghostty body has the density and the color of the Files content" \
-    'grep -qx "background = #181926" "$ROOT/terminal/ghostty/config.ghostty" &&
-     grep -qx "background-opacity = 0.4" "$ROOT/terminal/ghostty/config.ghostty"'
+    'grep -qx "background = #181926" "$ROOT/terminal/ghostty/unsiria-window.glass" &&
+     grep -qx "background-opacity = 0.4" "$ROOT/terminal/ghostty/unsiria-window.glass"'
+
+# --- Opaque without the extension -------------------------------------------------------
+GLASS_CONF="$ROOT/session/org.gnome.Shell@.service.d/unsiria-glass.conf"
+check "the session, the extension and the installer agree on the files that make windows translucent" \
+    'F=$(sed -n "/GLASS_FILES = \[/,/\];/s/^ *.\(.*\).,$/\1/p" "$ROOT/unsiria-islands@unsiria/lib/appGlass.js") && [ "$(echo "$F" | wc -l)" -eq 4 ] &&
+     [ "$(sed -n "s/.* for f in \(.*\); do if .*/\1/p" "$GLASS_CONF" | tr " " "\n")" = "$F" ] &&
+     (setup && printf "#!/bin/sh\n" > "$W/bin/ghostty" && chmod +x "$W/bin/ghostty" && INSTALLED=gvfs-mtp install &&
+      for f in $F; do [ -e "$W/home/.config/$f.glass" ] && [ -e "$W/home/.config/$f.opaque" ] || { echo "    $f"; exit 1; }; done)'
+# What systemd runs before GNOME Shell, on the files just installed.
+session_start() { (sed -n "s/^ExecStartPre=-.bin.sh -c '\(.*\)'$/\1/p" "$GLASS_CONF" | sed "s#%E#$W/home/.config#; s/\\$\\$/\$/g" | sh); }
+G="$W/home/.config/gtk-4.0/gtk.css"
+cp "$G.glass" "$G"; echo "/* mine */" >> "$W/home/.config/gtk-3.0/gtk.css"; cp "$W/home/.config/gtk-3.0/gtk.css" "$W/mine"
+session_start
+check "a session starts with opaque windows, whatever the last one left" 'cmp -s "$G" "$G.opaque" && ! cmp -s "$G" "$G.glass"'
+check "a session leaves a file you changed alone" 'cmp -s "$W/mine" "$W/home/.config/gtk-3.0/gtk.css"'
+cp "$G.glass" "$G"; INSTALLED="gvfs-mtp" install
+check "install.sh never takes its own files for yours" '[ ! -e "$G.before-unsiria" ]'
+printf '#!/bin/sh\n[ "$1" = list ] && echo unsiria-islands@unsiria\nexit 0\n' > "$W/bin/gnome-extensions"; INSTALLED="gvfs-mtp" install
+check "install.sh keeps windows translucent while the extension runs" 'cmp -s "$G" "$G.glass"'
+check "the opaque Qt theme only differs by its transparency" \
+    'T="$ROOT/qt/Kvantum/catppuccin-macchiato-blue/catppuccin-macchiato-blue.kvconfig" &&
+     [ "$(diff "$T" "$T.opaque" | grep "^>" | cut -d= -f1 | tr -d "> " | xargs)" = "translucent_windows reduce_window_opacity window.color base.color alt.base.color" ]'
+check "Ctrl+C in the terminal only copies when something is selected" \
+    'grep -qx "keybind = performable:ctrl+c=copy_to_clipboard" "$ROOT/terminal/ghostty/config.ghostty" &&
+     grep -qx "selection-clear-on-copy = true" "$ROOT/terminal/ghostty/config.ghostty"'
 
 # libadwaita paints the toast and the tooltips with a hard-coded gray, bypassing the color
 # variables: both GTK 4 themes must override them.
@@ -480,14 +525,6 @@ fresh "$W/original.gresource"; rm "$P/usr/share/dconf/profile/gdm"; login "$(id 
 check "login.sh skips the island when the login screen settings are not where GDM 51 puts them" \
     '[ "$code" -eq 0 ] && [ ! -e "$ISLAND" ] && [ ! -e "$LOGIN_ICONS" ] && [ ! -e "$P/etc/dconf" ] && has_background gnome-shell-dark.css &&
      grep -q "Island of the login screen skipped" "$W/output"'
-
-# 1.0 pack still installed, under its French names: its own script is asked to remove it.
-fresh "$W/original.gresource"; mkdir -p "$P/usr/local/lib/unsiria"
-printf '#!/bin/sh\necho "$1" > "%s"\nrm -rf "$PREFIX/usr/local/lib/unsiria"\n' "$W/old-asked" > "$P/usr/local/lib/unsiria/connexion.sh"
-login "$(id -un)"
-check "login.sh first has a 1.0 install remove itself, then installs" \
-    '[ "$(cat "$W/old-asked")" = --retire ] && [ ! -e "$P/usr/local/lib/unsiria/connexion.sh" ] &&
-     has_background gnome-shell-dark.css && [ -x "$P/usr/local/lib/unsiria/login.sh" ]'
 
 sed -i 's/#lockDialogGroup/#otherGroup/' "$T"/*.css   # theme of a future GNOME version
 glib-compile-resources --sourcedir="$T" --target="$W/no-rule.gresource" "$T/theme.xml"

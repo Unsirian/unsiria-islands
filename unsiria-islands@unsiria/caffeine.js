@@ -35,12 +35,16 @@ export async function keepAwake(wanted) {
     }
 }
 
+// The only text of ours that GNOME does not translate for us.
+const NAMES = {de: 'Koffein', es: 'Cafeína', fr: 'Caféine', it: 'Caffeina', pt: 'Cafeína'};
+const NAME = GLib.get_language_names().map(language => NAMES[language]).find(Boolean) ?? 'Caffeine';
+
 // Keeps the computer awake while it is on. The cup is the one of the Caffeine extension
 // (https://github.com/eonpatapon/gnome-shell-extension-caffeine, GPL-2.0-or-later).
 export const CaffeineToggle = GObject.registerClass(
 class CaffeineToggle extends QuickToggle {
     _init(iconsDir) {
-        super._init({title: 'Caffeine', toggleMode: true, checked: awake});
+        super._init({title: NAME, toggleMode: true, checked: awake});
         const syncIcon = () => {
             const name = `caffeine-${this.checked ? 'on' : 'off'}-symbolic.svg`;
             this.gicon = new Gio.FileIcon({file: iconsDir.get_child(name)});

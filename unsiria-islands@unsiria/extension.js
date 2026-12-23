@@ -1,4 +1,5 @@
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -7,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {RoundAppIcons} from './appIcons.js';
 import {Dock} from './dock.js';
 import {Glass} from './glass.js';
+import {setAppGlass} from './lib/appGlass.js';
 import {withMinMax} from './lib/buttons.js';
 import {LoginBackground} from './loginBackground.js';
 import {PanelLook} from './panelLook.js';
@@ -39,6 +41,9 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._tray.enable();
         this._dock = new Dock();
         this._dock.enable();
+        // Each session starts with opaque apps (session/…/unsiria-glass.conf): they become
+        // translucent here. Before the blur, which looks at their theme to know where to go.
+        setAppGlass(GLib.get_user_config_dir(), true);
         this._windowLook = new WindowLook();
         this._windowLook.enable();
         this._glass = new Glass();
@@ -67,6 +72,9 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._refreshRate?.disable(true);
         this._refreshRate = null;
         this._disableParts();
+        // A screen lock turns extensions off too: the blur is back right after it.
+        if (!Main.sessionMode.isLocked)
+            setAppGlass(GLib.get_user_config_dir(), false);
 
         this._restoreWindowButtons();
 
@@ -153,15 +161,16 @@ export default class UnsiriaIslandsExtension extends Extension {
     // animation: it is never seen.
     async _cutStartupOverview() {
         this._sessionFade.coverStartup();
-
-        // GNOME waits for this too: hidden before, the overview would never let startup end.
-        const {controls} = Main.overview._overview;
-        await controls.layout_manager.ensureAllocation();
-        Main.overview.hide();
-        controls._stateAdjustment.remove_transition('value');
-        controls._stateAdjustment.value = 0;
-
-        this._sessionFade?.reveal();
+        try {
+            // GNOME waits for this too: hidden before, the overview would never let startup end.
+            const {controls} = Main.overview._overview;
+            await controls.layout_manager.ensureAllocation();
+            Main.overview.hide();
+            controls._stateAdjustment.remove_transition('value');
+            controls._stateAdjustment.value = 0;
+        } finally {
+            this._sessionFade?.reveal();
+        }
     }
 
     // Closes the overview opened at startup. During its opening animation GNOME ignores the

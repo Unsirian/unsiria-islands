@@ -13,7 +13,7 @@ const HIDE_MS = 100;
 // stays there. Same look as the names of the dock (stylesheet.css).
 export class Tooltip {
     constructor() {
-        this._label = new St.Label({style_class: 'dash-label', visible: false});
+        this._label = new St.Label({style_class: 'dash-label unsiria-islands-name', visible: false});
         Main.layoutManager.uiGroup.add_child(this._label);
     }
 

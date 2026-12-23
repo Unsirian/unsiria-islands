@@ -15,14 +15,19 @@ cursor-style = block
 
 scrollback-limit = 20000
 
-# Same look as the content of Files and its title bar (measured): Macchiato mantle at 40 %
-# over the blur of what lies behind, which the Unsiria Islands extension draws. Ghostty mixes
-# its background in linear light, which brightens it: crust comes out as mantle.
-background = #181926
-background-opacity = 0.4
+# The background: translucent while the Unsiria Islands extension blurs what lies behind,
+# opaque without it. The extension switches this file (unsiria-window.glass or .opaque).
+config-file = ?unsiria-window
+
+# Bright black, the color of suggestions and comments: the theme's own is too dark to be read
+# on glass.
+palette = 8=#a5adcb
 
 # --- Keybinds ---
-keybind = ctrl+c=copy_to_clipboard
+# Ctrl+C copies the selected text; with nothing selected, it interrupts as usual. The selection
+# goes away once copied: a second Ctrl+C interrupts.
+keybind = performable:ctrl+c=copy_to_clipboard
+selection-clear-on-copy = true
 keybind = ctrl+v=paste_from_clipboard
 keybind = ctrl+shift+c=text:\x03
 

@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -18,12 +19,36 @@ const REVEAL_DELAY_MS = 200;
 const SWIPE_HOLD_MS = 4000;
 const MOVE_CHECK_MS = 50;
 
+// The few pixels between the screen edge and the actor. They reveal the actor while it is hidden,
+// then belong to the buttons next to them: a pointer pushed against the edge is on a button.
+const EdgeStrip = GObject.registerClass(
+class UnsiriaIslandsEdgeStrip extends St.Widget {
+    _init(buttons) {
+        super._init({reactive: true});
+        this._buttons = buttons;
+    }
+
+    vfunc_pick(context) {
+        super.vfunc_pick(context);
+        const [left] = this.get_transformed_position();
+        for (const button of this._buttons()) {
+            if (!button?.mapped || !button.reactive)
+                continue;
+            const x1 = button.get_transformed_position()[0] - left;
+            const x2 = x1 + button.get_transformed_size()[0];
+            context.log_pick(new Clutter.ActorBox({x1, x2, y1: 0, y2: this.height}), button);
+        }
+    }
+});
+
 // Slides `actor` off the screen when a window overlaps `rectActor`, and brings it back
-// when the pointer touches the screen edge (`edge`), or a finger swipes in from it.
+// when the pointer touches the screen edge (`edge`), or a finger swipes in from it. `buttonBox`
+// holds its buttons, each in a container.
 export class AutoHider {
-    constructor({actor, rectActor = actor, edge}) {
+    constructor({actor, rectActor = actor, buttonBox, edge}) {
         this._actor = actor;
         this._rectActor = rectActor;
+        this._buttonBox = buttonBox;
         this._edge = edge;
     }
 
@@ -34,7 +59,8 @@ export class AutoHider {
         this._windows = new Set();
         this._pinning = new Set();
 
-        this._trigger = new St.Widget({reactive: true});
+        this._trigger = new EdgeStrip(
+            () => this._hidden ? [] : this._buttonBox.get_children().map(container => container.child));
         Main.layoutManager.addChrome(this._trigger, {
             affectsStruts: false,
             trackFullscreen: true,
@@ -171,11 +197,23 @@ export class AutoHider {
         this._trigger.set_size(width, EDGE_PX);
     }
 
+    // Hidden, the strip steps aside as soon as it has seen the pointer: a click there is for the
+    // window (the tabs of a maximized browser…). The actor comes if the pointer stays.
     _onEdgeEntered() {
+        if (!this._hidden) {
+            this._revealed = true;
+            return;
+        }
+        this._trigger.reactive = false;
         this._clearTimeout('_revealId');
         this._revealId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, REVEAL_DELAY_MS, () => {
+            const atEdge = this._pointerAtEdge();
+            const [, , state] = global.get_pointer();
+            if (atEdge && state & Clutter.ModifierType.BUTTON1_MASK)   // a window being dragged
+                return GLib.SOURCE_CONTINUE;
             this._revealId = 0;
-            this._revealed = true;
+            this._trigger.reactive = true;
+            this._revealed = atEdge;
             this._update();
             return GLib.SOURCE_REMOVE;
         });
@@ -183,9 +221,16 @@ export class AutoHider {
 
     // The pointer leaves the edge: the actor only stays shown if the pointer moves onto it.
     _onEdgeLeft() {
-        this._clearTimeout('_revealId');
+        if (!this._trigger.reactive)
+            return;
         this._revealed = false;
         this._update();
+    }
+
+    _pointerAtEdge() {
+        const [x, y] = global.get_pointer();
+        const {x: left, y: top, width, height} = this._trigger;
+        return x >= left && x < left + width && y >= top && y < top + height;
     }
 
     _onHoverChanged() {
@@ -215,7 +260,7 @@ export class AutoHider {
     // puts the keyboard focus in it).
     _held() {
         const focus = global.stage.key_focus;
-        return this._rectActor.hover || this._revealed || this._swiped ||
+        return this._rectActor.hover || (this._revealed && this._pointerAtEdge()) || this._swiped ||
             (focus !== null && this._actor.contains(focus));
     }
 

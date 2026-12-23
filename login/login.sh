@@ -19,11 +19,6 @@ ICONS=$PREFIX/usr/share/icons/Unsiria-Login
 GDM_PROFILE=$PREFIX/usr/share/dconf/profile/gdm
 DCONF=$PREFIX/etc/dconf
 
-# Installed by the 1.0 pack, under its French names: its own script first puts everything back.
-if [ -f "$LIB/connexion.sh" ]; then
-    bash "$LIB/connexion.sh" --retire >/dev/null
-fi
-
 if [ "${1:-}" = --remove ]; then
     # Only if the theme is still ours: after a GNOME update, the copy would be the one from
     # the previous version.

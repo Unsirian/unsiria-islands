@@ -83,10 +83,17 @@ window.ssd-frame headerbar {
   background-color: #1e2030;
 }
 
-/* Dialogs opened inside a window (Preferences, About…): libadwaita gives them the translucent
- window background, but nothing is blurred behind them. Opaque, like the desktop's dialogs. */
-dialog-host > dialog.background sheet {
+/* Panels an app draws over its own content: dialogs opened inside a window (Preferences, the
+ Properties of a file…), and the sidebar that slides over a narrow window. libadwaita gives them
+ the translucent background of windows, but nothing is blurred behind them: opaque, like the
+ desktop's dialogs. */
+dialog:not(.alert) sheet.background,
+bottom-sheet > sheet.background {
   background-color: #24273a;
+}
+overlay-split-view > .overlay-pane,
+overlay-split-view > .overlay-pane:backdrop {
+  background-color: #1e2030;
 }
 
 /* The only elements libadwaita paints with a hard-coded gray: they get the theme colors back

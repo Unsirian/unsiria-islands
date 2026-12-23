@@ -1,6 +1,8 @@
 # Catppuccin Macchiato theme for GTK apps
 
-Files to put in `~/.config/gtk-4.0/` and `~/.config/gtk-3.0/` (the `install.sh` script does it).
+Files to put in `~/.config/gtk-4.0/` and `~/.config/gtk-3.0/` (the `install.sh` script does it, each `gtk.css`
+under the name `gtk.css.glass`: the extension puts it in place while it runs, `gtk.css.opaque` is there the
+rest of the time).
 
 - GTK 4: translucent backgrounds (mantle at 40 %, like the content of Files); the extension blurs what lies behind the windows (wallpaper and other windows).
   Title bars that GNOME draws for older apps stay opaque.

@@ -2,7 +2,7 @@
 // listed: they always have their place, at the right end.
 export const BUTTONS = [
     'network', 'bluetooth', 'power-mode', 'airplane-mode', 'do-not-disturb', 'caffeine',
-    'night-light', 'dark-style', 'screenshot', 'lock', 'keyboard-backlight', 'auto-rotate',
+    'night-light', 'screenshot', 'lock', 'keyboard-backlight', 'auto-rotate',
 ];
 
 const MIN_COLUMNS = 3;

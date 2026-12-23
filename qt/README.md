@@ -7,7 +7,8 @@ tools (kernel manager, sched-ext manager).
   (MIT, see its `LICENSE`), Macchiato Blue. Changed to match the GTK apps: translucent windows,
   the window background in mantle at 40 % (`reduce_window_opacity=60`, `window-normal` in the SVG),
   the title bar Qt draws itself in mantle at 40 % (`window.color`), views see-through (`base.color`).
-  The extension blurs what lies behind these windows and rounds their corners.
+  The extension blurs what lies behind these windows and rounds their corners. The `.opaque` variant of
+  the `.kvconfig` is there while the extension is off: same theme, without transparency.
 - `Kvantum/kvantum.kvconfig`: selects this theme.
 - `qt6ct/qt6ct.conf`: Qt apps use the Kvantum style, its colors, the Unsiria-Round icons and
   GNOME's fonts and file dialogs.

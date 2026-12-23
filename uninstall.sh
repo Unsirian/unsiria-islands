@@ -45,6 +45,12 @@ take_back() { # target source…
     fi
 }
 
+# The window of an app (install.sh, put_window): either version may be in place.
+take_window_back() { # glass opaque target
+    take_back "$3" "$1" "$2"
+    rm -f "$3.glass" "$3.opaque"
+}
+
 # Back to GNOME's default, only if the setting still has the value of the pack.
 reset_setting() { # schema key value
     if [ "$(gsettings get "$1" "$2" 2>/dev/null || true)" = "$3" ]; then
@@ -62,17 +68,16 @@ for key in variable-refresh-rate quick-settings-buttons; do
     dconf reset "/org/gnome/shell/extensions/unsiria-islands/$key" || true
 done
 reset_setting org.gnome.shell always-show-log-out true
-take_back "$CONFIG/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf" \
-    "session/org.gnome.Shell@.service.d/unsiria-logout.conf"
+for file in unsiria-logout.conf unsiria-glass.conf; do
+    take_back "$CONFIG/systemd/user/org.gnome.Shell@.service.d/$file" "session/org.gnome.Shell@.service.d/$file"
+done
 systemctl --user disable --now unsiria-keep-screen.service 2>/dev/null || true
 take_back "$CONFIG/systemd/user/unsiria-keep-screen.service" session/unsiria-keep-screen.service
 systemctl --user daemon-reload 2>/dev/null || true
 
 echo "2/5 App colors"
 for version in gtk-4.0 gtk-3.0; do
-    # The opaque variant may have taken the place of the translucent one.
-    take_back "$CONFIG/$version/gtk.css" "gtk/$version/gtk.css" "gtk/$version/gtk.css.opaque"
-    take_back "$CONFIG/$version/gtk.css.opaque" "gtk/$version/gtk.css.opaque"
+    take_window_back "gtk/$version/gtk.css" "gtk/$version/gtk.css.opaque" "$CONFIG/$version/gtk.css"
 done
 take_back "$DATA/gtksourceview-5/styles/unsiria-macchiato.xml" gtk/gtksourceview-5/styles/unsiria-macchiato.xml
 reset_setting org.gnome.TextEditor style-scheme "'unsiria-macchiato'"
@@ -93,9 +98,9 @@ fi
 take_back "$CONFIG/environment.d/unsiria-qt.conf" qt/environment.d/unsiria-qt.conf
 take_back "$CONFIG/qt6ct/qt6ct.conf" qt/qt6ct/qt6ct.conf
 take_back "$CONFIG/Kvantum/kvantum.kvconfig" qt/Kvantum/kvantum.kvconfig
-for file in "$theme.kvconfig" "$theme.svg"; do
-    take_back "$CONFIG/Kvantum/$theme/$file" "qt/Kvantum/$theme/$file"
-done
+take_back "$CONFIG/Kvantum/$theme/$theme.svg" "qt/Kvantum/$theme/$theme.svg"
+take_window_back "qt/Kvantum/$theme/$theme.kvconfig" "qt/Kvantum/$theme/$theme.kvconfig.opaque" \
+    "$CONFIG/Kvantum/$theme/$theme.kvconfig"
 take_back "$CONFIG/CachyOS/cachyos-pi/unsiria/theme.json" qt/CachyOS/cachyos-pi/unsiria/theme.json
 take_back "$CONFIG/CachyOS/cachyos-pi.conf" qt/CachyOS/cachyos-pi.conf
 # The folders of these two themes, once empty.
@@ -107,6 +112,8 @@ rm -rf "${DATA:?}/icons/Unsiria-Round" "${CACHE:?}/unsiria-islands"
 
 echo "4/5 Terminal"
 take_back "$CONFIG/ghostty/config.ghostty" terminal/ghostty/config.ghostty
+take_window_back terminal/ghostty/unsiria-window.glass terminal/ghostty/unsiria-window.opaque \
+    "$CONFIG/ghostty/unsiria-window"
 take_back "$CONFIG/fastfetch/config.jsonc" terminal/fastfetch/config.jsonc
 take_back "$CONFIG/fish/functions/fastfetch.fish" terminal/fish/functions/fastfetch.fish
 take_back "$CONFIG/fish/conf.d/unsiria-starship.fish" terminal/fish/conf.d/unsiria-starship.fish

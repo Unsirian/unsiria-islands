@@ -7,7 +7,8 @@ import {State} from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
 import {Blackout} from './lib/blackout.js';
 
-// The session is still there after this long: something holds the logout, the desktop comes back.
+// Black for this long: something holds the logout, or the startup. The desktop comes back, whatever
+// happens.
 const RETURN_MS = 5000;
 
 export class SessionFade {
@@ -48,6 +49,7 @@ export class SessionFade {
 
     // Session startup: black, as the login screen left it, until reveal().
     coverStartup() {
+        this._planReturn();
         this._blackout.cover(false);
     }
 
@@ -58,12 +60,16 @@ export class SessionFade {
 
     // Resolves when the logout can start: GNOME takes longer than the rest to stop.
     async _leave() {
+        this._planReturn();
+        await this._blackout.cover();
+    }
+
+    _planReturn() {
         this._clearReturn();
         this._returnId = GLib.timeout_add_once(GLib.PRIORITY_DEFAULT, RETURN_MS, () => {
             this._returnId = 0;
             this.reveal();
         });
-        await this._blackout.cover();
     }
 
     _clearReturn() {

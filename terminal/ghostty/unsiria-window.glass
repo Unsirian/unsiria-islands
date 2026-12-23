@@ -1,0 +1,5 @@
+# Same look as the content of Files and its title bar (measured): Macchiato mantle at 40 %
+# over the blur of what lies behind, which the Unsiria Islands extension draws. Ghostty mixes
+# its background in linear light, which brightens it: crust comes out as mantle.
+background = #181926
+background-opacity = 0.4

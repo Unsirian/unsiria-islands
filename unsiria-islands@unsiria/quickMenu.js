@@ -11,6 +11,8 @@ import {Tooltip} from './tooltip.js';
 const KEY = 'quick-settings-buttons';
 const MENU_CLASS = 'unsiria-islands-round-menu';
 const ROUND_CLASS = 'unsiria-islands-round';
+const LIST_CLASS = 'unsiria-islands-has-list';
+const ABOVE_CLASS = 'unsiria-islands-above-buttons';
 // Named so by GNOME (st-button.c).
 const CLICK_GESTURE = 'StButton click gesture';
 
@@ -22,7 +24,7 @@ const FIELDS = {
     _rfkill: 'airplane-mode',
     _doNotDisturb: 'do-not-disturb',
     _nightLight: 'night-light',
-    _darkMode: 'dark-style',
+    _darkMode: 'dark-style',   // not offered: the look has a single palette
     _backlight: 'keyboard-backlight',
     _autoRotate: 'auto-rotate',
 };
@@ -85,7 +87,7 @@ export class QuickMenu {
     _arrange() {
         this._adoptItems();
 
-        const chosen = this._settings.get_strv(KEY);
+        const chosen = this._settings.get_strv(KEY).filter(name => BUTTONS.includes(name));
         const names = this._names();
         const sliders = [];
         const wide = [];
@@ -134,8 +136,16 @@ export class QuickMenu {
         // The battery stays in GNOME's first line, now below the sliders; apps running in the
         // background stay at the bottom.
         const {_systemItem: battery} = this._quickSettings._system;
+        const above = [...sliders, battery];
+        const lowest = above.findLast(item => item.visible);
+        for (const item of above) {
+            if (item === lowest)
+                item.add_style_class_name(ABOVE_CLASS);
+            else
+                item.remove_style_class_name(ABOVE_CLASS);
+        }
         const order = [
-            ...sliders, battery, ...line,
+            ...above, ...line,
             ...buttons.filter(button => !button.visible),
             ...wide.filter(item => item !== battery),
         ];
@@ -221,7 +231,8 @@ export class QuickMenu {
         item.add_style_class_name(ROUND_CLASS);
         item.x_align = Clutter.ActorAlign.CENTER;
         toggle._box.get_last_child().hide();
-        this._watchName(toggle, () => item.title);
+        // GNOME writes under the name what is chosen in the list (network, power mode…).
+        this._watchName(toggle, () => [item.title, item.subtitle].filter(Boolean).join(' · '));
         if (toggle === item)
             return;
 
@@ -229,6 +240,15 @@ export class QuickMenu {
         const arrow = item._menuButton;
         arrow.connectObject('notify::visible', () => arrow.hide(), this);
         arrow.hide();
+        // A small arrow under the icon tells that there is a list.
+        const markList = () => {
+            if (item.menuEnabled)
+                toggle.add_style_class_name(LIST_CLASS);
+            else
+                toggle.remove_style_class_name(LIST_CLASS);
+        };
+        item.connectObject('notify::menu-enabled', markList, this);
+        markList();
         // GNOME's own click gesture answers to every button of the mouse, and cancels the others.
         const click = toggle.get_action(CLICK_GESTURE);
         click.required_button = Clutter.BUTTON_PRIMARY;
@@ -248,8 +268,8 @@ export class QuickMenu {
         this._gestures.set(item, gestures);
     }
 
-    // The name must not hide another button: above the first row, which Settings ends, and below
-    // the last one.
+    // The name must not hide another button: above the first row, which Settings ends, in the space
+    // left under the sliders (stylesheet.css), and below the others.
     _watchName(button, name) {
         const rowOf = actor => actor.get_transformed_position()[1];
         this._tooltip.watch(button, name, () => rowOf(button) <= rowOf(this._system.get('settings')));
@@ -265,6 +285,7 @@ export class QuickMenu {
         this._tooltip.unwatch(toggle);
         if (toggle === item)
             return;
+        toggle.remove_style_class_name(LIST_CLASS);
         item._menuButton.disconnectObject(this);
         item._menuButton.visible = item.menuEnabled;
         this._gestures.get(item).forEach(gesture => toggle.remove_action(gesture));
@@ -309,6 +330,7 @@ export class QuickMenu {
         let index = 0;
         for (const [item, span] of this._items) {
             item.disconnectObject(this);
+            item.remove_style_class_name(ABOVE_CLASS);
             this._makeWide(item);
             this._place(item, span);
             this._grid.set_child_at_index(item, index++);

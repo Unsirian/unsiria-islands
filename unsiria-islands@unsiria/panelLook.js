@@ -95,7 +95,9 @@ export class PanelLook {
         this._blur = new BackdropBlur({target: panel._centerBox, top: panelBox, radius: 16});
         this._blur.enable();
 
-        this._autoHider = new AutoHider({actor: panelBox, rectActor: panel, edge: 'top'});
+        this._autoHider = new AutoHider({
+            actor: panelBox, rectActor: panel, buttonBox: panel._centerBox, edge: 'top',
+        });
         this._autoHider.enable();
         this._pinRecordingSigns();
     }
