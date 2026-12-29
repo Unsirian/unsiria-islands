@@ -332,7 +332,13 @@ fi
 # switches on for its lock screen.
 if command -v pacman >/dev/null && command -v gjs >/dev/null && command -v glib-compile-resources >/dev/null &&
     [ -f /usr/share/gnome-shell/gnome-shell-theme.gresource ]; then
-    sudo bash login/login.sh "$(id -un)" ||
+    # The login screen in the mode of the desktop (refresh rate, HDR): otherwise the monitor goes
+    # black to change it, at logout and at login. Goes with the choice to keep the screen on.
+    screen_settings=
+    if [ -e "$CONFIG/systemd/user/$keep_screen" ] && [ -f "$CONFIG/monitors.xml" ]; then
+        screen_settings=$CONFIG/monitors.xml
+    fi
+    sudo bash login/login.sh "$(id -un)" ${screen_settings:+"$screen_settings"} ||
         problems+=("login screen not set up: its background, colors and island are missing or incomplete")
     enable_extension unsiria-islands-login@unsiria
     # The extension only writes the image at the next login: it is made here once, so that

@@ -207,6 +207,17 @@ check "install.sh sets up the blurred login screen background (a single password
 check "install.sh tries to make the first login image, and runs to the end when it cannot" \
     'grep -q "^Login screen: first image not made" "$W/output" && grep -q "^Done" "$W/output"'
 
+# The login screen in the mode of the desktop, along with the service that keeps the screen on.
+setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
+mkdir -p "$W/home/.config"; echo '<monitors/>' > "$W/home/.config/monitors.xml"
+INSTALLED="gvfs-mtp" install
+check "install.sh gives your screen settings to the login screen" \
+    'grep -qx "sudo bash login/login.sh $(id -un) $W/home/.config/monitors.xml" "$W/log"'
+remembers "quick-settings-buttons=@as []"
+rm "$W/home/.config/systemd/user/$KEEP"; : > "$W/log"; INSTALLED="gvfs-mtp" install
+check "install.sh does not when you said no to keeping the screen on" \
+    'grep -qx "sudo bash login/login.sh $(id -un)" "$W/log"'
+
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="gvfs-mtp" ANSWER="
 
@@ -616,6 +627,24 @@ fresh "$W/original.gresource"; login "$(id -un)"
 cp "$W/no-rule.gresource" "$THEME"; login "$(id -un)"; login --remove
 check "login.sh --remove keeps the theme of a newer GNOME version" \
     'cmp -s "$W/no-rule.gresource" "$THEME"'
+
+# Screen settings of the login screen: only a file of ours is replaced or removed.
+SCREENS=$P/etc/xdg/monitors.xml
+echo 360 > "$W/360.xml"; echo 240 > "$W/240.xml"
+fresh "$W/original.gresource"; login "$(id -un)" "$W/360.xml"
+check "login.sh gives the login screen your screen settings, readable by everyone" \
+    'cmp -s "$W/360.xml" "$SCREENS" && [ "$(stat -c %a "$SCREENS")" = 644 ]'
+login "$(id -un)" "$W/240.xml"
+check "login.sh updates them" 'cmp -s "$W/240.xml" "$SCREENS"'
+login "$(id -un)"
+check "login.sh takes them away when it is given none" '[ ! -e "$SCREENS" ]'
+login "$(id -un)" "$W/360.xml"; login --remove
+check "login.sh --remove takes them away" '[ ! -e "$SCREENS" ]'
+mkdir -p "$P/etc/xdg"; echo admin > "$SCREENS"; login "$(id -un)" "$W/360.xml"
+check "login.sh leaves alone the screen settings of the administrator, and says so" \
+    '[ "$(cat "$SCREENS")" = admin ] && grep -q "is not from this pack" "$W/output"'
+login "$(id -un)"; login --remove
+check "login.sh --remove leaves them alone too" '[ "$(cat "$SCREENS")" = admin ]'
 
 # Account with umask 077: sudo keeps it. The theme must stay readable by the login screen
 # and by the session, otherwise GNOME Shell no longer starts.
