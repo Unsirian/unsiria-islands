@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs the Unsiria look on a fresh GNOME: the extension, the app colors, the icons and
 # the terminal, in the home folder. A few packages may be installed system-wide (adw-gtk3
-# theme, Kvantum and qt6ct for Qt apps, Ghostty terminal if you want it, starship prompt), and
-# the login screen gets the blurred wallpaper: your password is asked for that. The wallpaper
+# theme, Kvantum and qt6ct for Qt apps, Ghostty terminal if you want it and its font, starship
+# prompt, color emoji, the service behind GNOME's calendar), and the login screen gets the blurred wallpaper: your password is asked for that. The wallpaper
 # of the screenshots is offered too.
 # Safe to run again, for example to update.
 set -euo pipefail
@@ -106,6 +106,20 @@ if ! command -v ghostty >/dev/null && command -v pacman >/dev/null; then
     ! ask "The Ghostty terminal is not installed. Install it with its Unsiria config?" y || packages+=(ghostty)
 fi
 command -v starship >/dev/null || packages+=(starship)
+if command -v pacman >/dev/null; then
+    # The font of the Ghostty config, when there is a Ghostty to use it.
+    if { command -v ghostty >/dev/null || [[ " ${packages[*]} " == *" ghostty "* ]]; } &&
+        ! pacman -Q ttf-martian-mono-nerd >/dev/null 2>&1; then
+        packages+=(ttf-martian-mono-nerd)
+    fi
+    # A fresh GNOME may come without them: emoji are then empty squares, and the calendar of the
+    # island never shows an event (GNOME's calendar service cannot even start).
+    if ! pacman -Q noto-fonts-emoji >/dev/null 2>&1 &&
+        [ -z "$(fc-list ':lang=und-zsye' family 2>/dev/null || true)" ]; then
+        packages+=(noto-fonts-emoji)
+    fi
+    pacman -Q evolution-data-server >/dev/null 2>&1 || packages+=(evolution-data-server)
+fi
 if [ ${#packages[@]} -gt 0 ] && command -v pacman >/dev/null; then
     echo "Packages to install: ${packages[*]} (your password is asked)"
     # With an old package list, pacman asks for versions that are gone. Refreshing the list

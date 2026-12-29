@@ -7,8 +7,8 @@ import {islandOrder, indicatorOrder} from './islandOrder.js';
 
 // The island of the desktop on the login and lock screens, as panelLook.js of Unsiria Islands
 // makes it: Quick Settings, the clock, then the other icons, gathered at the top center, with
-// the same icon order and the same tidied Quick Settings. Its background stays the transparent
-// one of these screens (the colors come from the login theme). islandOrder.js is the desktop's.
+// the same icon order and the same tidied Quick Settings. Its background is in stylesheet.css.
+// islandOrder.js is the desktop's.
 export default class UnsiriaIslandsLoginExtension extends Extension {
     enable() {
         if (Main.sessionMode.isGreeter) {
@@ -56,8 +56,10 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
         this._hideToggles();
 
         // GNOME's buttons read their side padding from their style without resizing: the clock
-        // kept the padding we take off its sides, 12 px each, until its text changed.
-        panel.statusArea.dateMenu.connectObject('style-changed', clock => clock.queue_relayout(), this);
+        // kept the padding we take off its sides, 12 px each, until its text changed, and Quick
+        // Settings sometimes started 8 px too wide.
+        for (const button of [quickSettings, panel.statusArea.dateMenu])
+            button.connectObject('style-changed', () => button.queue_relayout(), this);
         panel.add_style_class_name('unsiria-islands-panel');
 
         // Menus (Quick Settings, calendar) centered below the island.
@@ -173,6 +175,7 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
         this._hiddenToggles = null;
 
         panel.remove_style_class_name('unsiria-islands-panel');
+        quickSettings.disconnectObject(this);
         panel.statusArea.dateMenu.disconnectObject(this);
         if (this._clockAdded) {
             panel.statusArea.dateMenu.setSensitive(true);

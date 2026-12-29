@@ -49,8 +49,10 @@ export class PanelLook {
         this._orderIndicators();
 
         // GNOME's buttons read their side padding from their style without resizing: the clock
-        // kept the padding we take off its sides, 12 px each, until its text changed.
-        panel.statusArea.dateMenu.connectObject('style-changed', clock => clock.queue_relayout(), this);
+        // kept the padding we take off its sides, 12 px each, until its text changed, and Quick
+        // Settings sometimes started 8 px too wide.
+        for (const button of [panel.statusArea.quickSettings, panel.statusArea.dateMenu])
+            button.connectObject('style-changed', () => button.queue_relayout(), this);
         panel.add_style_class_name('unsiria-islands-panel');
 
         // Quick Settings submenus (Power Off, sound, network…) as a Macchiato card
@@ -71,7 +73,7 @@ export class PanelLook {
         }
 
         // Keyboard shortcuts (Super+S, Super+V): the hidden island comes back first, otherwise
-        // GNOME ignores the request. Nothing in fullscreen, as in GNOME.
+        // GNOME ignores the request. Nothing in a fullscreen game, as in GNOME.
         const {_toggleMenu} = Object.getPrototypeOf(panel);
         panel._toggleMenu = indicator => {
             if (this._autoHider?.revealNow() !== false)
@@ -86,10 +88,11 @@ export class PanelLook {
         layoutManager.connectObject('monitors-changed', () => this._fitToContent(), this);
         this._fitToContent();
 
-        // The panel no longer reserves room: maximized windows take the whole screen.
+        // The panel no longer reserves room: maximized windows take the whole screen. Fullscreen
+        // is up to the AutoHider below.
         const {panelBox} = layoutManager;
         layoutManager.untrackChrome(panelBox);
-        layoutManager.trackChrome(panelBox, {affectsStruts: false, trackFullscreen: true});
+        layoutManager.trackChrome(panelBox, {affectsStruts: false, trackFullscreen: false});
 
         // Blur of what lies behind the island.
         this._blur = new BackdropBlur({target: panel._centerBox, top: panelBox, radius: 16});
@@ -219,6 +222,7 @@ export class PanelLook {
         this._menuBoxes = null;
 
         panel.remove_style_class_name('unsiria-islands-panel');
+        panel.statusArea.quickSettings.disconnectObject(this);
         panel.statusArea.dateMenu.disconnectObject(this);
         // Locked screen: GNOME already removed Activities, we do not put it back.
         if (Main.sessionMode.panel.left.includes('activities'))

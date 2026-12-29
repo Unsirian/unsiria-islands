@@ -50,6 +50,13 @@ check "install.sh does not install a declined Ghostty, skips its config and runs
     '! grep -q "pacman -S.*ghostty" "$W/log" && [ ! -e "$W/home/.config/ghostty/config.ghostty" ] &&
      grep -q "Ghostty missing" "$W/output" && grep -q "^Done" "$W/output"'
 
+check "install.sh leaves out the font of a declined Ghostty" '! grep -q "pacman -S.*martian" "$W/log"'
+
+setup
+INSTALLED="ttf-martian-mono-nerd noto-fonts-emoji evolution-data-server" install
+check "install.sh does not ask again for the fonts and the calendar service already there" \
+    '! grep -qE "pacman -S.*(martian|emoji|evolution)" "$W/log"'
+
 setup   # Ghostty missing, Enter: installed with its config, Ptyxis left in place
 INSTALLED="ptyxis" install
 check "install.sh offers Ghostty when it is missing and installs it with its config on Enter" \
@@ -172,6 +179,8 @@ check "the GTK 3 theme has the look of the Files content: mantle at 40 %, in a s
 
 check "install.sh installs Kvantum and qt6ct for Qt apps" \
     'grep -q "pacman -S.*kvantum" "$W/log" && grep -q "pacman -S.*qt6ct" "$W/log"'
+check "install.sh installs the font of Ghostty, color emoji and the calendar service" \
+    'grep -q "pacman -S.*ttf-martian-mono-nerd.*noto-fonts-emoji.*evolution-data-server" "$W/log"'
 check "install.sh gives Qt apps the Catppuccin Kvantum theme through qt6ct" \
     'K="$W/home/.config/Kvantum" && T=catppuccin-macchiato-blue &&
      cmp -s "$ROOT/qt/Kvantum/kvantum.kvconfig" "$K/kvantum.kvconfig" &&
@@ -412,7 +421,7 @@ check "uninstall.sh then leaves them alone too, even those the pack has as well"
 read -r R G B <<< "$(sed -n 's/^export const GLASS_TINT = \[0x\(..\), 0x\(..\), 0x\(..\)\];$/\1 \2 \3/p' "$ROOT/unsiria-islands@unsiria/blur.js")"
 TINT_FILES="unsiria-islands@unsiria/stylesheet.css gtk/gtk-4.0/gtk.css gtk/gtk-4.0/gtk.css.opaque gtk/gtk-3.0/gtk.css gtk/gtk-3.0/gtk.css.opaque
 qt/Kvantum/catppuccin-macchiato-blue/catppuccin-macchiato-blue.kvconfig qt/Kvantum/catppuccin-macchiato-blue/catppuccin-macchiato-blue.svg
-qt/CachyOS/cachyos-pi/unsiria/theme.json login/login-theme.js README.md"
+qt/CachyOS/cachyos-pi/unsiria/theme.json login/login-theme.js login/unsiria-islands-login@unsiria/stylesheet.css README.md"
 check "the glass has the same tint everywhere: desktop, GTK and Qt apps, login screen" \
     '[ -n "$B" ] && D="$((16#$R)), $((16#$G)), $((16#$B))" &&
      (for f in $TINT_FILES; do grep -qiE "#$R$G$B|rgba\($D," "$ROOT/$f" || { echo "    $f: other tint"; exit 1; }; done)'

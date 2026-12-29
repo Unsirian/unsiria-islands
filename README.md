@@ -45,7 +45,7 @@ It comes in two parts: a GNOME Shell extension (`unsiria-islands@unsiria`), and 
 - **Caffeine**: a cup among those buttons keeps the computer awake for as long as it is on, even behind the lock screen.
 - **Built-in tray icons**: apps that run in the background (chat apps, game launchers, sync tools…) get their icon in the island. Recent icons (StatusNotifierItem / AppIndicator) and old-style ones (XEmbed, e.g. Wine apps) both work, with no other extension. If the AppIndicator extension is enabled, Unsiria Islands leaves the job to it.
 - **Floating dock**: your favorite and running apps, on the desktop and in the overview. A minimized window shrinks into the icon of its app, and comes back from it.
-- **Smart hiding**: both slide away as soon as a window touches them, and nothing covers fullscreen apps and games. While your screen is recorded or shared, the island stays in sight: the sign that says so and its Stop button are in it.
+- **Smart hiding**: both slide away as soon as a window touches them, and come back when the pointer stays at the screen edge, even over a fullscreen app (a terminal, a browser…). Nothing covers a fullscreen game: Wine and Proton, Steam, or any app of the Game category. While your screen is recorded or shared, the island stays in sight: the sign that says so and its Stop button are in it.
 
 ### Windows and apps
 
@@ -58,7 +58,7 @@ It comes in two parts: a GNOME Shell extension (`unsiria-islands@unsiria`), and 
 
 ### The session
 
-- **Login and lock screens**: your own wallpaper, blurred and dimmed, with the same island as the desktop. On the lock screen, the calendar and the notifications stay behind the lock.
+- **Login and lock screens**: your own wallpaper, blurred and dimmed, with the same island as the desktop (without the tray icons). On the lock screen, the calendar and the notifications stay behind the lock.
 - **Smooth login and logout**: a fade through black hides the second during which GNOME freezes the screen. The session starts on the desktop instead of the overview.
 - **Quick logout**: GNOME no longer hangs for several seconds when a Wine game or another X11 app is open.
 - **Variable refresh rate for games only**: on a screen that supports it (VRR), keep the variable rate for fullscreen games and videos and a fixed one on the desktop, where some screens (OLED especially) flicker.
@@ -108,7 +108,7 @@ The repository itself (`git clone`, or GitHub's "Download ZIP") cannot be instal
 <details>
 <summary><b>What the script does, step by step</b></summary>
 
-First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme kvantum qt6ct ghostty starship`). It never uninstalls anything: your apps stay as they are.
+First of all, if Ghostty is not installed, it asks whether you want it (Enter for yes, `n` for no: its config is then skipped and your current terminal stays). It then installs the missing packages (`sudo pacman -S adw-gtk-theme kvantum qt6ct ghostty starship ttf-martian-mono-nerd noto-fonts-emoji evolution-data-server`). The last two are often missing from a fresh GNOME: without them, emoji are empty squares and the calendar of the island shows no event. It never uninstalls anything: your apps stay as they are.
 
 1. **Extension**: installs it with `gnome-extensions install`, then enables it. It also puts `~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf`: when the session ends, systemd stops GNOME Shell and its Xwayland together, and with an X11 window open (a Wine game, for example) GNOME Shell then waits for the dead Xwayland until it is killed, 5 s later. With this file, only GNOME Shell is asked to stop, and it closes Xwayland itself.
    When a screen supports a variable refresh rate (VRR), the script asks how to use it: **Automatic** (Enter: only for fullscreen games and videos, a fixed rate on the desktop), **Never** or **Always**. GNOME's own switch (Settings, Displays) can only put it on the whole desktop, so the extension handles it: it switches the rate alone, keeping the resolution and HDR, and GNOME asks nothing. While this choice is set, that switch in Settings follows it. To hand the choice back to Settings: `dconf reset /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate`.
@@ -123,7 +123,7 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
    - for Qt apps, puts Catppuccin's Kvantum theme in `~/.config/Kvantum/`, made translucent like the GTK apps, `~/.config/qt6ct/qt6ct.conf` and `~/.config/environment.d/unsiria-qt.conf`, which hands Qt over to qt6ct from the next login. The CachyOS package installer, which draws its own content, gets an Unsiria theme of its own and its transparency switched on (`~/.config/CachyOS/`). Without Kvantum or qt6ct, older GTK apps stay opaque: Qt reads their colors, and paints translucent ones in black.
 3. **Icons**: puts the `Unsiria-Round` theme in `~/.local/share/icons/` and selects it as the icon theme. Apps this theme does not know, even ones installed later, are rounded by the extension in the dock, the app grid and Alt+Tab: a square tile is cut into a circle, a logo with no background is centered on a disc.
 4. **Terminal**:
-   - if Ghostty is there, puts its config in `~/.config/ghostty/config.ghostty`: Catppuccin Macchiato theme, JetBrains Mono font (bundled with Ghostty), Ctrl+C to copy the selected text (with nothing selected, it interrupts the program as usual), Ctrl+V to paste, Ctrl+Shift+C to interrupt in any case;
+   - if Ghostty is there, puts its config in `~/.config/ghostty/config.ghostty`: Catppuccin Macchiato theme, Martian Mono font (without it, the JetBrains Mono bundled with Ghostty), Ctrl+C to copy the selected text (with nothing selected, it interrupts the program as usual), Ctrl+V to paste, Ctrl+Shift+C to interrupt in any case;
    - puts `~/.config/fastfetch/config.jsonc`, `~/.config/fish/functions/fastfetch.fish` (the box follows the window width), `~/.config/starship.toml` and `~/.config/fish/conf.d/unsiria-starship.fish` (starts the prompt);
    - as with the colors, a different file already there is kept as `….before-unsiria`.
 5. **Wallpaper**: offers the wallpaper of the screenshots (Enter for yes the first time, `n` for no: yours stays), copied to `~/.local/share/backgrounds/`.
@@ -209,7 +209,7 @@ Then log out and back in. The script asks before it starts, and for your passwor
 - keeps next to its place, as `….unsiria-old`, any file you changed since the install;
 - puts the settings that still have the pack's value back to GNOME's defaults. For the wallpaper, that is GNOME's own: pick yours again in Settings, Appearance;
 - gives back the GNOME settings you had before those of the pack, except the ones you changed since;
-- leaves the packages installed (`adw-gtk-theme`, `kvantum`, `qt6ct`, `ghostty`, `starship`), in case you use them.
+- leaves the packages installed (`adw-gtk-theme`, `kvantum`, `qt6ct`, `ghostty`, `starship`, `ttf-martian-mono-nerd`, `noto-fonts-emoji`, `evolution-data-server`), in case you use them.
 
 Disabling the extension alone restores GNOME's top bar, dash and window buttons as they were. App windows turn opaque, those already open the next time they start; the pack's colors, icons and login screen stay until `uninstall.sh`. One exception: the CachyOS package installer has its own transparency switch, to turn off in its settings.
 

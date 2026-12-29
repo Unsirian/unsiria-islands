@@ -7,6 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {isGame} from './lib/game.js';
 import {anyWindowCovers} from './lib/overlap.js';
 import {shouldShow} from './lib/visibility.js';
 
@@ -43,7 +44,8 @@ class UnsiriaIslandsEdgeStrip extends St.Widget {
 
 // Slides `actor` off the screen when a window overlaps `rectActor`, and brings it back
 // when the pointer touches the screen edge (`edge`), or a finger swipes in from it. `buttonBox`
-// holds its buttons, each in a container.
+// holds its buttons, each in a container. Over a fullscreen app it only comes when called; over a
+// fullscreen game, never. GNOME must not track fullscreen for `actor`: it is done here.
 export class AutoHider {
     constructor({actor, rectActor = actor, buttonBox, edge}) {
         this._actor = actor;
@@ -63,7 +65,7 @@ export class AutoHider {
             () => this._hidden ? [] : this._buttonBox.get_children().map(container => container.child));
         Main.layoutManager.addChrome(this._trigger, {
             affectsStruts: false,
-            trackFullscreen: true,
+            trackFullscreen: false,
         });
         this._trigger.connect('enter-event', () => this._onEdgeEntered());
         this._trigger.connect('leave-event', () => this._onEdgeLeft());
@@ -81,7 +83,7 @@ export class AutoHider {
         if (this._edge === 'top') {
             this._ownSwipe = new Shell.EdgeDragGesture({name: 'Unsiria Islands top swipe', side: St.Side.TOP});
             this._ownSwipe.connect('may-recognize',
-                () => this._hidden && Main.actionMode === Shell.ActionMode.NORMAL && !this._inFullscreen());
+                () => this._hidden && Main.actionMode === Shell.ActionMode.NORMAL && !this._inGame());
             global.stage.add_action(this._ownSwipe);
         }
         this._swipe = this._ownSwipe ?? Main.keyboard?._bottomDragGesture;
@@ -287,9 +289,34 @@ export class AutoHider {
             }));
     }
 
-    // Fullscreen app (game, video): nothing is shown on top of it, as in GNOME.
     _inFullscreen() {
         return !Main.overview.visible && Boolean(Main.layoutManager.primaryMonitor?.inFullscreen);
+    }
+
+    // Fullscreen game: nothing is shown on top of it, as in GNOME. The window asked is the last
+    // one used; without any (old-style games cover the screen on their own), it is a game.
+    _inGame() {
+        if (!this._inFullscreen())
+            return false;
+        const monitor = Main.layoutManager.primaryIndex;
+        const window = global.display
+            .get_tab_list(Meta.TabList.NORMAL_ALL, global.workspace_manager.get_active_workspace())
+            .find(w => w.get_monitor() === monitor && w.is_fullscreen() && !w.minimized);
+        if (!window)
+            return true;
+        const app = Shell.WindowTracker.get_default().get_window_app(window);
+        const info = app?.get_app_info();
+        let program = null;
+        try {
+            program = GLib.file_read_link(`/proc/${window.get_pid()}/exe`);
+        } catch {
+            // Another account's process, or gone.
+        }
+        return isGame({
+            categories: info ? info.get_categories() ?? '' : null,
+            wmClass: window.get_wm_class(),
+            program,
+        });
     }
 
     _covered() {
@@ -298,12 +325,14 @@ export class AutoHider {
 
     _shouldShow(covered) {
         const inOverview = Main.overview.visible;
-        return !this._inFullscreen() && shouldShow({
+        const inFullscreen = this._inFullscreen();
+        return !this._inGame() && shouldShow({
             covered,
             hovered: this._held(),
-            menuOpen: !inOverview && Main.modalCount > 0,
+            // Over a fullscreen app, a menu or a recording keeps it there, but does not call it.
+            menuOpen: !inOverview && Main.modalCount > 0 && !(inFullscreen && this._hidden),
             inOverview,
-            pinned: [...this._pinning].some(actor => actor.visible),
+            pinned: !inFullscreen && [...this._pinning].some(actor => actor.visible),
         });
     }
 
@@ -312,6 +341,12 @@ export class AutoHider {
             return;
 
         this._placeTrigger();
+        const inGame = this._inGame();
+        this._trigger.visible = !inGame;
+        if (inGame) {
+            this._hideNow();
+            return;
+        }
         const covered = this._covered();
         if (this._shouldShow(covered)) {
             this._clearTimeout('_hideId');
@@ -320,7 +355,7 @@ export class AutoHider {
             if (covered && !Main.overview.visible)
                 this._scheduleRecheck();
         } else if (this._hidden && !this._actor.get_transition('opacity')) {
-            // GNOME may have shown it again (leaving fullscreen): it stays hidden for good.
+            // Shown again by someone else: it stays hidden for good.
             this._actor.hide();
         } else if (!this._hidden && !this._hideId) {
             this._hideId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, HIDE_DELAY_MS, () => {
@@ -335,9 +370,9 @@ export class AutoHider {
     // Shows right away, without sliding: a menu of the island is opening (from the keyboard,
     // for example) and must be placed below it, or Ctrl+Alt+Tab is about to list what is on
     // screen. The recheck hides it again once the menu is closed and the keyboard gone. Returns
-    // false in fullscreen, where the island stays hidden.
+    // false in a fullscreen game, where the island stays hidden.
     revealNow() {
-        if (this._inFullscreen())
+        if (this._inGame())
             return false;
         this._clearTimeout('_hideId');
         this._actor.remove_all_transitions();
@@ -348,6 +383,29 @@ export class AutoHider {
         Main.layoutManager._queueUpdateRegions();
         this._scheduleRecheck();
         return true;
+    }
+
+    // Gone at once, without sliding: a game takes the screen.
+    _hideNow() {
+        this._clearTimeout('_hideId');
+        this._clearTimeout('_revealId');
+        this._trigger.reactive = true;
+        this._revealed = false;
+        this._swiped = false;
+        if (this._hidden && !this._actor.visible)
+            return;
+        this._hidden = true;
+        this._actor.remove_all_transitions();
+        this._actor.translation_y = this._hiddenOffset();
+        this._actor.opacity = 0;
+        this._actor.hide();
+        Main.layoutManager._queueUpdateRegions();
+    }
+
+    // How far it slides to leave the screen.
+    _hiddenOffset() {
+        const distance = this._actor.height + EDGE_PX;
+        return this._edge === 'top' ? -distance : distance;
     }
 
     _scheduleRecheck() {
@@ -368,9 +426,8 @@ export class AutoHider {
             this._actor.show();
         // Slides towards the edge while fading out, comes back while fading in. Once hidden it
         // no longer exists: no click swallowed on a neighboring monitor, nothing shown in fullscreen.
-        const distance = this._actor.height + EDGE_PX;
         this._actor.ease({
-            translation_y: hide ? (this._edge === 'top' ? -distance : distance) : 0,
+            translation_y: hide ? this._hiddenOffset() : 0,
             opacity: hide ? 0 : 255,
             duration: hide ? HIDE_ANIMATION_MS : SHOW_ANIMATION_MS,
             mode: Clutter.AnimationMode.EASE_OUT_EXPO,

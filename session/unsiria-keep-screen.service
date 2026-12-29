@@ -9,6 +9,8 @@ Description=Keep the screen on between the session and the login screen
 After=graphical-session.target
 
 [Service]
+# Started once the program really runs: install.sh can tell when it does not (no Python…).
+Type=exec
 ExecStart=/usr/bin/python3 -c "\
 import fcntl, glob, os\n\
 for card in glob.glob('/dev/dri/card*'):\n\

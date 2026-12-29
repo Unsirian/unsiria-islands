@@ -1,3 +1,4 @@
+import GLib from 'gi://GLib';
 import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -33,8 +34,9 @@ export class Dock {
         this._dash.showAppsButton.set({reactive: false, can_focus: false});
 
         this._bin = new St.Bin({style_class: 'unsiria-islands-dock', child: this._dash});
-        Main.layoutManager.addChrome(this._bin, {affectsStruts: false, trackFullscreen: true});
+        Main.layoutManager.addChrome(this._bin, {affectsStruts: false, trackFullscreen: false});
 
+        this._dash._box.connectObject('child-removed', () => this._forgetName(), this);
         this._bin.connectObject('notify::size', () => this._place(), this);
         Main.layoutManager.connectObject('monitors-changed', () => this._place(), this);
         this._place();
@@ -57,6 +59,20 @@ export class Dock {
         global.display.connectObject('window-created', (_display, window) => this._watchWindow(window), this);
         for (const actor of global.get_window_actors())
             this._watchWindow(actor.meta_window);
+    }
+
+    // An app closes with the pointer on its icon: GNOME would still show its name a moment later, on
+    // an icon that is gone (an error in the log, and no more names until the pointer leaves the
+    // next icon). The icon now under the pointer, if any, gets its name as usual.
+    _forgetName() {
+        const dash = this._dash;
+        if (!dash?._showLabelTimeoutId)
+            return;
+        GLib.source_remove(dash._showLabelTimeoutId);
+        dash._showLabelTimeoutId = 0;
+        const hovered = dash._box.get_children().find(item => item.child?.hover && item.child.app);
+        if (hovered)
+            dash._syncLabel(hovered, hovered.child);
     }
 
     _watchWindow(window) {

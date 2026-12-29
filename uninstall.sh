@@ -168,5 +168,6 @@ if [ ${#problems[@]} -gt 0 ]; then
 else
     echo "Unsiria Islands is removed."
 fi
-echo "Packages stay installed, in case you use them: adw-gtk-theme, kvantum, qt6ct, ghostty, starship."
+echo "Packages stay installed, in case you use them: adw-gtk-theme, kvantum, qt6ct, ghostty, starship,"
+echo "ttf-martian-mono-nerd, noto-fonts-emoji, evolution-data-server."
 echo "Log out and back in to finish."
