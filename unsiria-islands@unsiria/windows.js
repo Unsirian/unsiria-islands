@@ -120,6 +120,25 @@ class WindowCorners extends Clutter.ShaderEffect {
         }
         return super.vfunc_pre_paint(node, paintContext);
     }
+
+    // Clutter keeps that image until the app draws again. Made while the window was scaled (its
+    // opening animation, the overview), it is blurry: it stayed so for as long as the app had
+    // nothing new to draw. It is made again the first time the window is shown at its real size.
+    vfunc_paint(node, paintContext, flags) {
+        // The usual case, on every frame: a sharp image, and nothing new to draw.
+        if (this._sharp && !(flags & Clutter.EffectPaintFlags.ACTOR_DIRTY)) {
+            super.vfunc_paint(node, paintContext, flags);
+            return;
+        }
+        const windowActor = this._window.get_compositor_private();
+        const realSize = windowActor?.scale_x === 1 && windowActor.scale_y === 1 &&
+            !this.get_actor().is_in_clone_paint();
+        if (realSize && !this._sharp)
+            flags |= Clutter.EffectPaintFlags.ACTOR_DIRTY;
+        if (flags & Clutter.EffectPaintFlags.ACTOR_DIRTY)
+            this._sharp = realSize;
+        super.vfunc_paint(node, paintContext, flags);
+    }
 });
 
 // Blur of what really lies behind a window: wallpaper and other windows. `solid`: a plain

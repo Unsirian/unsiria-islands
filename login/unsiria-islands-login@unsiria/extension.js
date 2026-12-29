@@ -1,20 +1,43 @@
+import St from 'gi://St';
+
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {Caffeine} from './caffeine.js';
 import {Handoff} from './handoff.js';
+import {HighContrast} from './highContrast.js';
 import {islandOrder, indicatorOrder} from './islandOrder.js';
+import {BUTTONS} from './lib/buttonGrid.js';
+import {loadLoginButtons} from './lib/loginButtons.js';
+import {QuickMenu} from './quickMenu.js';
+
+const DESKTOP_UUID = 'unsiria-islands@unsiria';
+const MENU_CLASS = 'unsiria-islands-menu';
+const SOLID_CLASS = 'unsiria-islands-solid';
+const WALLPAPER_CLASS = 'unsiria-login-wallpaper';
 
 // The island of the desktop on the login and lock screens, as panelLook.js of Unsiria Islands
 // makes it: Quick Settings, the clock, then the other icons, gathered at the top center, with
-// the same icon order and the same tidied Quick Settings. Its background is in stylesheet.css.
-// islandOrder.js is the desktop's.
+// the same icon order and the same round buttons in Quick Settings. Its background is in
+// stylesheet.css. islandOrder.js, blackout.js, quickMenu.js, caffeine.js, tooltip.js,
+// highContrast.js, desktop.css (its stylesheet), icons/ and lib/ are the desktop's:
+// tests/loginCopies.test.js checks that they stay the same.
 export default class UnsiriaIslandsLoginExtension extends Extension {
     enable() {
         if (Main.sessionMode.isGreeter) {
             this._handoff = new Handoff();
             this._handoff.enable();
         }
+        // Black until now, in the theme (login-theme.js): the fade is over it.
+        Main.screenShield?._lockDialogGroup.add_style_class_name(WALLPAPER_CLASS);
+
+        // Not imported by stylesheet.css: GNOME's theme would win over it.
+        this._desktopStyle = this.dir.get_child('desktop.css');
+        St.ThemeContext.get_for_stage(global.stage).get_theme().load_stylesheet(this._desktopStyle);
+
+        this._highContrast = new HighContrast();
+        this._highContrast.enable();
 
         const panel = Main.panel;
 
@@ -50,10 +73,16 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
             this);
         this._orderIndicators();
 
-        // Tidied Quick Settings, filled lazily by GNOME too.
-        this._hiddenToggles = new Map();
-        quickSettings.menu._grid.connectObject('child-added', () => this._hideToggles(), this);
-        this._hideToggles();
+        // The round buttons, and the colors of the menus.
+        this._quickMenu = new QuickMenu(() => this._chosenButtons(), () => this._makeCaffeine(), {dimSettings: true});
+        this._quickMenu.enable();
+        this._menuBoxes = new Set();
+        quickSettings.menu._overlay.connectObject('child-added', () => this._styleMenus(), this);
+        this._styleMenus();
+        for (const {menu} of [quickSettings, panel.statusArea.dateMenu]) {
+            menu.connectObject('open-state-changed', () => this._syncSolid(menu), this);
+            menu.box.connectObject('notify::height', () => this._syncSolid(menu), this);
+        }
 
         // GNOME's buttons read their side padding from their style without resizing: the clock
         // kept the padding we take off its sides, 12 px each, until its text changed, and Quick
@@ -117,21 +146,49 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
             quickSettings._indicators.set_child_at_index(names.get(name), index));
     }
 
-    // Without Night Light, Dark Style, Do Not Disturb or the screenshot button.
-    _hideToggles() {
-        const {quickSettings} = Main.panel.statusArea;
-        const items = [quickSettings._nightLight, quickSettings._darkMode, quickSettings._doNotDisturb]
-            .flatMap(indicator => indicator?.quickSettingsItems ?? []);
-        const systemButtons = quickSettings._system?._systemItem?.child?.get_children() ?? [];
-        items.push(...systemButtons.filter(button => button.constructor.name === 'ScreenshotItem'));
+    // The desktop's extension, on the lock screen: switched off, but there.
+    get _desktop() {
+        return Main.sessionMode.isGreeter ? null : Main.extensionManager.lookup(DESKTOP_UUID)?.stateObj;
+    }
 
-        for (const item of items) {
-            if (this._hiddenToggles.has(item))
+    // Lock screen: the desktop's own, which knows whether it is on.
+    _makeCaffeine() {
+        return this._desktop?.makeCaffeine?.() ?? new Caffeine(this.dir.get_child('icons'));
+    }
+
+    // The buttons chosen on the desktop, but for screenshots.
+    _chosenButtons() {
+        // Lock screen: the settings of the session are there. Login screen: what the desktop, or the
+        // install, left for it.
+        const chosen = this._desktop?.getSettings().get_strv('quick-settings-buttons') ?? loadLoginButtons() ?? BUTTONS;
+        return chosen.filter(name => name !== 'screenshot');
+    }
+
+    // The colors of the desktop's menus. GNOME adds the lists of Quick Settings lazily.
+    _styleMenus() {
+        const {quickSettings, dateMenu} = Main.panel.statusArea;
+        const lists = quickSettings.menu._overlay.get_children().map(child => child._delegate?.box);
+        for (const box of [quickSettings.menu.box, dateMenu.menu.box, ...lists]) {
+            if (!box || this._menuBoxes.has(box))
                 continue;
-            // Original visibility kept: GNOME already hides some of them on the login screen.
-            this._hiddenToggles.set(item, item.visible);
-            item.hide();
+            this._menuBoxes.add(box);
+            box.add_style_class_name(MENU_CLASS);
         }
+    }
+
+    // Nothing is blurred here but the wallpaper: a menu that reaches the accounts, the password or
+    // the big clock turns opaque, to stay readable.
+    _syncSolid({box, isOpen}) {
+        if (!isOpen)   // GNOME closes its menus as it stops, once the rest is gone
+            return;
+        const {_dialog: dialog} = Main.screenShield ?? {};
+        const tops = [dialog?._userSelectionBox, dialog?._authPrompt, dialog?._clock]
+            .filter(actor => actor?.mapped)
+            .map(actor => actor.get_transformed_position()[1]);
+        if (box.get_transformed_position()[1] + box.height > Math.min(...tops))
+            box.add_style_class_name(SOLID_CLASS);
+        else
+            box.remove_style_class_name(SOLID_CLASS);
     }
 
     _fitToContent() {
@@ -147,6 +204,7 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
     disable() {
         this._handoff?.disable();
         this._handoff = null;
+        Main.screenShield?._lockDialogGroup.remove_style_class_name(WALLPAPER_CLASS);
 
         const panel = Main.panel;
         const {layoutManager} = Main;
@@ -163,16 +221,28 @@ export default class UnsiriaIslandsLoginExtension extends Extension {
             delete boxPointer.setPosition;
         this._centered = null;
 
-        // Quick Settings icons back in GNOME's order, and its buttons back.
-        const {quickSettings} = panel.statusArea;
+        const {quickSettings, dateMenu} = panel.statusArea;
+        for (const {menu} of [quickSettings, dateMenu]) {
+            menu.disconnectObject(this);
+            menu.box.disconnectObject(this);
+            menu.box.remove_style_class_name(SOLID_CLASS);
+        }
+        quickSettings.menu._overlay.disconnectObject(this);
+        for (const box of this._menuBoxes)
+            box.remove_style_class_name(MENU_CLASS);
+        this._menuBoxes = null;
+        this._quickMenu.disable();
+        this._quickMenu = null;
+        St.ThemeContext.get_for_stage(global.stage).get_theme().unload_stylesheet(this._desktopStyle);
+        this._desktopStyle = null;
+        this._highContrast.disable();
+        this._highContrast = null;
+
+        // Quick Settings icons back in GNOME's order.
         quickSettings._indicators.disconnectObject(this);
         this._indicators.filter(indicator => indicator.get_parent() === quickSettings._indicators)
             .forEach((indicator, index) => quickSettings._indicators.set_child_at_index(indicator, index));
         this._indicators = null;
-        quickSettings.menu._grid.disconnectObject(this);
-        for (const [toggle, visible] of this._hiddenToggles)
-            toggle.visible = visible;
-        this._hiddenToggles = null;
 
         panel.remove_style_class_name('unsiria-islands-panel');
         quickSettings.disconnectObject(this);

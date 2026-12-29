@@ -230,8 +230,9 @@ keep_screen=unsiria-keep-screen.service
 usual=y
 [ -z "$chosen" ] || [ -e "$CONFIG/systemd/user/$keep_screen" ] || usual=n
 if [ -z "$keep" ]; then
-    echo "Without a tiny program, asleep the rest of the time, the monitor may go black for a few"
-    echo "seconds when you log out, before the login screen."
+    echo "When you log out, the monitor may go black for a few seconds before the login screen: it"
+    echo "changes mode. The login screen and the kernel's text console (boot option video=) can use"
+    echo "the resolution and refresh rate of your desktop instead."
     if ask "Keep the screen on when you log out?" "$usual"; then usual=y; else usual=n; fi
 fi
 if [ "$usual" = n ]; then
@@ -334,13 +335,23 @@ if command -v pacman >/dev/null && command -v gjs >/dev/null && command -v glib-
     [ -f /usr/share/gnome-shell/gnome-shell-theme.gresource ]; then
     # The login screen in the mode of the desktop (refresh rate, HDR): otherwise the monitor goes
     # black to change it, at logout and at login. Goes with the choice to keep the screen on.
-    screen_settings=
+    # The kernel's text console, on screen for a moment in between, gets it too.
+    screen_settings= console_mode=
     if [ -e "$CONFIG/systemd/user/$keep_screen" ] && [ -f "$CONFIG/monitors.xml" ]; then
         screen_settings=$CONFIG/monitors.xml
+        # `keep`: GNOME did not answer (install over SSH…).
+        console_mode=$(gjs -m login/console-mode.js 2>/dev/null) || console_mode=keep
     fi
-    sudo bash login/login.sh "$(id -un)" ${screen_settings:+"$screen_settings"} ||
+    sudo bash login/login.sh "$(id -un)" ${screen_settings:+"$screen_settings"} ${console_mode:+"$console_mode"} ||
         problems+=("login screen not set up: its background, colors and island are missing or incomplete")
     enable_extension unsiria-islands-login@unsiria
+    # Your Quick Settings buttons there too, from the first logout: then the extension does it.
+    buttons=$(dconf read "$settings/quick-settings-buttons" 2>/dev/null || true)
+    login_buttons=${LOGIN_IMAGES:-/var/lib/unsiria-login}/buttons   # LOGIN_IMAGES: for the tests
+    if [ -n "$buttons" ] && [ -w "${login_buttons%/*}" ]; then
+        echo "$buttons" > "$login_buttons"
+        chmod 644 "$login_buttons"
+    fi
     # The extension only writes the image at the next login: it is made here once, so that
     # the login screen is blurred from the very first logout.
     gjs -m login/login-image.js "$DATA/gnome-shell/extensions/$UUID/lib" /var/lib/unsiria-login || true

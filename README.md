@@ -25,6 +25,8 @@ It comes in two parts: a GNOME Shell extension (`unsiria-islands@unsiria`), and 
 
 ![The app grid: every icon is round](docs/screenshots/app-grid.jpg)
 
+![The login screen: the island and the round buttons of the desktop, over the blurred wallpaper](docs/screenshots/login.png)
+
 ## How to use it
 
 | To do this | Do that |
@@ -54,12 +56,13 @@ It comes in two parts: a GNOME Shell extension (`unsiria-islands@unsiria`), and 
 - **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically.
 - **Minimize and maximize buttons** on every window.
 - **Matching system popups**: tooltips, volume, Alt+Tab, workspace switcher and system dialogs share the same palette.
-- **High Contrast**: with that GNOME setting on, everything turns opaque, with a light outline.
+- **High Contrast**: with that GNOME setting on, everything turns opaque, with a light outline, on the login and lock screens too.
 
 ### The session
 
-- **Login and lock screens**: your own wallpaper, blurred and dimmed, with the same island as the desktop (without the tray icons). On the lock screen, the calendar and the notifications stay behind the lock.
-- **Smooth login and logout**: a fade through black hides the second during which GNOME freezes the screen. The session starts on the desktop instead of the overview.
+- **Login and lock screens**: your own wallpaper, blurred and dimmed, with the same island as the desktop (without the tray icons), and in Quick Settings the same round buttons: those you chose at install, or changed since. Settings keeps its place there, dimmed: GNOME does not open it before you are in. On the login screen, Do Not Disturb and Caffeine only count until you log in. On the lock screen, the calendar and the notifications stay behind the lock.
+- **Smooth login and logout**: a fade through black, both ways, hides the second or two during which GNOME freezes the screen. The session starts on the desktop instead of the overview.
+- **No long black screen**: with a high refresh rate or HDR, the monitor used to go black for several seconds at logout, each time its mode changed. The login screen and the boot console now use the mode of your desktop (offered by the install, from the next start of the computer).
 - **Quick logout**: GNOME no longer hangs for several seconds when a Wine game or another X11 app is open.
 - **Variable refresh rate for games only**: on a screen that supports it (VRR), keep the variable rate for fullscreen games and videos and a fixed one on the desktop, where some screens (OLED especially) flicker.
 - **Matching terminal**: Ghostty, the starship prompt and fastfetch in the same colors.
@@ -113,8 +116,9 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
 1. **Extension**: installs it with `gnome-extensions install`, then enables it. It also puts `~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-logout.conf`: when the session ends, systemd stops GNOME Shell and its Xwayland together, and with an X11 window open (a Wine game, for example) GNOME Shell then waits for the dead Xwayland until it is killed, 5 s later. With this file, only GNOME Shell is asked to stop, and it closes Xwayland itself.
    When a screen supports a variable refresh rate (VRR), the script asks how to use it: **Automatic** (Enter: only for fullscreen games and videos, a fixed rate on the desktop), **Never** or **Always**. GNOME's own switch (Settings, Displays) can only put it on the whole desktop, so the extension handles it: it switches the rate alone, keeping the resolution and HDR, and GNOME asks nothing. While this choice is set, that switch in Settings follows it. To hand the choice back to Settings: `dconf reset /org/gnome/shell/extensions/unsiria-islands/variable-refresh-rate`.
    It then shows the buttons that Quick Settings will have, and Enter keeps them. Answer `y` to choose them one by one: network, Bluetooth, power mode, airplane mode, Do Not Disturb, Caffeine, Night Light, screenshot, lock, keyboard backlight, screen rotation. A button stays hidden when your computer has no use for it, such as Bluetooth without an adapter.
-   Last, it offers to keep the screen on when you log out (Enter for yes): between the session and the login screen, nobody holds the graphics card for a moment, the system changes the screen mode, and the monitor may go black for a few seconds. `~/.config/systemd/user/unsiria-keep-screen.service` holds the card meanwhile. It is a tiny program, asleep the rest of the time, that stops by itself once the login screen is there. Answering `n` later removes it.
+   Last, it offers to keep the screen on when you log out (Enter for yes): between the session and the login screen, nobody holds the graphics card for a moment, the system changes the screen mode, and the monitor may go black for a few seconds. Three things prevent it. `~/.config/systemd/user/unsiria-keep-screen.service` holds the card meanwhile: a tiny program, asleep the rest of the time, that stops by itself once the login screen is there. Answering `n` later removes it.
    With the same answer, the login screen gets your screen settings (resolution, refresh rate, HDR): by default it uses the monitor's own mode, often 60 Hz without HDR, and the monitor goes black to change it, at logout and at login. The script copies `~/.config/monitors.xml` to `/etc/xdg/monitors.xml`, which also serves accounts that never set their screens. A file already there that is not from the pack is left alone. After a change in Settings, Displays, run `install.sh` again to update the copy.
+   The kernel's text console, on screen for a moment in between, gets the same resolution and refresh rate, through its `video=` option. With CachyOS's systemd-boot manager, the script puts it in `/etc/sdboot-manage.conf.d/90-unsiria-console-mode.conf` and updates the boot entries (`sdboot-manage gen`): it counts from the next start of the computer. With another boot loader, it shows the option to add. A `video=` option of your own is left alone.
    When you run the script again, to update, it asks a single question instead: Enter keeps all you chose before, wallpaper included; `n` asks each question again, with your last answers on Enter.
 2. **App colors**:
    - puts `gtk-4.0/gtk.css` and `gtk-3.0/gtk.css` in `~/.config/`, each with two versions next to it. The first (`gtk.css.glass`) makes windows translucent like the content of Files, Macchiato mantle at 40 %, and the extension blurs what lies behind them: recent GNOME apps (libadwaita) as well as older GTK apps and GTK 4 apps without libadwaita, such as PulseAudio Volume Control (adw-gtk3 theme). The other (`gtk.css.opaque`) is for when nothing is blurred. Each session starts with the opaque one (`~/.config/systemd/user/org.gnome.Shell@.service.d/unsiria-glass.conf`) and the extension puts the translucent one in place as it starts: if it is off, or not made for a new version of GNOME, apps stay readable. The terminal and Qt apps work the same way;
@@ -130,7 +134,7 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
 5. **Wallpaper**: offers the wallpaper of the screenshots (Enter for yes the first time, `n` for no: yours stays), copied to `~/.local/share/backgrounds/`.
    **Login and lock screens**: shows your wallpaper on the login screen, blurred and dimmed like the lock screen, instead of the gray background. Since this theme is shared by the whole system, the script:
    - keeps a copy of the original GNOME Shell theme in `/usr/local/lib/unsiria/`;
-   - replaces the login screen background rule in that theme, and adds the Unsiria colors: round buttons, "Not listed?" and the account row transparent over the blurred background (readable on any screen), password box under a light veil;
+   - replaces the login screen background rule in that theme (black at first, then your wallpaper fades in), and adds the Unsiria colors: round buttons, "Not listed?" and the account row transparent over the blurred background (readable on any screen), password box under a light veil;
    - repaints the dark style of that theme (used by the login and lock screens) in Macchiato: each GNOME gray becomes the Macchiato shade of the same depth, its blue becomes Macchiato blue, its red, orange and yellow the Macchiato ones. The light and high-contrast styles are left as they are;
    - adds a pacman hook (`/etc/pacman.d/hooks/unsiria-login.hook`) that redoes this replacement after each GNOME update;
    - creates `/var/lib/unsiria-login/`, where the blurred image goes: the install makes the first one, then the extension redoes it on its own when you change your wallpaper (GNOME `.xml` slideshows are ignored).
@@ -160,7 +164,7 @@ gnome-extensions enable unsiria-islands@unsiria
 
 Run `install.sh` again and answer `n` when it offers to keep what you chose last time, or use these commands.
 
-**Buttons of Quick Settings**, among `network`, `bluetooth`, `power-mode`, `airplane-mode`, `do-not-disturb`, `caffeine`, `night-light`, `screenshot`, `lock`, `keyboard-backlight` and `auto-rotate`:
+**Buttons of Quick Settings**, among `network`, `bluetooth`, `power-mode`, `airplane-mode`, `do-not-disturb`, `caffeine`, `night-light`, `screenshot`, `lock`, `keyboard-backlight` and `auto-rotate`. The login and lock screens follow:
 
 ```bash
 dconf write /org/gnome/shell/extensions/unsiria-islands/quick-settings-buttons "['network', 'power-mode', 'do-not-disturb', 'caffeine']"
@@ -210,7 +214,7 @@ Then log out and back in. The script asks before it starts, and for your passwor
 - keeps next to its place, as `….unsiria-old`, any file you changed since the install;
 - puts the settings that still have the pack's value back to GNOME's defaults. For the wallpaper, that is GNOME's own: pick yours again in Settings, Appearance;
 - gives back the GNOME settings you had before those of the pack, except the ones you changed since;
-- removes the screen settings given to the login screen (`/etc/xdg/monitors.xml`), unless that file was changed since;
+- removes the screen settings given to the login screen (`/etc/xdg/monitors.xml`), unless that file was changed since, and the `video=` option given to the kernel;
 - leaves the packages installed (`adw-gtk-theme`, `kvantum`, `qt6ct`, `ghostty`, `starship`, `ttf-martian-mono-nerd`, `noto-fonts-emoji`, `evolution-data-server`), in case you use them.
 
 Disabling the extension alone restores GNOME's top bar, dash and window buttons as they were. App windows turn opaque, those already open the next time they start; the pack's colors, icons and login screen stay until `uninstall.sh`. One exception: the CachyOS package installer has its own transparency switch, to turn off in its settings.
@@ -243,17 +247,17 @@ Measured on 23 December 2026 on a powerful PC (Ryzen 7 9800X3D, GeForce RTX 5090
 
 | Folder | Contents |
 |---|---|
-| `unsiria-islands@unsiria/` | The extension: `stylesheet.css` (desktop colors and corners), `blur.js` (blur), `windows.js` (window blur and corners), `panelLook.js` (island), `quickMenu.js`, `caffeine.js` and `tooltip.js` (Quick Settings), `sessionFade.js` (login and logout), `tray.js` and `trayButton.js` (tray icons), `dock.js`, `glass.js` (menus and banners), `autoHider.js` (hiding), `appIcons.js` (round icons). |
+| `unsiria-islands@unsiria/` | The extension: `stylesheet.css` (desktop colors and corners), `blur.js` (blur), `windows.js` (window blur and corners), `panelLook.js` (island), `quickMenu.js`, `caffeine.js` and `tooltip.js` (Quick Settings), `sessionFade.js` (login and logout), `tray.js` and `trayButton.js` (tray icons), `dock.js`, `glass.js` (menus and banners), `autoHider.js` (hiding), `appIcons.js` (round icons), `highContrast.js` (High Contrast). |
 | `gtk/` | App colors for GTK 4 and GTK 3 (translucent or opaque), Text Editor color scheme. |
 | `qt/` | Qt app colors: Kvantum theme, qt6ct, theme of the CachyOS package installer. |
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
-| `login/` | Blurred background and colors of the login screen, island (`unsiria-islands-login@unsiria/`) of the login and lock screens. |
+| `login/` | Blurred background and colors of the login screen, island (`unsiria-islands-login@unsiria/`) of the login and lock screens. The files it shares with the desktop's extension are copies: run `scripts/login-copies.sh` after changing one. |
 | `session/` | The systemd settings for a quick logout and for opaque apps without the extension (`org.gnome.Shell@.service.d/unsiria-logout.conf`, `unsiria-glass.conf`) and the service that keeps the screen on (`unsiria-keep-screen.service`). |
 | `gnome/` | GNOME settings offered by the install. |
 | `wallpaper/` | The wallpaper of the screenshots. |
 | `icons/custom/` | Icons added to the Tela Circle theme. |
 | `install.sh`, `uninstall.sh` | The pack's install and removal scripts. |
-| `scripts/` | Working tools: `pack.sh` builds the pack, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |
+| `scripts/` | Working tools: `pack.sh` builds the pack, `login-copies.sh` updates the login screen's copies, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |
 | `tests/` | Tests of the logic (blur geometry, hiding, icons, scripts). |
 
 The scripts work on a GNOME PC reached over SSH (on Linux, `pack.sh` does without it): copy `scripts/remote.conf.example` to `scripts/remote.conf` and fill in your machine.

@@ -14,9 +14,16 @@ const LIB = GLib.getenv('UNSIRIA_LIB') ?? '/usr/local/lib/unsiria';
 const PREFIX = '/org/gnome/shell/theme/';
 const STYLES = ['gnome-shell-dark.css', 'gnome-shell-light.css'];
 const MARKER = '/* unsiria-login */';
-const RULE = '#lockDialogGroup { background-color: #24273a; ' +
-    'background-image: url("file:///var/lib/unsiria-login/background.jpg"); ' +
-    `background-size: cover; } ${MARKER}`;
+// GNOME draws its first picture before it loads extensions: the wallpaper showed for an instant,
+// before the black it fades in from. So the login screen starts black, and the island asks for the
+// wallpaper with this class. Without the island, GNOME fades it in with the login form.
+const WALLPAPER = '#lockDialogGroup.unsiria-login-wallpaper';
+const RULE = [
+    `#lockDialogGroup { background-color: #000000; } ${MARKER}`,
+    `.login-dialog, ${WALLPAPER} { background-color: #24273a; ` +
+        'background-image: url("file:///var/lib/unsiria-login/background.jpg"); background-size: cover; }',
+    `${WALLPAPER} .login-dialog { background-color: transparent; background-image: none; }`,
+].join('\n');
 
 // Each GNOME gray becomes the Macchiato shade of the same depth (in between: mixed), from
 // black to text: mantle, base for popups, menus and dialogs, surface0 for cards and buttons…

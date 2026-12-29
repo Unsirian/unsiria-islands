@@ -82,6 +82,7 @@ export class Handoff {
 
     _showForm() {
         this._waiting = false;
+        console.log('Unsiria Islands: login screen shown');
         this._forgetForm();
         this._blackout.reveal();
     }

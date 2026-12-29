@@ -41,7 +41,7 @@ const NAME = GLib.get_language_names().map(language => NAMES[language]).find(Boo
 
 // Keeps the computer awake while it is on. The cup is the one of the Caffeine extension
 // (https://github.com/eonpatapon/gnome-shell-extension-caffeine, GPL-2.0-or-later).
-export const CaffeineToggle = GObject.registerClass(
+const CaffeineToggle = GObject.registerClass(
 class CaffeineToggle extends QuickToggle {
     _init(iconsDir) {
         super._init({title: NAME, toggleMode: true, checked: awake});
@@ -58,7 +58,7 @@ class CaffeineToggle extends QuickToggle {
 });
 
 // The cup in the island, next to power, network and sound, while Caffeine is on.
-export const CaffeineIndicator = GObject.registerClass(
+const CaffeineIndicator = GObject.registerClass(
 class CaffeineIndicator extends SystemIndicator {
     _init(toggle) {
         super._init();
@@ -67,3 +67,17 @@ class CaffeineIndicator extends SystemIndicator {
         toggle.bind_property('checked', icon, 'visible', GObject.BindingFlags.SYNC_CREATE);
     }
 });
+
+// The button and its sign in the island, for QuickMenu. They come and go with the lock screen, which
+// has its own: what they switched on stays on (keepAwake).
+export class Caffeine {
+    constructor(iconsDir) {
+        this.toggle = new CaffeineToggle(iconsDir);
+        this.indicator = new CaffeineIndicator(this.toggle);
+    }
+
+    destroy() {
+        this.indicator.destroy();
+        this.toggle.destroy();
+    }
+}

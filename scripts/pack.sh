@@ -60,6 +60,7 @@ while read -r link; do
     else cp -a "$real" "$link"; copied[$real]=$link; fi
 done < <(find $name -type l | sort)
 rm -f $name/icon-theme.cache
+find $name -xtype l -delete   # links that already lead nowhere in Tela Circle
 sed -i "s/^Name=.*/Name=$name/; s/^Comment=.*/Comment=Tela Circle dark, plus the icons drawn for Unsiria/" $name/index.theme
 cp ../version $name/UPSTREAM-VERSION
 cp ../src/AUTHORS $name/AUTHORS   # the authors of Tela Circle and of its sources

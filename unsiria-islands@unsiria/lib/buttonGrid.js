@@ -13,25 +13,26 @@ const MAX_COLUMNS = 6;
 // Two rows of round buttons, wider rather than taller as `count` grows (Settings and Power Off
 // not counted): Settings ends the first row, Power Off the last one. When a single row is
 // enough, both end it.
+// `ends`: those of these two that are there (no Settings on the login and lock screens).
 // Returns the number of columns and the cells in reading order: the index of a button,
 // 'settings', 'power', or {gap: number of empty cells}.
-export function buttonGrid(count) {
+export function buttonGrid(count, ends = ['settings', 'power']) {
     const buttons = Array.from({length: count}, (_, index) => index);
-    const single = count + 2 <= ROW;
+    const single = count + ends.length <= ROW;
     const columns = single ? ROW : Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, Math.ceil(count / 2) + 1));
-    const row = (part, ends) => {
-        const gap = columns - part.length - ends.length;
-        return [...part, ...gap > 0 ? [{gap}] : [], ...ends];
+    const row = (part, last) => {
+        const gap = columns - part.length - last.length;
+        return [...part, ...gap > 0 ? [{gap}] : [], ...last];
     };
     if (single)
-        return {columns, cells: row(buttons, ['settings', 'power'])};
+        return {columns, cells: row(buttons, ends)};
 
     const perRow = columns - 1;
     const rows = Math.max(2, Math.ceil(count / perRow));
     const cells = [];
     for (let i = 0; i < rows; i++) {
-        const ends = i === 0 ? ['settings'] : i === rows - 1 ? ['power'] : [];
-        cells.push(...row(buttons.slice(i * perRow, (i + 1) * perRow), ends));
+        const last = i === 0 ? 'settings' : i === rows - 1 ? 'power' : null;
+        cells.push(...row(buttons.slice(i * perRow, (i + 1) * perRow), ends.filter(end => end === last)));
     }
     return {columns, cells};
 }

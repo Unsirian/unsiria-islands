@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Blurred wallpaper and island on the login screen. Run as root:
-#   login.sh <user> [monitors.xml]
+#   login.sh <user> [monitors.xml [kernel options]]
 #                       installs the script that patches the GNOME Shell theme, the pacman hook
 #                       that reruns it after each update, the folder where <user>'s extension
 #                       drops the image, and the island (an extension for the login screen,
 #                       with the desktop's icons). With <user>'s screen settings, the login
 #                       screen gets the same mode (resolution, refresh rate, HDR): the monitor
-#                       does not go black to change it. Without, it goes back to its own;
+#                       does not go black to change it. Without, it goes back to its own. The
+#                       options (console-mode.js) do the same for the kernel's text console,
+#                       on screen for a moment in between (`keep`: those of the last time);
 #   login.sh --remove   restores the original theme and removes everything.
 # PREFIX (normally empty) is for the tests.
 set -eu
@@ -25,10 +27,40 @@ DCONF=$PREFIX/etc/dconf
 # $LIB tells ours from a file of the administrator, which is left alone.
 MONITORS=$PREFIX/etc/xdg/monitors.xml
 OUR_MONITORS=$LIB/monitors.xml
+# The options CachyOS's systemd-boot manager gives the kernel, ours in a file of their own.
+BOOT_OPTIONS=$PREFIX/etc/sdboot-manage.conf.d
+OUR_OPTIONS=$BOOT_OPTIONS/90-unsiria-console-mode.conf
 
 remove_monitors() {
     if [ -f "$OUR_MONITORS" ] && cmp -s "$OUR_MONITORS" "$MONITORS"; then rm -f "$MONITORS"; fi
     rm -f "$OUR_MONITORS"
+}
+
+remove_console_mode() {
+    [ -f "$OUR_OPTIONS" ] || return 0
+    rm -f "$OUR_OPTIONS"
+    sdboot-manage gen || echo "Boot entries not updated: run sudo sdboot-manage gen."
+}
+
+# The kernel's console in the mode of the desktop: `options`, for the next start.
+set_console_mode() { # options
+    local line="LINUX_OPTIONS+=\" $1\""
+    # The file is read as a script, by root: nothing but what console-mode.js writes.
+    if ! [[ "$1" =~ ^video=[A-Za-z0-9-]+:[0-9]+x[0-9]+@[0-9]+(\ video=[A-Za-z0-9-]+:[0-9]+x[0-9]+@[0-9]+)*$ ]]; then
+        echo "Kernel options not understood, left out: $1"
+    elif [ ! -d "$BOOT_OPTIONS" ] || ! command -v sdboot-manage >/dev/null; then
+        echo "For the monitor to stay on at logout, add this to the kernel options of your boot loader: $1"
+    elif grep -qsE '^[^#]*video=' "$PREFIX/etc/kernel/cmdline" "$PREFIX/etc/sdboot-manage.conf"; then
+        echo "Kernel console left alone: you already chose its mode (video=)."
+    elif ! grep -qsxF "$line" "$OUR_OPTIONS"; then
+        echo "$line" > "$OUR_OPTIONS"
+        if sdboot-manage gen; then
+            echo "The monitor will stay on at logout once you have restarted the computer."
+        else
+            rm -f "$OUR_OPTIONS"
+            echo "Boot entries not updated: the monitor may go black for a few seconds at logout."
+        fi
+    fi
 }
 
 if [ "${1:-}" = --remove ]; then
@@ -39,6 +71,7 @@ if [ "${1:-}" = --remove ]; then
         mv "$THEME.unsiria-tmp" "$THEME"
     fi
     remove_monitors
+    remove_console_mode
     rm -rf "$LIB" "$IMAGES" "$HOOK" "$ISLAND" "$ICONS"
     rm -f "$DCONF/db/gdm.d/90-unsiria-login"
     if rmdir "$DCONF/db/gdm.d" 2>/dev/null; then   # nothing else in there
@@ -51,8 +84,9 @@ if [ "${1:-}" = --remove ]; then
     exit 0
 fi
 
-OWNER=${1:?"usage: login.sh <user> [monitors.xml] | --remove"}
+OWNER=${1:?"usage: login.sh <user> [monitors.xml [kernel options]] | --remove"}
 SCREENS=${2:-}
+CONSOLE=${3:-}
 HERE=$(dirname "$(readlink -f "$0")")
 install -d -m 755 "$IMAGES"
 chown "$OWNER:" "$IMAGES"   # the last account that installs the pack provides the image
@@ -67,6 +101,11 @@ elif [ ! -e "$MONITORS" ] || cmp -s "$MONITORS" "$SCREENS" || cmp -s "$MONITORS"
 else
     echo "Screen settings of the login screen left alone: $MONITORS is not from this pack."
 fi
+case "$CONSOLE" in
+    keep) ;;
+    "") remove_console_mode ;;
+    *) set_console_mode "$CONSOLE" ;;
+esac
 UNSIRIA_THEME="$THEME" UNSIRIA_LIB="$LIB" gjs -m "$LIB/login-theme.js"
 
 # The island: an extension for the whole system, switched on in the settings of the login

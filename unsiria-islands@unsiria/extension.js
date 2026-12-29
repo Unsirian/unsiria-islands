@@ -1,15 +1,17 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import St from 'gi://St';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {RoundAppIcons} from './appIcons.js';
+import {Caffeine, keepAwake} from './caffeine.js';
 import {Dock} from './dock.js';
 import {Glass} from './glass.js';
+import {HighContrast} from './highContrast.js';
 import {setAppGlass} from './lib/appGlass.js';
 import {withMinMax} from './lib/buttons.js';
+import {saveLoginButtons} from './lib/loginButtons.js';
 import {LoginBackground} from './loginBackground.js';
 import {PanelLook} from './panelLook.js';
 import {QuickMenu} from './quickMenu.js';
@@ -21,7 +23,7 @@ import {WindowLook} from './windows.js';
 // First enable since the session started (not after a screen lock).
 let firstEnable = true;
 
-const HIGH_CONTRAST_CLASS = 'unsiria-islands-high-contrast';
+const BUTTONS_KEY = 'quick-settings-buttons';
 
 export default class UnsiriaIslandsExtension extends Extension {
     enable() {
@@ -35,8 +37,15 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._appIcons.enable();
         this._panelLook = new PanelLook();
         this._panelLook.enable();
-        this._quickMenu = new QuickMenu(this.getSettings(), this.dir);
+        const chosen = () => this._settings.get_strv(BUTTONS_KEY);
+        this._quickMenu = new QuickMenu(chosen, () => this.makeCaffeine());
         this._quickMenu.enable();
+        // The login screen, which cannot read the settings of an account, gets the same buttons.
+        this._settings.connectObject(`changed::${BUTTONS_KEY}`, () => {
+            this._quickMenu?.update();
+            saveLoginButtons(chosen());
+        }, this);
+        saveLoginButtons(chosen());
         this._tray = new Tray();
         this._tray.enable();
         this._dock = new Dock();
@@ -52,7 +61,8 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._loginBackground.enable();
         this._refreshRate = new RefreshRate(this.getSettings());
         this._refreshRate.enable();
-        this._followHighContrast();
+        this._highContrast = new HighContrast();
+        this._highContrast.enable();
         this._revealForKeyboard();
 
         // GNOME leaves extensions enabled when the session ends: it destroys its interface, then
@@ -66,8 +76,8 @@ export default class UnsiriaIslandsExtension extends Extension {
 
     disable() {
         Main.layoutManager.uiGroup.disconnectObject(this);
-        St.Settings.get().disconnectObject(this);
-        Main.layoutManager.uiGroup.remove_style_class_name(HIGH_CONTRAST_CLASS);
+        this._highContrast.disable();
+        this._highContrast = null;
         delete Main.ctrlAltTabManager.popup;
         this._refreshRate?.disable(true);
         this._refreshRate = null;
@@ -85,7 +95,13 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._hadOverview = undefined;
     }
 
+    // For the lock screen too (login/ in the repository): the button there is this one, on or off.
+    makeCaffeine() {
+        return new Caffeine(this.dir.get_child('icons'));
+    }
+
     _disableParts() {
+        this._settings?.disconnectObject(this);
         this._refreshRate?.disable(false);
         this._refreshRate = null;
         this._loginBackground?.disable();
@@ -102,23 +118,12 @@ export default class UnsiriaIslandsExtension extends Extension {
         this._tray = null;
         this._quickMenu?.disable();
         this._quickMenu = null;
+        if (!Main.sessionMode.isLocked)
+            keepAwake(false).catch(logError);
         this._panelLook?.disable();
         this._panelLook = null;
         this._sessionFade?.disable();
         this._sessionFade = null;
-    }
-
-    // GNOME's High Contrast setting: the glass turns opaque and outlined (stylesheet.css).
-    _followHighContrast() {
-        const settings = St.Settings.get();
-        const sync = () => {
-            if (settings.high_contrast)
-                Main.layoutManager.uiGroup.add_style_class_name(HIGH_CONTRAST_CLASS);
-            else
-                Main.layoutManager.uiGroup.remove_style_class_name(HIGH_CONTRAST_CLASS);
-        };
-        settings.connectObject('notify::high-contrast', sync, this);
-        sync();
     }
 
     // Ctrl+Alt+Tab only lists what is on screen: the hidden island and dock come back first, to

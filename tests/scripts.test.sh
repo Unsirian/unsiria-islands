@@ -38,7 +38,7 @@ cp -R "$ROOT/install.sh" "$ROOT/uninstall.sh" "$ROOT/old-packs.sha256" "$ROOT/gn
 touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Round/scalable/places/default-folder.svg"
 ln -s default-folder.svg "$PACK/icons/Unsiria-Round/scalable/places/folder.svg"
 # ANSWER: what is typed when the script asks a question (nothing = Enter).
-install() { (cd "$PACK" && printf '%s\n' "${ANSWER:-}" | env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="$INSTALLED" bash install.sh > "$W/output" 2>&1); }
+install() { (cd "$PACK" && printf '%s\n' "${ANSWER:-}" | env -i HOME="$W/home" PATH="$W/bin:$W/base" INSTALLED="$INSTALLED" LOGIN_IMAGES="$W/login-images" bash install.sh > "$W/output" 2>&1); }
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="ptyxis simple-scan malcontent snapshot gvfs-nfs gvfs-mtp" install
@@ -212,11 +212,44 @@ setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 mkdir -p "$W/home/.config"; echo '<monitors/>' > "$W/home/.config/monitors.xml"
 INSTALLED="gvfs-mtp" install
 check "install.sh gives your screen settings to the login screen" \
-    'grep -qx "sudo bash login/login.sh $(id -un) $W/home/.config/monitors.xml" "$W/log"'
+    'grep -q "^sudo bash login/login.sh $(id -un) $W/home/.config/monitors.xml" "$W/log"'
+check "install.sh says so to login.sh when it cannot ask GNOME for the mode of the screens" \
+    'grep -qx "sudo bash login/login.sh $(id -un) $W/home/.config/monitors.xml keep" "$W/log"'
 remembers "quick-settings-buttons=@as []"
 rm "$W/home/.config/systemd/user/$KEEP"; : > "$W/log"; INSTALLED="gvfs-mtp" install
 check "install.sh does not when you said no to keeping the screen on" \
     'grep -qx "sudo bash login/login.sh $(id -un)" "$W/log"'
+
+# The login screen gets the buttons chosen for the desktop, asked again or kept with Enter. This
+# dconf remembers what it is given.
+setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
+mkdir -p "$W/login-images" "$W/dconf"
+cat > "$W/bin/dconf" <<SH
+#!/bin/bash
+echo "dconf \$*" >> "$W/log"
+file="$W/dconf/\${2//\\//_}"
+case "\$1" in write) echo "\${3#@as }" > "\$file" ;; read) [ ! -e "\$file" ] || echo "\$(< "\$file")" ;; esac
+SH
+chmod +x "$W/bin/dconf"
+INSTALLED="gvfs-mtp" ANSWER="y
+y
+n
+y
+n
+n
+n
+n
+n
+n
+n
+n" install
+check "install.sh hands the buttons you choose to the login screen, readable by it" \
+    '[ "$(cat "$W/login-images/buttons")" = "['"'"'network'"'"', '"'"'power-mode'"'"']" ] && [ "$(stat -c %a "$W/login-images/buttons")" = 644 ]'
+mkdir -p "$W/home/.local/share/gnome-shell/extensions/unsiria-islands@unsiria"; rm "$W/login-images/buttons"
+INSTALLED="gvfs-mtp" install
+check "install.sh hands them over again when you keep your choices" \
+    'grep -q "Keep what you chose last time" "$W/output" && [ "$(cat "$W/login-images/buttons")" = "['"'"'network'"'"', '"'"'power-mode'"'"']" ]'
+rm -rf "$W/login-images" "$W/dconf"
 
 setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"
 INSTALLED="gvfs-mtp" ANSWER="
@@ -471,7 +504,10 @@ XML
 glib-compile-resources --sourcedir="$T" --target="$W/original.gresource" "$T/theme.xml"
 P=$W/root
 THEME=$P/usr/share/gnome-shell/gnome-shell-theme.gresource
-RULE='#lockDialogGroup { background-color: #24273a; background-image: url("file:///var/lib/unsiria-login/background.jpg"); background-size: cover; } /* unsiria-login */'
+# GNOME draws its first picture before it loads extensions: black, like the end of the session.
+FIRST='#lockDialogGroup { background-color: #000000; } /* unsiria-login */'
+# Then the wallpaper, on every screen once the island is there, else behind the login form.
+RULE='.login-dialog, #lockDialogGroup.unsiria-login-wallpaper { background-color: #24273a; background-image: url("file:///var/lib/unsiria-login/background.jpg"); background-size: cover; }'
 # The settings of the login screen, as GDM 51 ships them.
 GDM_PROFILE=$'user-db:user\nfile-db:/usr/share/gdm/greeter-dconf-defaults'
 fresh() {
@@ -493,6 +529,7 @@ LOGIN_ICONS=$P/usr/share/icons/Unsiria-Login
 login() { PREFIX="$P" bash "$LOGIN_PACK/login/login.sh" "$@" > "$W/output" 2>&1; }
 extract() { gjs -c 'const {Gio} = imports.gi; print(new TextDecoder().decode(Gio.Resource.load(ARGV[0]).lookup_data(`/org/gnome/shell/theme/${ARGV[1]}`, 0).toArray()))' "$THEME" "$1"; }
 has_background() { extract "$1" | grep -qxF "$RULE"; }
+starts_black() { extract "$1" | grep -qxF "$FIRST" && [ "$(extract "$1" | grep -c "^#lockDialogGroup {")" -eq 1 ]; }
 # Colors computed by GNOME's style engine (libraries of the installed shell).
 colors() {
     extract gnome-shell-dark.css > "$W/dark.css"
@@ -504,6 +541,8 @@ colors() {
 fresh "$W/original.gresource"; login "$(id -un)"
 check "login.sh puts the blurred wallpaper in the dark and light styles" \
     'has_background gnome-shell-dark.css && has_background gnome-shell-light.css'
+check "login.sh keeps the login screen black until the island fades it in" \
+    'starts_black gnome-shell-dark.css && starts_black gnome-shell-light.css'
 check "login.sh leaves the high-contrast style, the other rules and the images alone" \
     '[ "$(extract gnome-shell-high-contrast.css)" = "$(cat "$T/gnome-shell-high-contrast.css")" ] &&
      extract gnome-shell-dark.css | grep -qx ".login-dialog { color: grey; }" && [ "$(extract assets/x.svg)" = "<svg/>" ]'
@@ -586,7 +625,7 @@ mkdir -p "$W/older"; cp -R "$T/." "$W/older/"; cp "$W/older.css" "$W/older/gnome
 glib-compile-resources --sourcedir="$W/older" --target="$THEME" "$T/theme.xml"
 login "$(id -un)"
 check "login.sh updates a theme patched by an earlier version, without losing the original" \
-    'has_background gnome-shell-dark.css && has_background gnome-shell-light.css && [ "$(extract gnome-shell-dark.css | grep -c unsiria-login)" -eq 2 ] &&
+    'has_background gnome-shell-dark.css && has_background gnome-shell-light.css && [ "$(extract gnome-shell-dark.css | grep -cF "/* unsiria-login */")" -eq 2 ] &&
      cmp -s "$W/original.gresource" "$P/usr/local/lib/unsiria/gnome-shell-theme.gresource.orig"'
 
 login --remove
@@ -646,12 +685,51 @@ check "login.sh leaves alone the screen settings of the administrator, and says 
 login "$(id -un)"; login --remove
 check "login.sh --remove leaves them alone too" '[ "$(cat "$SCREENS")" = admin ]'
 
+# The mode of the kernel's console, with a fake systemd-boot manager.
+MODE='video=DP-1:3440x1440@360'
+OPTIONS=$P/etc/sdboot-manage.conf.d/90-unsiria-console-mode.conf
+mkdir -p "$W/boot"; printf '#!/bin/sh\necho "$*" >> "%s"\nexit "$(cat "%s")"\n' "$W/gen.log" "$W/gen.code" > "$W/boot/sdboot-manage"; chmod +x "$W/boot/sdboot-manage"
+boot_login() { : > "$W/gen.log"; PATH="$W/boot:$PATH" login "$@"; }
+echo 0 > "$W/gen.code"
+fresh "$W/original.gresource"; mkdir -p "$P/etc/sdboot-manage.conf.d"; boot_login "$(id -un)" "$W/360.xml" "$MODE"
+check "login.sh gives the kernel's console the mode of the desktop" \
+    '[ "$(LINUX_OPTIONS=quiet; . "$OPTIONS"; echo "$LINUX_OPTIONS")" = "quiet $MODE" ] && [ "$(cat "$W/gen.log")" = gen ]'
+boot_login "$(id -un)" "$W/360.xml" "$MODE"
+check "login.sh leaves the boot entries alone when nothing changes" '[ -f "$OPTIONS" ] && [ ! -s "$W/gen.log" ]'
+boot_login "$(id -un)" "$W/360.xml" keep
+check "login.sh keeps the mode of the console when the present one is unknown" \
+    '[ -f "$OPTIONS" ] && [ ! -s "$W/gen.log" ] && ! grep -q "not understood" "$W/output"'
+boot_login "$(id -un)"
+check "login.sh takes the mode of the console away when it is given none" '[ ! -e "$OPTIONS" ] && [ "$(cat "$W/gen.log")" = gen ]'
+boot_login "$(id -un)" "$W/360.xml" "$MODE"; boot_login --remove
+check "login.sh --remove takes it away too" '[ ! -e "$OPTIONS" ] && [ "$(cat "$W/gen.log")" = gen ]'
+boot_login "$(id -un)" "$W/360.xml" 'video=DP-1:1x1@1"; touch /tmp/x; "'
+check "login.sh writes nothing but a mode in the options of the kernel" '[ ! -e "$OPTIONS" ] && [ ! -s "$W/gen.log" ]'
+mkdir -p "$P/etc/kernel"; echo 'quiet video=DP-1:1920x1080' > "$P/etc/kernel/cmdline"; boot_login "$(id -un)" "$W/360.xml" "$MODE"
+check "login.sh leaves alone the mode you chose yourself" '[ ! -e "$OPTIONS" ] && [ ! -s "$W/gen.log" ]'
+rm "$P/etc/kernel/cmdline"; echo 1 > "$W/gen.code"; boot_login "$(id -un)" "$W/360.xml" "$MODE"; code=$?
+check "login.sh goes on without the option when the boot entries cannot be updated" '[ "$code" -eq 0 ] && [ ! -e "$OPTIONS" ]'
+rmdir "$P/etc/sdboot-manage.conf.d"; boot_login "$(id -un)" "$W/360.xml" "$MODE"
+check "login.sh shows the option to add with another boot loader" 'grep -qF "$MODE" "$W/output" && [ ! -s "$W/gen.log" ]'
+
 # Account with umask 077: sudo keeps it. The theme must stay readable by the login screen
 # and by the session, otherwise GNOME Shell no longer starts.
 fresh "$W/original.gresource"; (umask 077; login "$(id -un)")
 installed_mode=$(stat -c %a "$THEME"); (umask 077; login --remove)
 check "login.sh leaves the theme readable by everyone, even with a strict umask" \
     '[ "$installed_mode" = 644 ] && [ "$(stat -c %a "$THEME")" = 644 ]'
+
+# --- scripts/test.sh --------------------------------------------------------------------
+# On a fake test PC, which only has what the script sends.
+if command -v bsdtar >/dev/null; then
+    mkdir -p "$W/source" "$W/pc"
+    cp -R "$ROOT/scripts" "$ROOT/tests" "$ROOT/login" "$ROOT/unsiria-islands@unsiria" "$ROOT/EGO-DESCRIPTION.md" "$W/source/"
+    echo 'UUID=unsiria-islands@unsiria HOST=pc SSH_OPTS=()' > "$W/source/scripts/remote.conf"
+    printf '#!/bin/bash\nshift\nexec bash -c "$*"\n' > "$W/pc/ssh"; printf '#!/bin/bash\nexec bsdtar "$@"\n' > "$W/pc/tar"
+    chmod +x "$W/pc/ssh" "$W/pc/tar"
+    PATH="$W/pc:$PATH" bash "$W/source/scripts/test.sh" > "$W/output" 2>&1; code=$?
+    check "scripts/test.sh sends all that the tests need" '[ "$code" -eq 0 ] && grep -q " 0 failed" "$W/output"'
+fi
 
 echo "$fails failure(s)"
 [ "$fails" -eq 0 ]

@@ -143,7 +143,8 @@ rm -f "$wallpaper" "$RECORD"
 gnome-extensions disable "$LOGIN_UUID" 2>/dev/null || true
 if [ -f "$LOGIN" ]; then
     echo "The login screen belongs to the whole system: your password is asked."
-    # Also takes away the screen settings given to the login screen (/etc/xdg/monitors.xml).
+    # Also takes away the screen settings given to the login screen (/etc/xdg/monitors.xml) and the
+    # video= option given to the kernel.
     sudo bash "$LOGIN" --remove ||
         problems+=("login screen still in Unsiria colors: run sudo bash $LOGIN --remove")
 fi

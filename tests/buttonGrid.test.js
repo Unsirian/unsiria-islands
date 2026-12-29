@@ -27,5 +27,11 @@ export const tests = {
             assertEqual(cells.filter(cell => typeof cell === 'number').length, count);
         }
     },
+    'without Settings (login screen), Power Off stays at the right end': () => {
+        const cells = count => buttonGrid(count, ['power']).cells.map(cell => cell.gap ? `-${cell.gap}` : cell).join(' ');
+        assertEqual(cells(2), '0 1 -1 power');
+        assertEqual(cells(3), '0 1 2 power');
+        assertEqual(cells(5), '0 1 2 -1 3 4 -1 power');
+    },
     'every button has its own name': () => assertEqual(new Set(BUTTONS).size, BUTTONS.length),
 };

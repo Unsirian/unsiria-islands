@@ -1,18 +1,19 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
+import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {QuickMenuToggle, QuickSlider, QuickToggle} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
-import {CaffeineIndicator, CaffeineToggle, keepAwake} from './caffeine.js';
 import {BUTTONS, buttonGrid} from './lib/buttonGrid.js';
 import {Tooltip} from './tooltip.js';
 
-const KEY = 'quick-settings-buttons';
 const MENU_CLASS = 'unsiria-islands-round-menu';
 const ROUND_CLASS = 'unsiria-islands-round';
 const LIST_CLASS = 'unsiria-islands-has-list';
 const ABOVE_CLASS = 'unsiria-islands-above-buttons';
+// Settings where GNOME does not let it open.
+const DIMMED = 110;
 // Named so by GNOME (st-button.c).
 const CLICK_GESTURE = 'StButton click gesture';
 
@@ -40,10 +41,15 @@ const SYSTEM_BUTTONS = {
 // Settings at the right end and Power Off below it. They are GNOME's own buttons, moved and
 // made round: a click does what it did, a right click or a long press opens the list of those
 // that have one (networks, power modes…).
+// The login and lock screens have a copy of this file and of those it needs.
 export class QuickMenu {
-    constructor(settings, dir) {
-        this._settings = settings;
-        this._iconsDir = dir.get_child('icons');
+    // `chosen`: a function that returns the names of the buttons to show; `makeCaffeine`: one that
+    // returns the button that GNOME does not have (caffeine.js). `dimSettings`: where GNOME hides
+    // Settings (login and lock screens), it keeps its place, dimmed, and does nothing.
+    constructor(chosen, makeCaffeine, {dimSettings = false} = {}) {
+        this._chosen = chosen;
+        this._makeCaffeine = makeCaffeine;
+        this._dimSettings = dimSettings;
     }
 
     enable() {
@@ -57,16 +63,19 @@ export class QuickMenu {
         this._gaps = [];
         this._tooltip = new Tooltip();
 
-        this._caffeine = new CaffeineToggle(this._iconsDir);
-        this._caffeine.show();
-        this._makeRound(this._caffeine);
-        this._cup = new CaffeineIndicator(this._caffeine);
-        this._quickSettings._indicators.add_child(this._cup);
+        this._caffeine = this._makeCaffeine();
+        this._caffeine.toggle.show();
+        this._makeRound(this._caffeine.toggle);
+        this._quickSettings._indicators.add_child(this._caffeine.indicator);
 
         this._menu.box.add_style_class_name(MENU_CLASS);
-        this._settings.connectObject(`changed::${KEY}`, () => this._queueArrange(), this);
         // GNOME fills the menu lazily at session startup, other extensions add to it later.
         this._grid.connectObject('child-added', () => this._queueArrange(), this);
+        this._queueArrange();
+    }
+
+    // Other buttons were chosen.
+    update() {
         this._queueArrange();
     }
 
@@ -87,7 +96,7 @@ export class QuickMenu {
     _arrange() {
         this._adoptItems();
 
-        const chosen = this._settings.get_strv(KEY).filter(name => BUTTONS.includes(name));
+        const chosen = this._chosen().filter(name => BUTTONS.includes(name));
         const names = this._names();
         const sliders = [];
         const wide = [];
@@ -109,15 +118,18 @@ export class QuickMenu {
                 this._take(button);
         }
         if (chosen.includes('caffeine'))
-            buttons.push(this._caffeine);
+            buttons.push(this._caffeine.toggle);
         else
-            this._take(this._caffeine);
+            this._take(this._caffeine.toggle);
         // Those of other extensions come last.
         const rank = button => names.has(button) ? BUTTONS.indexOf(names.get(button)) : BUTTONS.length;
         buttons.sort((a, b) => rank(a) - rank(b));
 
         const visible = buttons.filter(button => button.visible);
-        const {columns, cells} = buttonGrid(visible.length);
+        const {columns, cells} = buttonGrid(visible.length,
+            ['settings', 'power'].filter(name => this._endButton(name)?.visible));
+        if (this._dimmed && this._endButton('settings') !== this._dimmed)
+            this._take(this._dimmed);
         this._layout.nColumns = columns;
         this._gaps.forEach(gap => gap.destroy());
         this._gaps = [];
@@ -125,13 +137,14 @@ export class QuickMenu {
             if (typeof cell === 'number')
                 return visible[cell];
             if (typeof cell === 'string')
-                return this._system.get(cell);
+                return this._endButton(cell);
             const gap = new Clutter.Actor();
             gap.show();
             this._gaps.push(gap);
             this._place(gap, cell.gap);
             return gap;
         });
+        this._firstButton = line.find(item => !this._gaps.includes(item));
 
         // The battery stays in GNOME's first line, now below the sliders; apps running in the
         // background stay at the bottom.
@@ -156,6 +169,12 @@ export class QuickMenu {
         });
     }
 
+    // Settings or Power Off.
+    _endButton(name) {
+        const button = this._system.get(name);
+        return name === 'settings' && this._dimmed && !button?.visible ? this._dimmed : button;
+    }
+
     // GNOME's items that arrived since the last time.
     _adoptItems() {
         // Its first line is opened: each of its buttons gets a cell of its own.
@@ -170,6 +189,18 @@ export class QuickMenu {
                 this._watchName(button, () => button.accessible_name);
                 this._watch(button);
             }
+            const settings = this._system.get('settings');
+            if (this._dimSettings && settings) {
+                this._dimmed = new St.Button({
+                    style_class: 'icon-button',
+                    child: new St.Icon({gicon: settings.child.gicon}),
+                    accessible_name: settings.accessible_name ?? '',
+                    x_align: Clutter.ActorAlign.CENTER,
+                    opacity: DIMMED,
+                    reactive: false,
+                });
+                this._dimmed.show();
+            }
             this._batteryBinding = line.powerToggle.bind_property('visible', line, 'visible',
                 GObject.BindingFlags.SYNC_CREATE);
             // The menu of Power Off, whose button has left that line.
@@ -177,7 +208,7 @@ export class QuickMenu {
             line.menu = null;
         }
 
-        const ours = [...this._system.values(), this._caffeine, ...this._gaps, this._layout._overlay];
+        const ours = [...this._system.values(), this._caffeine.toggle, this._dimmed, ...this._gaps, this._layout._overlay];
         for (const item of this._grid.get_children()) {
             if (ours.includes(item) || this._items.has(item))
                 continue;
@@ -198,7 +229,7 @@ export class QuickMenu {
     }
 
     _names() {
-        const names = new Map([[this._caffeine, 'caffeine']]);
+        const names = new Map([[this._caffeine.toggle, 'caffeine']]);
         for (const [field, name] of Object.entries(FIELDS))
             this._quickSettings[field]?.quickSettingsItems.forEach(item => names.set(item, name));
         this._system.forEach((button, name) => names.set(button, name));
@@ -268,11 +299,11 @@ export class QuickMenu {
         this._gestures.set(item, gestures);
     }
 
-    // The name must not hide another button: above the first row, which Settings ends, in the space
-    // left under the sliders (stylesheet.css), and below the others.
+    // The name must not hide another button: above the first row, in the space left under the
+    // sliders (stylesheet.css), and below the others.
     _watchName(button, name) {
         const rowOf = actor => actor.get_transformed_position()[1];
-        this._tooltip.watch(button, name, () => rowOf(button) <= rowOf(this._system.get('settings')));
+        this._tooltip.watch(button, name, () => rowOf(button) <= rowOf(this._firstButton));
     }
 
     _makeWide(item) {
@@ -300,14 +331,12 @@ export class QuickMenu {
     }
 
     disable() {
-        this._settings.disconnectObject(this);
         this._grid.disconnectObject(this);
         this._menu.box.remove_style_class_name(MENU_CLASS);
         this._gaps.forEach(gap => gap.destroy());
-        this._cup.destroy();
         this._caffeine.destroy();
-        if (!Main.sessionMode.isLocked)
-            keepAwake(false).catch(logError);
+        this._dimmed?.destroy();
+        this._dimmed = null;
 
         // Back into GNOME's first line, in their order.
         if (this._system) {
@@ -343,7 +372,7 @@ export class QuickMenu {
         this._systemLine = null;
         this._lineMenu = null;
         this._caffeine = null;
-        this._cup = null;
+        this._firstButton = null;
         this._gaps = null;
     }
 }

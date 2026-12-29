@@ -58,8 +58,11 @@ export class SessionFade {
         this._blackout.reveal();
     }
 
-    // Resolves when the logout can start: GNOME takes longer than the rest to stop.
+    // Resolves when the logout can start: GNOME stops a few hundredths of a second after, too soon
+    // for a fade.
     async _leave() {
+        // With the message of the login screen (handoff.js), tells in the journal how long it took.
+        console.log('Unsiria Islands: logout confirmed');
         this._planReturn();
         await this._blackout.cover();
     }
