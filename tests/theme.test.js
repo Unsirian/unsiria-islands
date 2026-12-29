@@ -1,5 +1,5 @@
 import {assertEqual} from './assert.js';
-import {cornersOn, kvantumIsTranslucent, kvantumTheme, toolkitOf, windowBackgroundIsTranslucent} from '../unsiria-islands@unsiria/lib/theme.js';
+import {cornersOn, kvantumIsTranslucent, kvantumTheme, plainGtk4Follows, toolkitOf, windowBackgroundIsTranslucent} from '../unsiria-islands@unsiria/lib/theme.js';
 
 const check = (css, expected) => () => assertEqual(windowBackgroundIsTranslucent(css), expected);
 const maps = (...libs) => libs.map(lib => `7f00-7f10 r-xp 00000000 103:02 42 /usr/lib/${lib}`).join('\n');
@@ -8,7 +8,16 @@ const kit = (text, expected) => () => assertEqual(toolkitOf(text), expected);
 export const tests = {
     'libadwaita app: GTK 4 theme': kit(maps('libgtk-4.so.1', 'libadwaita-1.so.0'), 'gtk-4.0'),
     'older GTK app: GTK 3 theme': kit(maps('libgtk-3.so.0', 'libgdk-3.so.0'), 'gtk-3.0'),
-    'GTK 4 app without libadwaita: no theme of ours': kit(maps('libgtk-4.so.1'), null),
+    'GTK 4 app without libadwaita (pavucontrol): told apart': kit(maps('libgtk-4.so.1'), 'gtk-4.0-plain'),
+    'Chromium with GTK 4 loaded: page drawn by Chromium': kit(
+        `${maps('libgtk-4.so.1')}\n7f20-7f30 r--p 00000000 103:02 43 /opt/chromium/icudtl.dat`, null),
+    'Qt app without Kvantum, with GTK 4 loaded': kit(maps('libgtk-4.so.1', 'libQt6Core.so.6'), null),
+    'GTK 4 without libadwaita follows our colors with adw-gtk3 only': () => {
+        assertEqual(plainGtk4Follows('adw-gtk3-dark'), true);
+        assertEqual(plainGtk4Follows('Adwaita'), false);
+    },
+    'translucent GTK 4 window without libadwaita: only its image is rounded, over the blur': () =>
+        assertEqual(cornersOn('gtk-4.0-plain', true), 'image'),
     'other app (Qt, game)': kit(maps('libQt6Widgets.so.6'), null),
     'Qt app with Kvantum: Kvantum theme': kit(maps('libQt6Widgets.so.6', 'qt6/plugins/styles/libkvantum.so'), 'kvantum'),
     'Qt app with Kvantum and GTK 3 loaded: Kvantum theme': kit(
