@@ -82,6 +82,9 @@ put_window() { # glass opaque target
     put "$2" "$3.opaque"
     put "$look" "$3"
 }
+# The CachyOS package installer keeps all its settings in one file: only [appearance] is ours.
+appearance() { awk '/^\[/ { on = $0 == "[appearance]" } on && NF' "$1"; }
+other_settings() { awk '/^\[/ { on = $0 != "[appearance]" } on' "$1"; }
 # A question answered by yes or no. Enter gives the usual answer (y or n), in capitals.
 ask() { # question usual
     local answer= hint=y/N
@@ -281,7 +284,17 @@ if command -v kvantummanager >/dev/null && command -v qt6ct >/dev/null; then
     # back on first start and turns transparency off.
     if command -v cachyos-pi >/dev/null; then
         put qt/CachyOS/cachyos-pi/unsiria/theme.json "$CONFIG/CachyOS/cachyos-pi/unsiria/theme.json"
-        put qt/CachyOS/cachyos-pi.conf "$CONFIG/CachyOS/cachyos-pi.conf"
+        conf=$CONFIG/CachyOS/cachyos-pi.conf
+        if [ ! -f "$conf" ]; then
+            put qt/CachyOS/cachyos-pi.conf "$conf"
+        elif [ "$(appearance "$conf")" != "$(cat qt/CachyOS/cachyos-pi.conf)" ]; then
+            merged=$(mktemp)
+            others=$(other_settings "$conf")
+            cp qt/CachyOS/cachyos-pi.conf "$merged"
+            [ -z "$others" ] || printf '\n%s\n' "$others" >> "$merged"
+            put "$merged" "$conf"
+            rm "$merged"
+        fi
     fi
 else
     # Without qt6ct, Qt reads the colors of older GTK apps and paints translucent ones in black.

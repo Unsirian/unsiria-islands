@@ -27,13 +27,14 @@ const RULE = [
 
 // Each GNOME gray becomes the Macchiato shade of the same depth (in between: mixed), from
 // black to text: mantle, base for popups, menus and dialogs, surface0 for cards and buttons…
+// The surfaces are the bluer ones of the extension (stylesheet.css).
 const SHADES = [
     ['#000000', '#000000'],
     ['#222226', '#1e2030'],
     ['#2e2e33', '#24273a'],
     ['#38383b', '#24273a'],
-    ['#47474c', '#363a4f'],
-    ['#56565c', '#494d64'],
+    ['#47474c', '#333b51'],
+    ['#56565c', '#444e69'],
     ['#9b9b9d', '#939ab7'],
     ['#b2b2b4', '#a5adcb'],
     ['#cccccc', '#b8c0e0'],

@@ -4,6 +4,10 @@
     "dark": {
         "window": "#1e2030",
         "sidebar": "#1e2030",
+        "surface": "#2e344a",
+        "surfaceHover": "#31374e",
+        "surfaceAlt": "#333b51",
+        "border": "#444e69",
         "accent": "#8aadf4",
         "accentHover": "#a4bff6",
         "accentSoft": "#38425f"

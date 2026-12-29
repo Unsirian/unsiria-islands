@@ -8,7 +8,7 @@ trap 'rm -rf "$W"' EXIT
 fails=0
 # Basic commands, without ghostty: only the fake tools in $W/bin stand in for them.
 mkdir -p "$W/base"
-for c in bash grep cmp cp mv rm rmdir mkdir chmod sed cat dirname id gjs sh sha256sum glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
+for c in bash grep cmp cp mv rm rmdir mkdir chmod sed cat dirname id gjs sh sha256sum awk mktemp glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
 check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 
 # Fake system. INSTALLED: packages present.
@@ -424,6 +424,30 @@ check "install.sh clears what an older pack kept as if it were yours" '[ ! -e "$
 left_by_1_4; ANSWER=y uninstall
 check "uninstall.sh does not bring an older pack back" '[ ! -e "$G" ] && [ ! -e "$G.before-unsiria" ]'
 
+# The package installer writes its own settings in the file that holds its theme.
+package_installer_there() { ghostty_there; printf '#!/bin/sh\n' > "$W/bin/cachyos-pi"; chmod +x "$W/bin/cachyos-pi"; mkdir -p "${P%/*}"; }
+P="$W/home/.config/CachyOS/cachyos-pi.conf"
+APPIMAGE='[appimage]
+enabled=true
+lastUpdateCheck=@DateTime(\0\0\0\x10%\x8e)'
+package_installer_there
+printf '[appearance]\ntheme=classic\n\n%s\n' "$APPIMAGE" > "$P"; cp "$P" "$W/mine.conf"
+INSTALLED="gvfs-mtp" ANSWER= install
+check "install.sh changes only the appearance of the package installer, not its other settings" \
+    '[ "$(cat "$P")" = "$(cat "$ROOT/qt/CachyOS/cachyos-pi.conf")"$'"'"'\n\n'"'"'"$APPIMAGE" ]'
+sed -i s/enabled=true/enabled=false/ "$P"; cp "$P" "$W/later.conf"; INSTALLED="gvfs-mtp" ANSWER= install
+check "an update leaves the settings of the package installer alone, without a word" \
+    'cmp -s "$P" "$W/later.conf" && [ ! -e "$P.unsiria-old" ] && ! grep -q "cachyos-pi.conf" "$W/output"'
+sed -i s/theme=.*/theme=nord/ "$P"; INSTALLED="gvfs-mtp" ANSWER= install
+check "an update puts the theme of the package installer back, keeps yours aside and its other settings" \
+    'cmp -s "$P" "$W/later.conf" && grep -qx "theme=nord" "$P.unsiria-old"'
+rm "$P.unsiria-old"; sed -i s/enabled=false/enabled=true/ "$P"; ANSWER=y uninstall
+check "uninstall.sh gives the package installer its former theme back and keeps its other settings" \
+    'cmp -s "$P" "$W/mine.conf" && [ ! -e "$P.before-unsiria" ] && [ ! -e "$P.unsiria-old" ]'
+package_installer_there
+INSTALLED="gvfs-mtp" ANSWER= install; printf '\n%s\n' "$APPIMAGE" >> "$P"; ANSWER=y uninstall
+check "uninstall.sh leaves only the settings the package installer wrote itself" '[ "$(cat "$P")" = "$APPIMAGE" ]'
+
 # --- GNOME settings ---------------------------------------------------------------------
 # A fake dconf that remembers what it is given.
 dconf_memory() {
@@ -561,12 +585,12 @@ check "login.sh replaces the blue outline of the selected account with a brighte
     'grep -qE "^selected account outline: #cad3f5 (127|128)$" "$W/colors"'
 check "login.sh gives the password entry a light veil" \
     'grep -qE "^password: #cad3f5 (25|26)$" "$W/colors"'
-# Macchiato: base #24273a, surface0 #363a4f, text #cad3f5, blue #8aadf4, crust #181926,
+# Macchiato: base #24273a, surface0 #333b51, text #cad3f5, blue #8aadf4, crust #181926,
 # red #ed8796, yellow #eed49f, peach #f5a97f.
 check "login.sh paints GNOME's menus in Macchiato base with Macchiato text" \
     'grep -qx "menu: #24273a 255 text #cad3f5 255" "$W/colors" && grep -qx "popup: #24273a 255" "$W/colors"'
 check "login.sh turns GNOME's lighter grays and white veils into Macchiato ones" \
-    'grep -qx "card: #363a4f 255" "$W/colors" && grep -qE "^menu item hover: #cad3f5 (25|26)$" "$W/colors" &&
+    'grep -qx "card: #333b51 255" "$W/colors" && grep -qE "^menu item hover: #cad3f5 (25|26)$" "$W/colors" &&
      grep -qx "toggle: #32364a 255" "$W/colors"'
 check "login.sh replaces GNOME's blue accent with Macchiato blue and a dark text" \
     'grep -qx "checked toggle: #8aadf4 255 text #181926 255" "$W/colors"'

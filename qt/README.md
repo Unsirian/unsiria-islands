@@ -6,7 +6,8 @@ tools (kernel manager, sched-ext manager).
 - `Kvantum/catppuccin-macchiato-blue/`: the [Catppuccin Kvantum theme](https://github.com/catppuccin/kvantum)
   (MIT, see its `LICENSE`), Macchiato Blue. Changed to match the GTK apps: translucent windows,
   the window background in mantle at 40 % (`reduce_window_opacity=60`, `window-normal` in the SVG),
-  the title bar Qt draws itself in mantle at 40 % (`window.color`), views see-through (`base.color`).
+  the title bar Qt draws itself in mantle at 40 % (`window.color`), views see-through (`base.color`), buttons
+  and other surfaces in the bluer tones of the extension.
   The extension blurs what lies behind these windows and rounds their corners. The `.opaque` variant of
   the `.kvconfig` is there while the extension is off: same theme, without transparency.
 - `Kvantum/kvantum.kvconfig`: selects this theme.
@@ -20,8 +21,9 @@ themes and its own transparency setting, and only its title bar follows Kvantum.
 installed, it gets:
 
 - `CachyOS/cachyos-pi/unsiria/theme.json`: an Unsiria theme, built on the Catppuccin Macchiato one
-  the app ships: window and sidebar in mantle, Blue accent.
+  the app ships: window and sidebar in mantle, bluer cards, Blue accent.
 - `CachyOS/cachyos-pi.conf`: selects this theme and switches the app's transparency on at 40 %,
-  the opacity of Files. Its former settings are kept as `cachyos-pi.conf.before-unsiria`.
+  the opacity of Files. Only the `[appearance]` section of that file changes: the app keeps its other
+  settings there. The former file is kept as `cachyos-pi.conf.before-unsiria`.
 
 Other Qt Quick apps keep the content they draw: only their title bar gets the glass.

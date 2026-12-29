@@ -65,6 +65,10 @@ take_window_back() { # glass opaque target
     take_back "$3.opaque" "$2"
 }
 
+# The CachyOS package installer keeps all its settings in one file: only [appearance] is ours.
+appearance() { awk '/^\[/ { on = $0 == "[appearance]" } on && NF' "$1"; }
+other_settings() { awk '/^\[/ { on = $0 != "[appearance]" } on' "$1"; }
+
 # Back to GNOME's default, only if the setting still has the value of the pack.
 reset_setting() { # schema key value
     if [ "$(gsettings get "$1" "$2" 2>/dev/null || true)" = "$3" ]; then
@@ -116,7 +120,18 @@ take_back "$CONFIG/Kvantum/$theme/$theme.svg" "qt/Kvantum/$theme/$theme.svg"
 take_window_back "qt/Kvantum/$theme/$theme.kvconfig" "qt/Kvantum/$theme/$theme.kvconfig.opaque" \
     "$CONFIG/Kvantum/$theme/$theme.kvconfig"
 take_back "$CONFIG/CachyOS/cachyos-pi/unsiria/theme.json" qt/CachyOS/cachyos-pi/unsiria/theme.json
-take_back "$CONFIG/CachyOS/cachyos-pi.conf" qt/CachyOS/cachyos-pi.conf
+# The other settings of the package installer stay, with the appearance it had before.
+conf=$CONFIG/CachyOS/cachyos-pi.conf others=
+if [ -f "$conf" ] && [ "$(appearance "$conf")" = "$(cat qt/CachyOS/cachyos-pi.conf)" ]; then
+    others=$(other_settings "$conf")
+    cp qt/CachyOS/cachyos-pi.conf "$conf"
+fi
+take_back "$conf" qt/CachyOS/cachyos-pi.conf
+if [ -n "$others" ]; then
+    look=
+    [ ! -f "$conf" ] || look=$(appearance "$conf")
+    { [ -z "$look" ] || printf '%s\n\n' "$look"; printf '%s\n' "$others"; } > "$conf"
+fi
 # The folders of these two themes, once empty.
 rmdir "$CONFIG/Kvantum/$theme" "$CONFIG/CachyOS/cachyos-pi/unsiria" 2>/dev/null || true
 
