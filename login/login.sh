@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Blurred wallpaper and island on the login screen. Run as root:
-#   login.sh <user>     installs the script that patches the GNOME Shell theme, the pacman hook
+#   login.sh <user> [monitors.xml]
+#                       installs the script that patches the GNOME Shell theme, the pacman hook
 #                       that reruns it after each update, the folder where <user>'s extension
 #                       drops the image, and the island (an extension for the login screen,
-#                       with the desktop's icons);
+#                       with the desktop's icons). With <user>'s screen settings, the login
+#                       screen gets the same mode (resolution, refresh rate, HDR): the monitor
+#                       does not go black to change it. Without, it goes back to its own;
 #   login.sh --remove   restores the original theme and removes everything.
 # PREFIX (normally empty) is for the tests.
 set -eu
@@ -18,6 +21,15 @@ ICONS=$PREFIX/usr/share/icons/Unsiria-Login
 # Settings of the login screen: GDM's own list of sources, ours once "system-db:gdm" is in it.
 GDM_PROFILE=$PREFIX/usr/share/dconf/profile/gdm
 DCONF=$PREFIX/etc/dconf
+# Screen settings for whoever has none of their own, the login screen first of all. The copy in
+# $LIB tells ours from a file of the administrator, which is left alone.
+MONITORS=$PREFIX/etc/xdg/monitors.xml
+OUR_MONITORS=$LIB/monitors.xml
+
+remove_monitors() {
+    if [ -f "$OUR_MONITORS" ] && cmp -s "$OUR_MONITORS" "$MONITORS"; then rm -f "$MONITORS"; fi
+    rm -f "$OUR_MONITORS"
+}
 
 if [ "${1:-}" = --remove ]; then
     # Only if the theme is still ours: after a GNOME update, the copy would be the one from
@@ -26,6 +38,7 @@ if [ "${1:-}" = --remove ]; then
         cp "$LIB/gnome-shell-theme.gresource.orig" "$THEME.unsiria-tmp"
         mv "$THEME.unsiria-tmp" "$THEME"
     fi
+    remove_monitors
     rm -rf "$LIB" "$IMAGES" "$HOOK" "$ISLAND" "$ICONS"
     rm -f "$DCONF/db/gdm.d/90-unsiria-login"
     if rmdir "$DCONF/db/gdm.d" 2>/dev/null; then   # nothing else in there
@@ -38,13 +51,22 @@ if [ "${1:-}" = --remove ]; then
     exit 0
 fi
 
-OWNER=${1:?"usage: login.sh <user> | --remove"}
+OWNER=${1:?"usage: login.sh <user> [monitors.xml] | --remove"}
+SCREENS=${2:-}
 HERE=$(dirname "$(readlink -f "$0")")
 install -d -m 755 "$IMAGES"
 chown "$OWNER:" "$IMAGES"   # the last account that installs the pack provides the image
 install -Dm 644 "$HERE/login-theme.js" "$LIB/login-theme.js"
 install -Dm 755 "$HERE/login.sh" "$LIB/login.sh"
 install -Dm 644 "$HERE/unsiria-login.hook" "$HOOK"
+if [ -z "$SCREENS" ]; then
+    remove_monitors
+elif [ ! -e "$MONITORS" ] || cmp -s "$MONITORS" "$SCREENS" || cmp -s "$MONITORS" "$OUR_MONITORS"; then
+    install -Dm 644 "$SCREENS" "$OUR_MONITORS"
+    install -Dm 644 "$SCREENS" "$MONITORS"
+else
+    echo "Screen settings of the login screen left alone: $MONITORS is not from this pack."
+fi
 UNSIRIA_THEME="$THEME" UNSIRIA_LIB="$LIB" gjs -m "$LIB/login-theme.js"
 
 # The island: an extension for the whole system, switched on in the settings of the login
