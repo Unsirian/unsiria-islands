@@ -1,8 +1,9 @@
 // Theme that styles an app, from the libraries loaded in its process (/proc/pid/maps):
 // libadwaita apps follow the GTK 4 theme, older GTK apps the GTK 3 one, Qt apps with the
-// Kvantum style the Kvantum theme. GTK 4 apps without libadwaita and the other toolkits follow
-// none. Some apps load GTK 3 but draw their window themselves: the Firefox family (libxul),
-// Chromium, Electron, Steam (ICU data icudtl.dat) and Qt apps, which only read its colors.
+// Kvantum style the Kvantum theme. GTK 4 apps without libadwaita (PulseAudio Volume Control) are
+// told apart, as 'gtk-4.0-plain': see plainGtk4Follows. The other toolkits follow none. Some apps
+// load GTK but draw their window themselves: the Firefox family (libxul), Chromium, Electron, Steam
+// (ICU data icudtl.dat) and Qt apps, which only read its colors.
 export function toolkitOf(maps) {
     if (maps.includes('libadwaita-1'))
         return 'gtk-4.0';
@@ -12,7 +13,15 @@ export function toolkitOf(maps) {
         return 'kvantum';
     if (/libQt[56]Core\.so/.test(maps))
         return null;
+    if (maps.includes('libgtk-4.so'))
+        return 'gtk-4.0-plain';
     return maps.includes('libgtk-3.so') ? 'gtk-3.0' : null;
+}
+
+// Do GTK 4 apps without libadwaita take the colors of the user's GTK 4 CSS? Only with the
+// adw-gtk3 theme, which paints them with libadwaita's variables: GTK's own theme ignores those.
+export function plainGtk4Follows(gtkTheme) {
+    return gtkTheme.startsWith('adw-gtk3');
 }
 
 // What the extension rounds on a window of this toolkit: nothing (libadwaita rounds its windows

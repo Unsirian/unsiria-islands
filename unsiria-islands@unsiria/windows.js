@@ -9,7 +9,9 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {BackgroundBlur, BLUR_BRIGHTNESS, BLUR_RADIUS} from './blur.js';
-import {cornersOn, kvantumIsTranslucent, kvantumTheme, toolkitOf, windowBackgroundIsTranslucent} from './lib/theme.js';
+import {
+    cornersOn, kvantumIsTranslucent, kvantumTheme, plainGtk4Follows, toolkitOf, windowBackgroundIsTranslucent,
+} from './lib/theme.js';
 
 Gio._promisify(Gio.File.prototype, 'load_contents_async');
 
@@ -33,6 +35,11 @@ async function readText(path) {
 // Without a translucent theme there is nothing to see behind windows: no point in blurring.
 async function themeIsTranslucent(toolkit) {
     const config = GLib.get_user_config_dir();
+    if (toolkit === 'gtk-4.0-plain') {
+        const gtkTheme = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}).get_string('gtk-theme');
+        return plainGtk4Follows(gtkTheme) &&
+            windowBackgroundIsTranslucent(await readText(`${config}/gtk-4.0/gtk.css`));
+    }
     if (toolkit !== 'kvantum')
         return windowBackgroundIsTranslucent(await readText(`${config}/${toolkit}/gtk.css`));
 
@@ -43,8 +50,7 @@ async function themeIsTranslucent(toolkit) {
     return kvantumIsTranslucent(settings);
 }
 
-// Theme of the app (gtk-4.0 for libadwaita, gtk-3.0 for older GTK apps, or null), recognized
-// by the libraries loaded in its process `pid`.
+// Toolkit of the app (see toolkitOf), recognized by the libraries loaded in its process `pid`.
 async function toolkit(pid) {
     return pid > 0 ? toolkitOf(await readText(`/proc/${pid}/maps`)) : null;
 }
@@ -140,7 +146,7 @@ export class WindowLook {
         this._corners = new Map();
         // Process → its toolkit, read once for all its windows.
         this._toolkits = new Map();
-        this._translucent = Object.fromEntries(['gtk-4.0', 'gtk-3.0', 'kvantum']
+        this._translucent = Object.fromEntries(['gtk-4.0', 'gtk-4.0-plain', 'gtk-3.0', 'kvantum']
             .map(toolkit => [toolkit, themeIsTranslucent(toolkit)]));
         this._scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
 
