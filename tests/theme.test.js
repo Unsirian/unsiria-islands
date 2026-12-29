@@ -33,8 +33,12 @@ export const tests = {
     'Kvantum opaque': () => assertEqual(kvantumIsTranslucent('[%General]\ntranslucent_windows=false\n'), false),
     'Firefox family (Zen): GTK 3 loaded, page drawn by Firefox': kit(
         maps('libgtk-3.so.0', '../../opt/zen-browser-bin/libxul.so'), null),
-    'Chromium, Electron (Vesktop), Steam: GTK 3 loaded, page drawn by Chromium': kit(
-        `${maps('libgtk-3.so.0')}\n7f20-7f30 r--p 00000000 103:02 43 /opt/vesktop/icudtl.dat`, null),
+    'Chromium, Electron (Vesktop), Steam: only the title bar follows GTK 3': kit(
+        `${maps('libgtk-3.so.0')}\n7f20-7f30 r--p 00000000 103:02 43 /opt/vesktop/icudtl.dat`, 'chromium'),
+    'Electron without GTK: draws everything itself': kit(
+        '7f20-7f30 r--p 00000000 103:02 43 /opt/app/icudtl.dat', null),
+    'title bar of an Electron app over the blur: only its image is rounded': () =>
+        assertEqual(cornersOn('chromium', true), 'image'),
     'process that cannot be read': kit('', null),
     'libadwaita rounds its windows itself, translucent or not': () => {
         assertEqual(cornersOn('gtk-4.0', true), null);

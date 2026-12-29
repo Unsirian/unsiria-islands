@@ -7,8 +7,9 @@
  *   peach    #f5a97f   red      #ed8796
  * Material: the glass of app windows (content of Files), mantle at 40 % over a real blur of
  * what lies behind (windows included), for the island, the dock, their menus and the
- * notifications, with cards in surface0 at 60 % as in apps; opaque base where
- * nothing is blurred: transient popups (volume, Alt+Tab), names, menus opened in the overview.
+ * notifications, with cards in surface0 at 60 % as in apps. System dialogs take the tone of
+ * those cards over the same blur: lighter, they stand out from the screen that GNOME darkens
+ * behind them. Opaque base where nothing is blurred: in the overview, on the login screen.
  * Corners: 16 px for the island, the dock, menus, Alt+Tab, search cards and dialogs;
  * 12 px for the cards and tiles inside them; pills for buttons, the volume popup and
  * tooltips, as in GNOME.
@@ -659,6 +660,47 @@
   margin-bottom: 88px;
 }
 
+/* The same popups, the names, the screenshot tool and the on-screen keyboard over the desktop
+   (class set by glass.js): the glass of the menus. No drop shadow, as for them. */
+.osd-window.unsiria-islands-glass,
+.workspace-switcher.unsiria-islands-glass,
+.switcher-list.unsiria-islands-glass,
+.dash-label.unsiria-islands-glass,
+.screenshot-ui-panel.unsiria-islands-glass,
+#keyboard.unsiria-islands-glass {
+  background-color: rgba(30, 32, 48, 0.4);
+  box-shadow: none;
+}
+
+.osd-window.unsiria-islands-glass.unsiria-islands-solid,
+.workspace-switcher.unsiria-islands-glass.unsiria-islands-solid,
+.switcher-list.unsiria-islands-glass.unsiria-islands-solid,
+.dash-label.unsiria-islands-glass.unsiria-islands-solid,
+.screenshot-ui-panel.unsiria-islands-glass.unsiria-islands-solid,
+#keyboard.unsiria-islands-glass.unsiria-islands-solid {
+  background-color: #24273a;
+}
+
+/* Buttons of the screenshot tool: GNOME paints them in the opaque color of the panel. */
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-type-button,
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-show-pointer-button {
+  background-color: rgba(202, 211, 245, 0.06);
+}
+
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-type-button:hover,
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-type-button:focus,
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-show-pointer-button:hover,
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-show-pointer-button:focus {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-type-button:active,
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-type-button:checked,
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-show-pointer-button:active,
+.screenshot-ui-panel.unsiria-islands-glass .screenshot-ui-show-pointer-button:checked {
+  background-color: rgba(202, 211, 245, 0.2);
+}
+
 /* Alt+Tab: same corners as the menus (GNOME gives it 28 px, and 16 px to its tiles). */
 .switcher-list {
   border-radius: 16px;
@@ -755,6 +797,56 @@
   color: #a5adcb;
 }
 
+/* Over the desktop (class set by glass.js): glass in the tone of the cards. Its buttons and entries
+   are light veils, as in the notifications: surface0 would melt into it. The veils of hover and
+   press are a bit lighter than elsewhere: their text stays readable over a white page. No drop
+   shadow, as for the menus. */
+.modal-dialog.unsiria-islands-dialog {
+  background-color: rgba(54, 58, 79, 0.6);
+  box-shadow: none;
+}
+
+.modal-dialog.unsiria-islands-dialog.unsiria-islands-solid {
+  background-color: #24273a;
+}
+
+.modal-dialog.unsiria-islands-dialog StEntry,
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button {
+  background-color: rgba(202, 211, 245, 0.12);
+}
+
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:hover,
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:focus {
+  background-color: rgba(202, 211, 245, 0.17);
+}
+
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:active {
+  background-color: rgba(202, 211, 245, 0.25);
+}
+
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:insensitive {
+  background-color: rgba(202, 211, 245, 0.06);
+}
+
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:default {
+  background-color: #8aadf4;
+}
+
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:default:hover,
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:default:focus {
+  background-color: #a0bcf6;
+}
+
+.modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:default:active {
+  background-color: #b5cbf8;
+}
+
+/* subtext1: subtext0 is too faint on this lighter glass. */
+.modal-dialog.unsiria-islands-dialog .run-dialog-description,
+.modal-dialog.unsiria-islands-dialog .dialog-list-item-title-description {
+  color: #b8c0e0;
+}
+
 /* Warnings (wrong password, Caps Lock, apps blocking shutdown): Macchiato yellow, as in
    apps. */
 .modal-dialog .prompt-dialog-error-label,
@@ -783,13 +875,20 @@
   border-color: rgba(202, 211, 245, 0.6);
 }
 
+.unsiria-islands-high-contrast .modal-dialog.unsiria-islands-dialog {
+  background-color: #181926;
+  box-shadow: inset 0 0 0 1px rgba(202, 211, 245, 0.6);
+}
+
 /* Transient popups and tooltips: the same crust and outline (GNOME's own is 2 px wide there). */
 .unsiria-islands-high-contrast .osd-window,
 .unsiria-islands-high-contrast .workspace-switcher,
 .unsiria-islands-high-contrast .resize-popup,
 .unsiria-islands-high-contrast .switcher-list,
 .unsiria-islands-high-contrast .dash-label,
-.unsiria-islands-high-contrast .window-caption {
+.unsiria-islands-high-contrast .window-caption,
+.unsiria-islands-high-contrast .screenshot-ui-panel.unsiria-islands-glass,
+.unsiria-islands-high-contrast #keyboard.unsiria-islands-glass {
   background-color: #181926;
   border-color: rgba(202, 211, 245, 0.6);
 }

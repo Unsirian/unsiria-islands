@@ -51,11 +51,11 @@ It comes in two parts: a GNOME Shell extension (`unsiria-islands@unsiria`), and 
 
 ### Windows and apps
 
-- **Real blur**: app windows are translucent and blur what is really behind them, other windows included, in the overview too. GNOME apps, older GTK apps and Qt apps share the same glass.
+- **Real blur**: app windows are translucent and blur what is really behind them, other windows included, in the overview too. GNOME apps, older GTK apps and Qt apps share the same glass, and so does the title bar of Electron apps.
 - **Rounded corners everywhere**: browsers, windowed games and apps built around a web page get the same corners as GNOME apps.
 - **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically.
 - **Minimize and maximize buttons** on every window.
-- **Matching system popups**: tooltips, volume, Alt+Tab, workspace switcher and system dialogs share the same palette.
+- **Matching system popups**: tooltips, volume, Alt+Tab, workspace switcher, screenshot tool and on-screen keyboard are made of the same glass as the menus; system dialogs (password, power off) of a lighter one.
 - **High Contrast**: with that GNOME setting on, everything turns opaque, with a light outline, on the login and lock screens too.
 
 ### The session
@@ -236,7 +236,7 @@ Measured on 23 December 2026 on a powerful PC (Ryzen 7 9800X3D, GeForce RTX 5090
 | Rule | Value |
 |---|---|
 | Palette | Catppuccin Macchiato, Blue accent `#8aadf4`. The only one: GNOME's accent color and light style do not change the look |
-| Glass | One material everywhere: `#1e2030` at 40 % over a real blur, for app windows as for the island, the dock, menus and banners; cards in `#363a4f` at 60 %; opaque where nothing is blurred (overview, dialogs, panels inside an app, Alt+Tab, volume, tooltips), and for apps while the extension is off |
+| Glass | One material everywhere: `#1e2030` at 40 % over a real blur, for app windows as for the island, the dock, menus and banners; cards in `#363a4f` at 60 %, and system dialogs (password, power off) in that same tone over the blur; opaque where nothing is blurred (overview, login screen dialogs, menus and panels of the apps), and for apps while the extension is off |
 | Blur | radius 30, slightly dimmed, light content behind toned down so the text stays readable over a white window; the same for the desktop and for windows |
 | Corners | 16 px for surfaces, 12 px for the cards and tiles inside them, pills for buttons; 15 px for windows, like libadwaita |
 | Veils | 12 % on hover, 20 % when pressed or selected, 10 % for borders |

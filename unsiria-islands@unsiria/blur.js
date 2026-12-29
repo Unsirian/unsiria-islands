@@ -29,6 +29,8 @@ const REFRESH_INTERVAL = 16;
 const REDRAW_MARGIN = 4;
 // An actor that moved further than this (in pixels) since its blur was made gets a new one at once.
 const MAX_SHIFT = 40;
+// Name of the actors that carry a blur, to tell them apart from GNOME's.
+const LAYER_NAME = 'unsiria-islands-blur';
 // Set on the actor when there is no blur behind it: its glass becomes opaque (stylesheet.css).
 const SOLID_CLASS = 'unsiria-islands-solid';
 
@@ -524,7 +526,7 @@ class BlurLayer {
         this._effect.inset = PADDING;
         this._effect.radius = BLUR_RADIUS * scale;
         this._effect.brightness = BLUR_BRIGHTNESS;
-        this.actor = new Clutter.Actor({reactive: false});
+        this.actor = new Clutter.Actor({name: LAYER_NAME, reactive: false});
         this.actor.add_effect(this._effect);
     }
 
@@ -549,7 +551,8 @@ class BlurLayer {
 }
 
 // Rounded-corner blur of what lies behind `target` (windows and wallpaper).
-// `top` is the shown actor that slides, fades or opens: the blur follows it.
+// `top` is the shown actor that slides, fades or opens: the blur follows it. `radius`: that of the
+// theme when left out.
 export class BackdropBlur {
     constructor({target, top, radius}) {
         this._target = target;
@@ -589,8 +592,14 @@ export class BackdropBlur {
     _show() {
         this._layer = new BlurLayer();
         this._top.get_parent().insert_child_below(this._layer.actor, this._top);
-        this._bindings = ['translation-x', 'translation-y', 'opacity'].map(property =>
+        this._bindings = ['translation-x', 'translation-y'].map(property =>
             this._top.bind_property(property, this._layer.actor, property, GObject.BindingFlags.SYNC_CREATE));
+        // `target` can fade on its own inside `top` (window previews of Alt+Tab, on-screen keyboard).
+        const fade = () => (this._layer.actor.opacity = Math.round(this._top.opacity * this._target.opacity / 255));
+        for (const actor of new Set([this._top, this._target]))
+            actor.connectObject('notify::opacity', fade, this._layer);
+        fade();
+        this._shownRadius = this._radius ?? this._target.get_theme_node().get_border_radius(St.Corner.TOPLEFT);
 
         // Realigned at the end of each frame, once layout is done: size signals sometimes arrive
         // before the final position and used to leave the blur offset.
@@ -600,6 +609,10 @@ export class BackdropBlur {
 
     _hide() {
         global.stage.disconnectObject(this);
+        if (this._layer) {
+            this._top.disconnectObject(this._layer);
+            this._target.disconnectObject(this._layer);
+        }
         this._bindings?.forEach(binding => binding.unbind());
         this._bindings = null;
         this._layer?.destroy();
@@ -608,12 +621,26 @@ export class BackdropBlur {
 
     // On `target` at its resting place, without the slide or the animation in progress.
     _sync() {
+        this._stayUnderTop();
         const [x, y] = this._target.get_transformed_position();
         const [width, height] = this._target.get_transformed_size();
         const left = x - this._top.translation_x;
         const top = y - this._top.translation_y;
         // The blur is placed in the parent of `top`, which is not always at the screen's top left.
         const [parentX, parentY] = this._layer.actor.get_parent().get_transformed_position();
-        this._layer.place(left - parentX, top - parentY, width, height, this._radius);
+        // Rounder than half its side (the pill of the volume), a shape is a half circle.
+        const radius = Math.min(this._shownRadius, width / 2, height / 2);
+        this._layer.place(left - parentX, top - parentY, width, height, radius);
+    }
+
+    // GNOME raises some actors after showing them (volume, names): the blur goes along. Other
+    // blurs may sit in between: those of the same `top` on the other screens.
+    _stayUnderTop() {
+        const {actor} = this._layer;
+        let next = actor.get_next_sibling();
+        while (next?.name === LAYER_NAME)
+            next = next.get_next_sibling();
+        if (next !== this._top)
+            actor.get_parent().set_child_below_sibling(actor, this._top);
     }
 }

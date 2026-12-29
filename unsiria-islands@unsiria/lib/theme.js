@@ -2,13 +2,16 @@
 // libadwaita apps follow the GTK 4 theme, older GTK apps the GTK 3 one, Qt apps with the
 // Kvantum style the Kvantum theme. GTK 4 apps without libadwaita (PulseAudio Volume Control) are
 // told apart, as 'gtk-4.0-plain': see plainGtk4Follows. The other toolkits follow none. Some apps
-// load GTK but draw their window themselves: the Firefox family (libxul), Chromium, Electron, Steam
-// (ICU data icudtl.dat) and Qt apps, which only read its colors.
+// load GTK but draw their window themselves: the Firefox family (libxul) and Qt apps, which only read
+// its colors. Chromium, Electron and Steam (ICU data icudtl.dat) do too, except for one thing: the
+// title bar they draw on Wayland is that of the GTK 3 theme, hence 'chromium'.
 export function toolkitOf(maps) {
     if (maps.includes('libadwaita-1'))
         return 'gtk-4.0';
-    if (/libxul\.so|icudtl\.dat/.test(maps))
+    if (maps.includes('libxul.so'))
         return null;
+    if (maps.includes('icudtl.dat'))
+        return maps.includes('libgtk-3.so') ? 'chromium' : null;
     if (maps.includes('libkvantum.so'))
         return 'kvantum';
     if (/libQt[56]Core\.so/.test(maps))

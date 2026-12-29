@@ -21,6 +21,9 @@ const RADIUS = 15;
 // 2 px before, 1 px after (see _clutter_actor_box_enlarge_for_effects).
 const TEXTURE_OFFSET = 2;
 const TEXTURE_EXTRA = 3;
+// Chromium and Electron apps (Vesktop): only their title bar is translucent. Its height is not known:
+// the blur is a strip taller than any, whose lower part lies hidden behind the page.
+const TITLE_STRIP = 64;
 const TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
 
 async function readText(path) {
@@ -167,6 +170,7 @@ export class WindowLook {
         this._toolkits = new Map();
         this._translucent = Object.fromEntries(['gtk-4.0', 'gtk-4.0-plain', 'gtk-3.0', 'kvantum']
             .map(toolkit => [toolkit, themeIsTranslucent(toolkit)]));
+        this._translucent.chromium = this._translucent['gtk-3.0'];
         this._scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
 
         // GNOME's High Contrast setting: nothing shows through translucent windows anymore,
@@ -227,7 +231,10 @@ export class WindowLook {
 
     // `reading`: promise of the toolkit of the window's app.
     async _decorate(window, actor, reading) {
-        const kit = await reading;
+        let kit = await reading;
+        // On X11 (Steam), they draw a title bar of their own, or GNOME draws it.
+        if (kit === 'chromium' && window.get_client_type() !== Meta.WindowClientType.WAYLAND)
+            kit = null;
         const translucent = kit !== null && await this._translucent[kit];
         // Extension disabled or window closed during the read.
         if (!this._actors?.has(actor))
@@ -246,7 +253,9 @@ export class WindowLook {
                 this._watchingCovered = true;
                 global.stage.connectObject('before-update', () => this._hideCoveredBlurs(), this);
             }
-            this._blurs.set(window, new WindowBlur(actor, St.Settings.get().high_contrast));
+            const blur = new WindowBlur(actor, St.Settings.get().high_contrast);
+            blur.titleOnly = kit === 'chromium';
+            this._blurs.set(window, blur);
         }
         if (rounded) {
             this._corners.set(window,
@@ -275,7 +284,7 @@ export class WindowLook {
             const buffer = window.get_buffer_rect();
             blur.effect.cornerRadius = square ? 0 : RADIUS * this._scale;
             blur.actor.set_position(frame.x - buffer.x, frame.y - buffer.y);
-            blur.actor.set_size(frame.width, frame.height);
+            blur.actor.set_size(frame.width, blur.titleOnly ? Math.min(TITLE_STRIP, frame.height) : frame.height);
             blur.effect.refresh();
         }
 
