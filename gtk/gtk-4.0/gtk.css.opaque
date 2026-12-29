@@ -48,15 +48,15 @@
   --secondary-sidebar-backdrop-color: #1e2030;
   --secondary-sidebar-border-color: rgb(0 0 6 / 36%);
   --secondary-sidebar-shade-color: rgb(0 0 6 / 25%);
-  --card-bg-color: rgb(54 58 79 / 60%);
+  --card-bg-color: rgb(51 59 81 / 60%);
   --card-fg-color: #cad3f5;
   --card-shade-color: rgb(0 0 6 / 36%);
-  --dialog-bg-color: #363a4f;
+  --dialog-bg-color: #333b51;
   --dialog-fg-color: #cad3f5;
   --popover-bg-color: #24273a;
   --popover-fg-color: #cad3f5;
   --popover-shade-color: rgb(0 0 6 / 25%);
-  --thumbnail-bg-color: #363a4f;
+  --thumbnail-bg-color: #333b51;
   --thumbnail-fg-color: #cad3f5;
   --shade-color: rgb(0 0 6 / 25%);
   --scrollbar-outline-color: rgb(0 0 12 / 50%);

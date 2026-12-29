@@ -1,10 +1,12 @@
 /*
  * Catppuccin Macchiato, Blue accent.
  *   crust    #181926   mantle   #1e2030   base     #24273a (36, 39, 58)
- *   surface0 #363a4f   surface1 #494d64 (73, 77, 100)   surface2 #5b6078
+ *   surface0 #333b51 (51, 59, 81)   surface1 #444e69 (68, 78, 105)   surface2 #556080 (85, 96, 128)
  *   text     #cad3f5 (202, 211, 245)   subtext1 #b8c0e0   subtext0 #a5adcb
  *   blue     #8aadf4 (138, 173, 244)   yellow   #eed49f
  *   peach    #f5a97f   red      #ed8796
+ * The surfaces are bluer than Catppuccin's (#363a4f, #494d64, #5b6078), halfway to the accent,
+ * and exactly as light: the text on them stays as readable.
  * Material: the glass of app windows (content of Files), mantle at 40 % over a real blur of
  * what lies behind (windows included), for the island, the dock, their menus and the
  * notifications, with cards in surface0 at 60 % as in apps. System dialogs take the tone of
@@ -151,13 +153,13 @@
 
 .search-entry.unsiria-islands-search {
   margin-top: 3.25em;
-  background-color: #363a4f;
+  background-color: #333b51;
   color: #cad3f5;
 }
 
 .search-entry.unsiria-islands-search:hover,
 .search-entry.unsiria-islands-search:focus {
-  background-color: #494d64;
+  background-color: #444e69;
 }
 
 /* Text entries (search, password, Alt+F2): border and selected text in Macchiato blue
@@ -176,7 +178,7 @@
    text, and for apps as for rows, the dock's light veil on hover and on the selected
    result. */
 .search-section-content {
-  background-color: #363a4f;
+  background-color: #333b51;
   color: #cad3f5;
   border-radius: 16px;
 }
@@ -193,7 +195,7 @@
 
 .list-search-result-description,
 .search-statustext {
-  color: #a5adcb;
+  color: #b8c0e0;
 }
 
 #overviewGroup .overview-tile:hover,
@@ -221,7 +223,7 @@
 .app-folder-dialog,
 .window-close,
 .workspace-thumbnails .workspace-thumbnail {
-  background-color: #363a4f;
+  background-color: #333b51;
   color: #cad3f5;
 }
 
@@ -229,13 +231,13 @@
 #overviewGroup .app-folder:focus,
 #overviewGroup .app-folder:selected,
 .window-close:hover {
-  background-color: #494d64;
+  background-color: #444e69;
 }
 
 #overviewGroup .app-folder:active,
 #overviewGroup .app-folder:checked,
 .window-close:active {
-  background-color: #5b6078;
+  background-color: #556080;
 }
 
 /* Selected workspace, preview of a window being snapped to an edge and area drawn for a
@@ -288,7 +290,7 @@
 }
 
 .message.notification-banner.unsiria-islands-solid:hover {
-  background-color: #363a4f;
+  background-color: #333b51;
 }
 
 .unsiria-islands-menu .quick-toggle,
@@ -299,7 +301,7 @@
 .unsiria-islands-menu .weather-button,
 .unsiria-islands-menu .datemenu-today-button,
 .unsiria-islands-menu .calendar {
-  background-color: rgba(54, 58, 79, 0.6);
+  background-color: rgba(51, 59, 81, 0.6);
   color: #cad3f5;
 }
 
@@ -323,7 +325,7 @@
 .unsiria-islands-menu .world-clocks-button:hover,
 .unsiria-islands-menu .weather-button:hover,
 .unsiria-islands-menu .datemenu-today-button:hover {
-  background-color: rgba(73, 77, 100, 0.9);
+  background-color: rgba(68, 78, 105, 0.9);
 }
 
 .unsiria-islands-menu .quick-toggle:active,
@@ -333,12 +335,13 @@
 .unsiria-islands-menu .world-clocks-button:active,
 .unsiria-islands-menu .weather-button:active,
 .unsiria-islands-menu .datemenu-today-button:active {
-  background-color: rgba(91, 96, 120, 0.9);
+  background-color: rgba(85, 96, 128, 0.9);
 }
 
-/* Submenus (Power Off, Sound, Network…): Macchiato card laid on the menu. */
+/* Submenus (Power Off, Sound, Network…): a card like the others, on the glass of the menu. GNOME
+   moves the buttons out of its way: nothing but the blur lies behind. */
 .quick-toggle-menu.unsiria-islands-menu {
-  background-color: rgba(54, 58, 79, 0.92);
+  background-color: rgba(51, 59, 81, 0.6);
   border-radius: 12px;
   color: #cad3f5;
 }
@@ -386,16 +389,16 @@
 
 /* More opaque than the other cards: stacked notifications must not show through each other. */
 .unsiria-islands-menu .message {
-  background-color: rgba(54, 58, 79, 0.85);
+  background-color: rgba(51, 59, 81, 0.85);
   color: #cad3f5;
 }
 
 .unsiria-islands-menu .message:hover {
-  background-color: rgba(73, 77, 100, 0.9);
+  background-color: rgba(68, 78, 105, 0.9);
 }
 
 .unsiria-islands-menu .message:active {
-  background-color: rgba(91, 96, 120, 0.9);
+  background-color: rgba(85, 96, 128, 0.9);
 }
 
 /* Active toggle: Macchiato blue, dark text. */
@@ -505,22 +508,17 @@
 .unsiria-islands-menu .world-clocks-timezone,
 .unsiria-islands-menu .weather-header,
 .unsiria-islands-menu .message-header,
-.unsiria-islands-menu .device-subtitle {
-  color: #a5adcb;
-}
-
-/* Secondary text laid straight on the glass, without a card: one shade lighter (subtext1), so it
-   stays readable over a light window. */
+.unsiria-islands-menu .device-subtitle,
 .unsiria-islands-menu .message-list-placeholder,
 .message.notification-banner .message-header {
   color: #b8c0e0;
 }
 
-/* Weekends and days of the other months in subtext0, readable even over a light window: the
+/* Weekends and days of the other months in subtext1, readable even over a light window: the
    other months stay apart through their normal weight (the days of the month are bold). */
 .unsiria-islands-menu .calendar .calendar-day.calendar-weekend,
 .unsiria-islands-menu .calendar .calendar-day.calendar-other-month {
-  color: #a5adcb;
+  color: #b8c0e0;
 }
 
 .unsiria-islands-menu .popup-menu-item:insensitive {
@@ -625,7 +623,7 @@
 }
 
 .message.notification-banner:hover {
-  background-color: rgba(54, 58, 79, 0.6);
+  background-color: rgba(51, 59, 81, 0.6);
 }
 
 .message.notification-banner .message-close-button,
@@ -755,17 +753,17 @@
 }
 
 .modal-dialog .modal-dialog-button-box .modal-dialog-button {
-  background-color: #363a4f;
+  background-color: #333b51;
   color: #cad3f5;
 }
 
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:hover,
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:focus {
-  background-color: #494d64;
+  background-color: #444e69;
 }
 
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:active {
-  background-color: #5b6078;
+  background-color: #556080;
 }
 
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:default {
@@ -783,18 +781,18 @@
 }
 
 .modal-dialog .modal-dialog-button-box .modal-dialog-button:insensitive {
-  background-color: rgba(54, 58, 79, 0.5);
+  background-color: rgba(51, 59, 81, 0.5);
   color: rgba(202, 211, 245, 0.5);
 }
 
 .modal-dialog StEntry {
-  background-color: #363a4f;
+  background-color: #333b51;
   color: #cad3f5;
 }
 
 .modal-dialog .run-dialog-description,
 .modal-dialog .dialog-list-item-title-description {
-  color: #a5adcb;
+  color: #b8c0e0;
 }
 
 /* Over the desktop (class set by glass.js): glass in the tone of the cards. Its buttons and entries
@@ -802,7 +800,7 @@
    press are a bit lighter than elsewhere: their text stays readable over a white page. No drop
    shadow, as for the menus. */
 .modal-dialog.unsiria-islands-dialog {
-  background-color: rgba(54, 58, 79, 0.6);
+  background-color: rgba(51, 59, 81, 0.6);
   box-shadow: none;
 }
 
@@ -839,12 +837,6 @@
 
 .modal-dialog.unsiria-islands-dialog .modal-dialog-button-box .modal-dialog-button:default:active {
   background-color: #b5cbf8;
-}
-
-/* subtext1: subtext0 is too faint on this lighter glass. */
-.modal-dialog.unsiria-islands-dialog .run-dialog-description,
-.modal-dialog.unsiria-islands-dialog .dialog-list-item-title-description {
-  color: #b8c0e0;
 }
 
 /* Warnings (wrong password, Caps Lock, apps blocking shutdown): Macchiato yellow, as in
@@ -898,7 +890,7 @@
 }
 
 .unsiria-islands-high-contrast .message.notification-banner:hover {
-  background-color: #363a4f;
+  background-color: #333b51;
 }
 
 .unsiria-islands-high-contrast .unsiria-islands-menu .calendar .calendar-day-heading,

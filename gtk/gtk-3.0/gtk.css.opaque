@@ -29,10 +29,10 @@
 @define-color sidebar_fg_color #cad3f5;
 @define-color sidebar_backdrop_color #24273a;
 @define-color sidebar_shade_color rgba(0, 0, 6, 0.25);
-@define-color card_bg_color rgba(54, 58, 79, 0.6);
+@define-color card_bg_color rgba(51, 59, 81, 0.6);
 @define-color card_fg_color #cad3f5;
 @define-color card_shade_color rgba(0, 0, 6, 0.36);
-@define-color dialog_bg_color #363a4f;
+@define-color dialog_bg_color #333b51;
 @define-color dialog_fg_color #cad3f5;
 @define-color popover_bg_color #24273a;
 @define-color popover_fg_color #cad3f5;

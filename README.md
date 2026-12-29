@@ -236,8 +236,8 @@ Measured on 23 December 2026 on a powerful PC (Ryzen 7 9800X3D, GeForce RTX 5090
 | Rule | Value |
 |---|---|
 | Palette | Catppuccin Macchiato, Blue accent `#8aadf4`. The only one: GNOME's accent color and light style do not change the look |
-| Glass | One material everywhere: `#1e2030` at 40 % over a real blur, for app windows as for the island, the dock, menus and banners; cards in `#363a4f` at 60 %, and system dialogs (password, power off) in that same tone over the blur; opaque where nothing is blurred (overview, login screen dialogs, menus and panels of the apps), and for apps while the extension is off |
-| Blur | radius 30, slightly dimmed, light content behind toned down so the text stays readable over a white window; the same for the desktop and for windows |
+| Glass | One material everywhere: `#1e2030` at 40 % over a real blur, for app windows as for the island, the dock, menus and banners; cards in `#333b51` at 60 % (Macchiato's surface0, bluer and just as light), and system dialogs (password, power off) in that same tone over the blur; opaque where nothing is blurred (overview, login screen dialogs, menus and panels of the apps), and for apps while the extension is off |
+| Blur | radius 30, slightly dimmed, light content behind toned down so the text stays readable over a white window, and gray or warm content drawn toward the accent blue; the same for the desktop and for windows |
 | Corners | 16 px for surfaces, 12 px for the cards and tiles inside them, pills for buttons; 15 px for windows, like libadwaita |
 | Veils | 12 % on hover, 20 % when pressed or selected, 10 % for borders |
 | Cards and buttons | one shade lighter on hover, two when pressed |

@@ -17,6 +17,11 @@ export const BLUR_BRIGHTNESS = 0.85;
 // over a white window, 2:1 without). Dark content behind is left as it is.
 const CEILING = 0.4;
 const KNEE = 0.3;
+// Gray, white or warm content behind is drawn toward the blue of the accent (#8aadf4, given here for
+// a lightness of 1), as light as it was: the glass stays blue in front of a web page, and its text as
+// readable. The bluer it already is, the less it changes: a blue wallpaper keeps its own.
+const BLUE = [0.809, 1.014, 1.43];
+const BLUE_AMOUNT = 0.8;
 // Tint of the glass laid on the blur (Macchiato mantle, as in stylesheet.css). High Contrast: it
 // takes the place of the blur, so that a translucent window turns opaque in its own color.
 export const GLASS_TINT = [0x1e, 0x20, 0x30];
@@ -93,10 +98,10 @@ for (int i = 1; i <= blur_steps; i += 2) {
 cogl_color_out = blurred / gauss_total;
 `;
 
-// Last step: the blur is dimmed, its light parts toned down, then it is clipped to a rounded
-// rectangle. `shape_x`, `shape_y`: where the corner of the painted part sits within that
-// rectangle. `shape_shift_*`: how far the actor moved since the blur was made; the blur stays where
-// it was on screen, its last pixels stretched over the edge uncovered meanwhile.
+// Last step: the blur is dimmed, its light parts toned down, its grays turned blue, then it is
+// clipped to a rounded rectangle. `shape_x`, `shape_y`: where the corner of the painted part sits
+// within that rectangle. `shape_shift_*`: how far the actor moved since the blur was made; the blur
+// stays where it was on screen, its last pixels stretched over the edge uncovered meanwhile.
 const SHAPE_DECLARATIONS = `
 uniform float shape_shift_u;
 uniform float shape_shift_v;
@@ -132,6 +137,9 @@ if (shape_lightness > ${KNEE.toFixed(2)}) {
     float room = ${(CEILING - KNEE).toFixed(2)};
     shape_color *= (${KNEE.toFixed(2)} + room * excess / (excess + room)) / shape_lightness;
 }
+float shape_blueness = clamp((shape_color.b - shape_color.r) / max(shape_color.b, 0.001) / ${(1 - BLUE[0] / BLUE[2]).toFixed(4)}, 0.0, 1.0);
+vec3 shape_blue = min(vec3(${BLUE.map(c => c.toFixed(4)).join(', ')}) * dot(shape_color, vec3(0.2126, 0.7152, 0.0722)), vec3(1.0));
+shape_color = mix(shape_color, shape_blue, ${BLUE_AMOUNT.toFixed(2)} * (1.0 - shape_blueness));
 shape_color = mix(shape_color, vec3(${GLASS_TINT.map(c => (c / 255).toFixed(4)).join(', ')}), shape_solid);
 cogl_color_out = vec4(shape_color * inside, inside);
 `;
