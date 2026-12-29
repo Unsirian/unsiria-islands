@@ -6,17 +6,28 @@
 #   install.sh and uninstall.sh.
 # The pack is assembled on the target machine: Tela Circle's script needs Linux. Tela Circle
 # is fetched here and sent over: the target machine does not need git.
+# On Linux, without scripts/remote.conf, everything is done on this computer.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source scripts/remote.conf
+if [ -e scripts/remote.conf ] || [ "$(uname)" != Linux ]; then
+    source scripts/remote.conf
+else
+    UUID=unsiria-islands@unsiria HOST=localhost SSH_OPTS=()
+    ssh() { shift; bash -c "$*"; }
+    tar() { bsdtar "$@"; }
+fi
 mkdir -p dist
 rm -f "dist/$UUID.shell-extension.zip" dist/unsiria-pack.zip
-(cd "$UUID" && COPYFILE_DISABLE=1 zip -qrX "../dist/$UUID.shell-extension.zip" . -x '.*' -x '*/.*')
+if command -v zip >/dev/null; then
+    (cd "$UUID" && COPYFILE_DISABLE=1 zip -qrX "../dist/$UUID.shell-extension.zip" . -x '.*' -x '*/.*')
+else
+    (cd "$UUID" && bsdtar --format zip --exclude '.*' --exclude '*.compiled' -cf "../dist/$UUID.shell-extension.zip" -- *)
+fi
 
 echo "Assembling the pack on $HOST (Tela Circle master)…"
 REMOTE=/tmp/unsiria-pack-build
 ssh "${SSH_OPTS[@]}" "$HOST" bash -s <<< "rm -rf $REMOTE && mkdir -p $REMOTE/pack $REMOTE/custom"
-COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf - README.md LICENSE install.sh uninstall.sh gtk qt terminal login session wallpaper "dist/$UUID.shell-extension.zip" \
+COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -cf - README.md LICENSE install.sh uninstall.sh old-packs.sha256 gnome gtk qt terminal login session wallpaper "dist/$UUID.shell-extension.zip" \
     | ssh "${SSH_OPTS[@]}" "$HOST" bash -s -c "'tar -xf - -C $REMOTE/pack && mv $REMOTE/pack/dist/* $REMOTE/pack/ && rmdir $REMOTE/pack/dist'"
 COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs -C icons/custom -cf - . \
     | ssh "${SSH_OPTS[@]}" "$HOST" tar -xf - -C "$REMOTE/custom"

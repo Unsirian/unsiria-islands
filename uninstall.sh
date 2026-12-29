@@ -16,6 +16,8 @@ CONFIG=${XDG_CONFIG_HOME:-$HOME/.config}
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}
 INTERFACE=org.gnome.desktop.interface
+RECORD=$DATA/unsiria-islands/installed.sha256   # what install.sh put in place
+OLD_PACKS=old-packs.sha256                      # what the packs up to 1.4 did
 LOGIN=${LOGIN_SCRIPT:-/usr/local/lib/unsiria/login.sh}   # LOGIN_SCRIPT: for the tests
 
 echo "Remove Unsiria Islands and everything its pack installed? [y/N]"
@@ -24,8 +26,16 @@ case "${answer:-}" in [yY]*) ;; *) echo "Nothing was changed."; exit 0 ;; esac
 
 problems=()
 
-# Takes away the file `target`, put there from one of the `source` files, then gives back the
-# one that was there before the install.
+# Is the content of this file in one of these lists of checksums?
+listed() { # file list…
+    local sum
+    sum=$(sha256sum < "$1")
+    shift
+    grep -qsF "${sum%% *}" "$@"
+}
+
+# Takes away the file `target`, put there from one of the `source` files (by this pack or an
+# older one), then gives back the one that was there before the install.
 take_back() { # target source…
     local target=$1 source ours=
     shift
@@ -33,14 +43,17 @@ take_back() { # target source…
         for source in "$@"; do
             ! cmp -s "$target" "$source" || ours=yes
         done
-        if [ -n "$ours" ]; then
+        if [ -n "$ours" ] || listed "$target" "$RECORD" "$OLD_PACKS"; then
             rm "$target"
         else
-            mv "$target" "$target.unsiria-old"
+            mv --backup=numbered "$target" "$target.unsiria-old"
             echo "    Changed since the install, kept as $target.unsiria-old"
         fi
     fi
-    if [ -e "$target.before-unsiria" ]; then
+    # Up to 1.4, an update kept the file of the previous pack as if it were yours.
+    if [ -f "$target.before-unsiria" ] && listed "$target.before-unsiria" "$OLD_PACKS"; then
+        rm "$target.before-unsiria"
+    elif [ -e "$target.before-unsiria" ]; then
         mv "$target.before-unsiria" "$target"
     fi
 }
@@ -48,7 +61,8 @@ take_back() { # target source…
 # The window of an app (install.sh, put_window): either version may be in place.
 take_window_back() { # glass opaque target
     take_back "$3" "$1" "$2"
-    rm -f "$3.glass" "$3.opaque"
+    take_back "$3.glass" "$1"
+    take_back "$3.opaque" "$2"
 }
 
 # Back to GNOME's default, only if the setting still has the value of the pack.
@@ -58,7 +72,7 @@ reset_setting() { # schema key value
     fi
 }
 
-echo "1/5 Extension"
+echo "1/6 Extension"
 # Switched off by GNOME itself, which gives its own look and window buttons back.
 gnome-extensions uninstall "$UUID" 2>/dev/null || true
 if [ -d "$DATA/gnome-shell/extensions/$UUID" ]; then
@@ -75,7 +89,7 @@ systemctl --user disable --now unsiria-keep-screen.service 2>/dev/null || true
 take_back "$CONFIG/systemd/user/unsiria-keep-screen.service" session/unsiria-keep-screen.service
 systemctl --user daemon-reload 2>/dev/null || true
 
-echo "2/5 App colors"
+echo "2/6 App colors"
 for version in gtk-4.0 gtk-3.0; do
     take_window_back "gtk/$version/gtk.css" "gtk/$version/gtk.css.opaque" "$CONFIG/$version/gtk.css"
 done
@@ -106,11 +120,11 @@ take_back "$CONFIG/CachyOS/cachyos-pi.conf" qt/CachyOS/cachyos-pi.conf
 # The folders of these two themes, once empty.
 rmdir "$CONFIG/Kvantum/$theme" "$CONFIG/CachyOS/cachyos-pi/unsiria" 2>/dev/null || true
 
-echo "3/5 Icons"
+echo "3/6 Icons"
 reset_setting $INTERFACE icon-theme "'Unsiria-Round'"
 rm -rf "${DATA:?}/icons/Unsiria-Round" "${CACHE:?}/unsiria-islands"
 
-echo "4/5 Terminal"
+echo "4/6 Terminal"
 take_back "$CONFIG/ghostty/config.ghostty" terminal/ghostty/config.ghostty
 take_window_back terminal/ghostty/unsiria-window.glass terminal/ghostty/unsiria-window.opaque \
     "$CONFIG/ghostty/unsiria-window"
@@ -119,19 +133,33 @@ take_back "$CONFIG/fish/functions/fastfetch.fish" terminal/fish/functions/fastfe
 take_back "$CONFIG/fish/conf.d/unsiria-starship.fish" terminal/fish/conf.d/unsiria-starship.fish
 take_back "$CONFIG/starship.toml" terminal/starship.toml
 
-echo "5/5 Wallpaper, login and lock screens"
+echo "5/6 Wallpaper, login and lock screens"
 wallpaper=$DATA/backgrounds/unsiria-moonlit-wolves.jpg
 for key in picture-uri picture-uri-dark; do
     reset_setting org.gnome.desktop.background $key "'file://$wallpaper'"
 done
 reset_setting org.gnome.desktop.screensaver picture-uri "'file://$wallpaper'"
-rm -f "$wallpaper"
+rm -f "$wallpaper" "$RECORD"
 gnome-extensions disable "$LOGIN_UUID" 2>/dev/null || true
 if [ -f "$LOGIN" ]; then
     echo "The login screen belongs to the whole system: your password is asked."
     sudo bash "$LOGIN" --remove ||
         problems+=("login screen still in Unsiria colors: run sudo bash $LOGIN --remove")
 fi
+
+echo "6/6 GNOME settings"
+# Only if you took those of the pack: each one goes back to what it was, unless you changed it since.
+before=$DATA/unsiria-islands/gnome-settings.before
+if [ -f "$before" ]; then
+    while IFS='=' read -r key old; do
+        ours=$(grep "^$key=" gnome/settings.txt || true)
+        if [ -z "$ours" ] || [ "$(dconf read "$key" 2>/dev/null || true)" != "${ours#*=}" ]; then continue; fi
+        if [ -n "$old" ]; then dconf write "$key" "$old"; else dconf reset "$key"; fi ||
+            problems+=("GNOME setting not given back: $key")
+    done < "$before"
+    rm "$before"
+fi
+rmdir "$DATA/unsiria-islands" 2>/dev/null || true
 
 echo
 if [ ${#problems[@]} -gt 0 ]; then

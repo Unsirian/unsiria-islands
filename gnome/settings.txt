@@ -1,0 +1,12 @@
+# GNOME settings of the pack, offered by install.sh: dconf key=value.
+/org/gnome/desktop/peripherals/mouse/accel-profile='flat'
+/org/gnome/desktop/peripherals/mouse/speed=0.36322869955156944
+/org/gnome/desktop/peripherals/keyboard/numlock-state=true
+/org/gnome/desktop/interface/enable-hot-corners=false
+/org/gnome/settings-daemon/plugins/media-keys/home=['<Super>f']
+/org/gnome/shell/keybindings/show-screenshot-ui=['<Shift><Super>s']
+/org/gnome/settings-daemon/plugins/power/power-button-action='interactive'
+/org/gnome/settings-daemon/plugins/color/night-light-schedule-automatic=false
+/org/gnome/nautilus/preferences/default-folder-viewer='list-view'
+/org/gnome/nautilus/icon-view/default-zoom-level='small-plus'
+/org/gnome/shell/favorite-apps=['zen.desktop', 'com.mitchellh.ghostty.desktop', 'vesktop.desktop', 'steam.desktop', 'io.github.Faugus.faugus-launcher.desktop', 'cachyos-pi.desktop']

@@ -79,7 +79,9 @@ GNOME 51 on Wayland. The install script targets Arch Linux and CachyOS; the exte
 
 3. Log out, then log back in.
 
-The script asks a few questions (Enter keeps the usual answer), and your password for the missing packages and the login screen. It never uninstalls anything, and keeps a copy of the files it replaces (`….before-unsiria`). If a step fails, the others go on, and the script says at the end what is missing.
+The script asks a few questions (Enter keeps the usual answer), and your password for the missing packages and the login screen. It never uninstalls anything, and keeps a copy of the files it replaces (`….before-unsiria`, or `….unsiria-old` for a file of the pack that you changed). If a step fails, the others go on, and the script says at the end what is missing.
+
+The repository itself (`git clone`, or GitHub's "Download ZIP") cannot be installed: it has neither the icon theme nor the built extension.
 
 **To update**, run the script of the new pack: Enter keeps all you chose before.
 
@@ -95,9 +97,11 @@ The script asks a few questions (Enter keeps the usual answer), and your passwor
 | `terminal/` | The Ghostty terminal and its config, fastfetch fitted to the window width, starship prompt. |
 | `login/` | The blurred wallpaper and the colors of the login screen, the island of the login and lock screens. |
 | `session/` | Three systemd files: one keeps logging out quick when an X11 app (a Wine game…) is open, one starts each session with opaque app windows until the extension blurs behind them, the last keeps the screen on between the session and the login screen. |
+| `gnome/` | A few GNOME settings (dock apps, mouse, shortcuts, Files), offered by the install. |
 | `wallpaper/` | The wallpaper of the screenshots, two wolves under the moon (8000×3348), offered by the install. |
 | `install.sh` | Installs all of it in one go. |
 | `uninstall.sh` | Removes all of it. |
+| `old-packs.sha256` | Checksums of the files installed by the packs up to 1.4, so that the scripts do not take them for yours. |
 
 </details>
 
@@ -132,6 +136,7 @@ First of all, if Ghostty is not installed, it asks whether you want it (Enter fo
    - installs the island of the login screen: a small extension of its own (`unsiria-islands-login@unsiria`, in `/usr/share/gnome-shell/extensions/`) that only runs there and on the lock screen, switched on in the settings of the login screen (`/etc/dconf/profile/gdm` and `/etc/dconf/db/gdm.d/90-unsiria-login`) and, for the lock screen, in your own list of enabled extensions. It gathers Quick Settings, the clock and the other icons at the top center, and opens their menus right below. On the lock screen, where GNOME shows no clock in its bar, it adds the date and time, as a label that does not open;
    - copies the symbolic icons of the pack's icon theme to `/usr/share/icons/Unsiria-Login`, a hidden theme selected in the settings of the login screen alone: that screen cannot read the themes of your home folder, and its island would show GNOME's network and sound icons instead of your desktop's.
    If several accounts install the pack, the last one's wallpaper is shown. This step is skipped outside Arch and CachyOS.
+6. **GNOME settings**: offers those of the pack (Enter for yes the first time, `n` for no: yours stay), listed in `gnome/settings.txt`. The apps of the dock (Zen, Ghostty, Vesktop, Steam, Faugus Launcher, CachyOS package installer: only those you have show up), the mouse without acceleration and a bit faster, Num Lock on, no hot corner, Super+F for your files, Shift+Super+S for a screenshot instead of Print Screen, a power button that asks what to do, Night Light on fixed hours, Files as a list. What each one was before is kept for `uninstall.sh`.
 
 </details>
 
@@ -203,6 +208,7 @@ Then log out and back in. The script asks before it starts, and for your passwor
 - gives back the files you had before (kept as `….before-unsiria`);
 - keeps next to its place, as `….unsiria-old`, any file you changed since the install;
 - puts the settings that still have the pack's value back to GNOME's defaults. For the wallpaper, that is GNOME's own: pick yours again in Settings, Appearance;
+- gives back the GNOME settings you had before those of the pack, except the ones you changed since;
 - leaves the packages installed (`adw-gtk-theme`, `kvantum`, `qt6ct`, `ghostty`, `starship`), in case you use them.
 
 Disabling the extension alone restores GNOME's top bar, dash and window buttons as they were. App windows turn opaque, those already open the next time they start; the pack's colors, icons and login screen stay until `uninstall.sh`. One exception: the CachyOS package installer has its own transparency switch, to turn off in its settings.
@@ -241,13 +247,14 @@ Measured on 23 December 2026 on a powerful PC (Ryzen 7 9800X3D, GeForce RTX 5090
 | `terminal/` | Ghostty, fastfetch, starship and fish config. |
 | `login/` | Blurred background and colors of the login screen, island (`unsiria-islands-login@unsiria/`) of the login and lock screens. |
 | `session/` | The systemd settings for a quick logout and for opaque apps without the extension (`org.gnome.Shell@.service.d/unsiria-logout.conf`, `unsiria-glass.conf`) and the service that keeps the screen on (`unsiria-keep-screen.service`). |
+| `gnome/` | GNOME settings offered by the install. |
 | `wallpaper/` | The wallpaper of the screenshots. |
 | `icons/custom/` | Icons added to the Tela Circle theme. |
 | `install.sh`, `uninstall.sh` | The pack's install and removal scripts. |
 | `scripts/` | Working tools: `pack.sh` builds the pack, `deploy.sh` copies the extension to the test PC, `test.sh` runs the tests, `nested.sh` opens a GNOME test session. |
 | `tests/` | Tests of the logic (blur geometry, hiding, icons, scripts). |
 
-The scripts work on a GNOME PC reached over SSH: copy `scripts/remote.conf.example` to `scripts/remote.conf` and fill in your machine.
+The scripts work on a GNOME PC reached over SSH (on Linux, `pack.sh` does without it): copy `scripts/remote.conf.example` to `scripts/remote.conf` and fill in your machine.
 
 ```bash
 scripts/test.sh

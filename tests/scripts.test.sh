@@ -8,7 +8,7 @@ trap 'rm -rf "$W"' EXIT
 fails=0
 # Basic commands, without ghostty: only the fake tools in $W/bin stand in for them.
 mkdir -p "$W/base"
-for c in bash grep cmp cp mv rm rmdir mkdir chmod sed cat dirname id gjs sh glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
+for c in bash grep cmp cp mv rm rmdir mkdir chmod sed cat dirname id gjs sh sha256sum glib-compile-resources; do ln -s "$(command -v $c)" "$W/base/$c"; done
 check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; fails=$((fails + 1)); fi; }
 
 # Fake system. INSTALLED: packages present.
@@ -34,7 +34,7 @@ SH
 # --- install.sh -------------------------------------------------------------------------
 PACK=$W/pack
 mkdir -p "$PACK/icons/Unsiria-Round/scalable/places"
-cp -R "$ROOT/install.sh" "$ROOT/uninstall.sh" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$ROOT/session" "$ROOT/wallpaper" "$PACK/"
+cp -R "$ROOT/install.sh" "$ROOT/uninstall.sh" "$ROOT/old-packs.sha256" "$ROOT/gnome" "$ROOT/gtk" "$ROOT/qt" "$ROOT/terminal" "$ROOT/login" "$ROOT/session" "$ROOT/wallpaper" "$PACK/"
 touch "$PACK/unsiria-islands@unsiria.shell-extension.zip" "$PACK/icons/Unsiria-Round/scalable/places/default-folder.svg"
 ln -s default-folder.svg "$PACK/icons/Unsiria-Round/scalable/places/folder.svg"
 # ANSWER: what is typed when the script asks a question (nothing = Enter).
@@ -91,7 +91,7 @@ INSTALLED="gvfs-mtp" install
 check "install.sh shows the usual buttons of Quick Settings, and keeps them on Enter" \
     'grep -qx "  - Bluetooth" "$W/output" && ! grep -q "  - Night Light" "$W/output" &&
      grep -qxF "dconf write $KEY @as [$USUAL]" "$W/log"'
-check "install.sh asks no more than three questions when nothing is missing" '[ "$(questions)" -eq 3 ]'
+check "install.sh asks no more than four questions when nothing is missing" '[ "$(questions)" -eq 4 ]'
 check "install.sh and the extension agree on the usual buttons, and on every name" \
     'grep -qF "<default>[$USUAL]</default>" "$ROOT/unsiria-islands@unsiria/schemas/org.gnome.shell.extensions.unsiria-islands.gschema.xml" &&
      [ "$(sed -n "/^network|/,/^EOF/s/|.*//p" "$ROOT/install.sh")" = "$(sed -n "/BUTTONS = \[/,/\];/p" "$ROOT/unsiria-islands@unsiria/lib/buttonGrid.js" | grep -oE "'"'[a-z-]+'"'" | tr -d "'"'"'")" ]'
@@ -229,6 +229,8 @@ check "install.sh says at the end what could not be done, and how to go on" \
     '! grep -q "^Done\. " "$W/output" && grep -q "^Done, except for this:" "$W/output" &&
      grep -q "  - packages not installed (.*kvantum.*)" "$W/output" && grep -q "  - login screen not set up" "$W/output" &&
      grep -q "run bash install.sh again" "$W/output"'
+check "install.sh offers to update the system when the packages cannot be installed" \
+    'grep -q "Update it all and try again" "$W/output" && grep -qE "^(Done|  - packages)" "$W/output"'
 # Without qt6ct, Qt reads the colors of older GTK apps and paints translucent ones in black.
 check "install.sh then keeps older GTK apps opaque, so that Qt apps read opaque colors" \
     'cmp -s "$ROOT/gtk/gtk-3.0/gtk.css.opaque" "$W/home/.config/gtk-3.0/gtk.css" &&
@@ -238,7 +240,14 @@ setup; rm "$W/base/gjs"   # system without gjs: the step is skipped, the rest go
 INSTALLED="" install
 ln -s "$(command -v gjs)" "$W/base/gjs"
 check "install.sh skips the login screen when gjs is missing, and runs to the end" \
-    '! grep -q "login.sh" "$W/log" && grep -q "^Done" "$W/output"'
+    '! grep -q "login.sh" "$W/log" && grep -q "^Done, except for this:" "$W/output" && grep -q "  - login screen not set up" "$W/output"'
+
+# The repository, without the icon theme and the built extension.
+setup; mv "$PACK/icons" "$PACK/icons-aside"
+INSTALLED="gvfs-mtp" install; code=$?
+mv "$PACK/icons-aside" "$PACK/icons"
+check "install.sh says that the source code is not the pack, and changes nothing" \
+    '[ "$code" -ne 0 ] && grep -q "source code, not the pack" "$W/output" && [ -z "$(ls -A "$W/home")" ]'
 
 # Ghostty's own icons lack the CachyOS logo (U+F385): it would come from the Mono variant
 # of CachyOS's Nerd Font, a third of the size of the other prompt icons.
@@ -337,6 +346,66 @@ check "uninstall.sh leaves alone a setting you changed since the install" \
     '[ "$("$W/bin/gsettings" get org.gnome.desktop.interface icon-theme)" = "'"'"'Papirus'"'"'" ]'
 check "uninstall.sh says what it could not remove" \
     'grep -q "^Removed, except for this:" "$W/output" && grep -q "  - login screen still in Unsiria colors" "$W/output"'
+
+# --- Updates ----------------------------------------------------------------------------
+ghostty_there() { setup; printf '#!/bin/sh\n' > "$W/bin/ghostty"; chmod +x "$W/bin/ghostty"; }
+G="$W/home/.config/ghostty/config.ghostty"
+ghostty_there
+INSTALLED="gvfs-mtp" ANSWER= install
+echo "# first" >> "$G"; INSTALLED="gvfs-mtp" ANSWER= install
+check "an update keeps the file you changed, and says where" \
+    'cmp -s "$ROOT/terminal/ghostty/config.ghostty" "$G" && grep -qx "# first" "$G.unsiria-old" &&
+     grep -qxF "  - $G.unsiria-old" "$W/output" && [ ! -e "$G.before-unsiria" ]'
+echo "# second" >> "$G"; INSTALLED="gvfs-mtp" ANSWER= install
+check "the next update keeps your new changes, and the ones before" \
+    'grep -qx "# second" "$G.unsiria-old" && grep -qx "# first" "$G.unsiria-old.~1~"'
+rm "$G.unsiria-old" "$G.unsiria-old.~1~"
+echo "# older pack" > "$PACK/terminal/ghostty/config.ghostty"; INSTALLED="gvfs-mtp" ANSWER= install
+cp "$ROOT/terminal/ghostty/config.ghostty" "$PACK/terminal/ghostty/config.ghostty"; INSTALLED="gvfs-mtp" ANSWER= install
+check "an update never takes the file of the previous pack for yours" \
+    'cmp -s "$ROOT/terminal/ghostty/config.ghostty" "$G" && [ -z "$(find "$W/home" -name "*.before-unsiria" -o -name "*.unsiria-old*")" ]'
+# Up to 1.4, that is what an update did. These two files have not changed since 1.4.
+left_by_1_4() { ghostty_there; mkdir -p "${G%/*}"; cp "$ROOT/terminal/ghostty/config.ghostty" "$G"; cp "$ROOT/terminal/starship.toml" "$G.before-unsiria"; }
+left_by_1_4; INSTALLED="gvfs-mtp" ANSWER= install
+check "install.sh clears what an older pack kept as if it were yours" '[ ! -e "$G.before-unsiria" ] && [ ! -e "$G.unsiria-old" ]'
+left_by_1_4; ANSWER=y uninstall
+check "uninstall.sh does not bring an older pack back" '[ ! -e "$G" ] && [ ! -e "$G.before-unsiria" ]'
+
+# --- GNOME settings ---------------------------------------------------------------------
+# A fake dconf that remembers what it is given.
+dconf_memory() {
+    rm -rf "$W/dconf"; mkdir "$W/dconf"
+    cat > "$W/bin/dconf" <<SH
+#!/bin/bash
+f="$W/dconf/\${2//\//_}"
+case "\$1" in
+    read) [ ! -f "\$f" ] || cat "\$f" ;;
+    write) echo "\$3" > "\$f" ;;
+    reset) rm -f "\$f" ;;
+esac
+SH
+}
+setting() { "$W/bin/dconf" "$@"; }
+SPEED=/org/gnome/desktop/peripherals/mouse/speed CORNERS=/org/gnome/desktop/interface/enable-hot-corners DOCK=/org/gnome/shell/favorite-apps
+ghostty_there; dconf_memory; setting write $SPEED -0.5; setting write $DOCK "['mine.desktop']"
+INSTALLED="gvfs-mtp" ANSWER= install
+check "install.sh offers the GNOME settings of the pack and sets each of them on Enter" \
+    '[ "$(grep -c "^/" "$ROOT/gnome/settings.txt")" -gt 5 ] && (grep "^/" "$ROOT/gnome/settings.txt" | while IFS="=" read -r k v; do [ "$(setting read "$k")" = "$v" ] || exit 1; done)'
+mkdir -p "$W/home/.local/share/gnome-shell/extensions/unsiria-islands@unsiria"   # what gnome-extensions does
+setting write $DOCK "['later.desktop']"; INSTALLED="gvfs-mtp" ANSWER= install
+check "an update leaves your GNOME settings alone" '[ "$(setting read $DOCK)" = "['"'"'later.desktop'"'"']" ]'
+ANSWER=y uninstall
+check "uninstall.sh gives your GNOME settings back, but not over your later changes" \
+    '[ "$(setting read $SPEED)" = -0.5 ] && [ -z "$(setting read $CORNERS)" ] && [ "$(setting read $DOCK)" = "['"'"'later.desktop'"'"']" ] && [ ! -e "$W/home/.local/share/unsiria-islands" ]'
+ghostty_there; dconf_memory; setting write $CORNERS false
+INSTALLED="gvfs-mtp" ANSWER="
+
+
+n" install
+check "install.sh leaves your GNOME settings alone when those of the pack are declined" \
+    '[ -z "$(setting read $SPEED)" ] && [ ! -e "$W/home/.local/share/unsiria-islands/gnome-settings.before" ]'
+ANSWER=y uninstall
+check "uninstall.sh then leaves them alone too, even those the pack has as well" '[ "$(setting read $CORNERS)" = false ]'
 
 # --- The glass --------------------------------------------------------------------------
 # Its tint is written in each toolkit's own language, hence in many files: all must agree.

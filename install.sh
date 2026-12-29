@@ -20,6 +20,17 @@ DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 INTERFACE=org.gnome.desktop.interface
 
 ICONS=Unsiria-Round
+# What this script installs, and what the packs up to 1.4 installed (they kept no record): so
+# that a file of the pack is never taken for one of yours.
+RECORD=$DATA/unsiria-islands/installed.sha256
+OLD_PACKS=old-packs.sha256
+
+# The repository has neither the icon theme nor the built extension: only the pack has them.
+if [ ! -d "icons/$ICONS" ] || [ ! -f "$UUID.shell-extension.zip" ]; then
+    echo "This folder is the source code, not the pack. Download unsiria-pack.zip from" >&2
+    echo "https://github.com/Unsirian/unsiria-islands/releases/latest and run its install.sh." >&2
+    exit 1
+fi
 
 # The icon theme is mostly made of links. Extracted on a USB stick (exFAT), it loses them:
 # folders and apps would fall back to GNOME's icons.
@@ -29,26 +40,47 @@ if [ ! -L "icons/$ICONS/scalable/places/folder.svg" ]; then
     exit 1
 fi
 
-# Keeps aside, only once, a file that is already there and different, then installs ours.
+# Is the content of this file in one of these lists of checksums?
+listed() { # file list…
+    local sum
+    sum=$(sha256sum < "$1")
+    shift
+    grep -qsF "${sum%% *}" "$@"
+}
+# Installs a file of ours. One of yours is kept aside first: as ….before-unsiria if it was there
+# before the pack (uninstall.sh gives it back), as ….unsiria-old if you changed ours since.
+edited=()
 put() { # source target
-    mkdir -p "$(dirname "$2")"
-    if [ -f "$2" ] && ! cmp -s "$2" "$1" && [ ! -e "$2.before-unsiria" ]; then
-        cp "$2" "$2.before-unsiria"
+    local known= line
+    mkdir -p "$(dirname "$2")" "$(dirname "$RECORD")"
+    if [ -e "$2.before-unsiria" ] || grep -qxF "$2" <(sed 's/^[0-9a-f]*  //' "$RECORD" 2>/dev/null); then
+        known=yes
+    fi
+    # Up to 1.4, an update kept the file of the previous pack as if it were yours.
+    if [ -f "$2.before-unsiria" ] && listed "$2.before-unsiria" "$OLD_PACKS"; then
+        rm "$2.before-unsiria"
+    fi
+    if [ -f "$2" ] && ! cmp -s "$2" "$1" && ! listed "$2" "$RECORD" "$OLD_PACKS"; then
+        if [ -n "$known" ]; then
+            # An older ….unsiria-old stays, as ….unsiria-old.~1~
+            cmp -s "$2" "$2.unsiria-old" || cp --backup=numbered "$2" "$2.unsiria-old"
+            edited+=("$2.unsiria-old")
+        else
+            cp "$2" "$2.before-unsiria"
+        fi
     fi
     cp "$1" "$2"
+    line=$(sha256sum "$2")
+    grep -qsxF "$line" "$RECORD" || echo "$line" >> "$RECORD"
 }
 # Windows of apps: a translucent version (.glass) and an opaque one. The extension puts the first
 # in place as it starts, each session begins with the second (session/…/unsiria-glass.conf).
 put_window() { # glass opaque target
-    local look=$2 version
+    local look=$2
     if gnome-extensions list --active 2>/dev/null | grep -qx "$UUID"; then look=$1; fi
-    # One of ours, from this install or the last: nothing of yours to keep aside.
-    for version in "$1" "$2" "$3.glass" "$3.opaque"; do
-        ! cmp -s "$3" "$version" || rm "$3"
-    done
+    put "$1" "$3.glass"
+    put "$2" "$3.opaque"
     put "$look" "$3"
-    cp "$1" "$3.glass"
-    cp "$2" "$3.opaque"
 }
 # A question answered by yes or no. Enter gives the usual answer (y or n), in capitals.
 ask() { # question usual
@@ -76,8 +108,13 @@ fi
 command -v starship >/dev/null || packages+=(starship)
 if [ ${#packages[@]} -gt 0 ] && command -v pacman >/dev/null; then
     echo "Packages to install: ${packages[*]} (your password is asked)"
-    sudo pacman -S --needed --noconfirm "${packages[@]}" ||
+    # With an old package list, pacman asks for versions that are gone. Refreshing the list
+    # alone would leave the system half updated: it is all or nothing.
+    if ! sudo pacman -S --needed --noconfirm "${packages[@]}" &&
+        ! { ask "That failed, maybe because your system is not up to date. Update it all and try again?" y &&
+            sudo pacman -Syu --needed "${packages[@]}"; }; then
         problems+=("packages not installed (${packages[*]}): the apps that need them keep their look")
+    fi
 fi
 
 # Switches an extension on. Until you log out and back in, GNOME does not know a new extension
@@ -93,7 +130,7 @@ enable_extension() {
     esac
 }
 
-echo "1/5 Unsiria Islands extension"
+echo "1/6 Unsiria Islands extension"
 settings=/org/gnome/shell/extensions/unsiria-islands
 updating=
 [ ! -d "$DATA/gnome-shell/extensions/$UUID" ] || updating=yes
@@ -194,7 +231,7 @@ else
         problems+=("screen not kept on at logout: the service $keep_screen did not start")
 fi
 
-echo "2/5 App colors (Catppuccin Macchiato)"
+echo "2/6 App colors (Catppuccin Macchiato)"
 for version in gtk-4.0 gtk-3.0; do
     put_window "gtk/$version/gtk.css" "gtk/$version/gtk.css.opaque" "$CONFIG/$version/gtk.css"
 done
@@ -238,14 +275,14 @@ else
     echo "    Kvantum or qt6ct missing: older apps and Qt apps stay opaque."
 fi
 
-echo "3/5 Round icons (Tela Circle)"
+echo "3/6 Round icons (Tela Circle)"
 mkdir -p "$DATA/icons"
 rm -rf "${DATA:?}/icons/$ICONS"
 cp -R "icons/$ICONS" "$DATA/icons/$ICONS"
 gtk-update-icon-cache -q "$DATA/icons/$ICONS" 2>/dev/null || true
 gsettings set $INTERFACE icon-theme "$ICONS"
 
-echo "4/5 Terminal: Ghostty, fastfetch and prompt"
+echo "4/6 Terminal: Ghostty, fastfetch and prompt"
 if command -v ghostty >/dev/null; then
     put terminal/ghostty/config.ghostty "$CONFIG/ghostty/config.ghostty"
     put_window terminal/ghostty/unsiria-window.glass terminal/ghostty/unsiria-window.opaque \
@@ -258,7 +295,7 @@ put terminal/fish/functions/fastfetch.fish "$CONFIG/fish/functions/fastfetch.fis
 put terminal/fish/conf.d/unsiria-starship.fish "$CONFIG/fish/conf.d/unsiria-starship.fish"
 put terminal/starship.toml "$CONFIG/starship.toml"
 
-echo "5/5 Wallpaper, login and lock screens"
+echo "5/6 Wallpaper, login and lock screens"
 # The wallpaper of the screenshots is offered, not imposed: to update, Enter keeps yours. It is
 # set before the login image is made below, which blurs whatever wallpaper you use.
 wallpaper=$DATA/backgrounds/unsiria-moonlit-wolves.jpg
@@ -288,9 +325,38 @@ if command -v pacman >/dev/null && command -v gjs >/dev/null && command -v glib-
     # the login screen is blurred from the very first logout.
     gjs -m login/login-image.js "$DATA/gnome-shell/extensions/$UUID/lib" /var/lib/unsiria-login || true
 else
-    echo "    Step skipped: it needs Arch or CachyOS (pacman), gjs and glib-compile-resources."
+    problems+=("login screen not set up: it needs Arch or CachyOS (pacman), gjs and glib-compile-resources")
 fi
 
+echo "6/6 GNOME settings"
+# What each setting was before is noted once, for uninstall.sh. To update, Enter leaves them alone.
+if [ -z "$keep" ]; then
+    echo "The pack also has GNOME settings of its own:"
+    echo "  - dock: Zen, Ghostty, Vesktop, Steam, Faugus, CachyOS package installer (those you have)"
+    echo "  - mouse without acceleration and a bit faster, Num Lock on, no hot corner"
+    echo "  - Super+F opens your files, Shift+Super+S takes a screenshot (instead of Print Screen)"
+    echo "  - the power button asks what to do, Night Light on fixed hours, Files as a list"
+    usual=y
+    [ -z "$updating" ] || usual=n
+    if ask "Use them?" "$usual"; then
+        before=$DATA/unsiria-islands/gnome-settings.before
+        mkdir -p "$(dirname "$before")"
+        while IFS='=' read -r key value; do
+            case "$key" in /*) ;; *) continue ;; esac
+            grep -qs "^$key=" "$before" ||
+                printf '%s=%s\n' "$key" "$(dconf read "$key" 2>/dev/null || true)" >> "$before"
+            dconf write "$key" "$value" || problems+=("GNOME setting not changed: $key")
+        done < gnome/settings.txt
+    fi
+else
+    echo "    Left as they are."
+fi
+
+if [ ${#edited[@]} -gt 0 ]; then
+    echo
+    echo "You had changed some files of the pack. They are up to date again, and yours are kept here:"
+    printf '  - %s\n' "${edited[@]}"
+fi
 if [ ${#problems[@]} -gt 0 ]; then
     echo
     echo "Done, except for this:"
