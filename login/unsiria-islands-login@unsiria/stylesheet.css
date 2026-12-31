@@ -13,9 +13,14 @@
   padding: 0;
 }
 
-/* StWidget: to win over the outline of desktop.css, but not over its High Contrast one. */
+/* StWidget: to win over the outlines of desktop.css, but not over its High Contrast ones. */
 StWidget #panel.unsiria-islands-panel #panelCenter {
   box-shadow: inset 0 0 0 1px rgba(202, 211, 245, 0.12);
+}
+
+StWidget .popup-menu-content.unsiria-islands-menu {
+  box-shadow: none;
+  border-color: rgba(202, 211, 245, 0.1);
 }
 
 /* The clock already carries its hover pill: without the button margin around it. */

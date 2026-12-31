@@ -16,8 +16,9 @@
  * 12 px for the cards and tiles inside them; pills for buttons, the volume popup and
  * tooltips, as in GNOME.
  * Light veil (text): 12 % on hover, 20 % for the pressed or selected item; 10 % for
- * borders. The thin outline of the island and the dock, which stand on the bare wallpaper, is as
- * light as a sharp one at 25 %: 35 % and slightly blurred, a sharp one looks grainy in the corners.
+ * borders inside them. What floats on the screen (island, dock, menus, notifications, Alt+Tab,
+ * volume, workspace switcher) has a thin outline at 25 %, slightly blurred inwards: a sharp one
+ * looks grainy in the corners.
  * Cards and buttons go up one surface instead: surface1 on hover, surface2 pressed.
  * Keyboard focus: blue ring inside; text ring around what is already blue.
  * A rule here beats all of GNOME's for the same property, its :hover, :focus and :active ones
@@ -277,13 +278,14 @@
 
 /* Menus: Quick Settings, submenus and calendar */
 
-/* No drop shadow: GNOME paints it under the whole surface, and it would darken this glass. */
+/* The outline of the island, on GNOME's 1 px border. It takes the place of the drop shadow: GNOME
+   paints that one under the whole surface, and it would darken this glass. */
 .popup-menu-content.unsiria-islands-menu {
   background-color: rgba(30, 32, 48, 0.4);
-  box-shadow: none;
+  box-shadow: inset 0 0 2px 0 rgba(202, 211, 245, 0.3);
   border-radius: 16px;
   color: #cad3f5;
-  border-color: rgba(202, 211, 245, 0.1);
+  border-color: rgba(202, 211, 245, 0.25);
 }
 
 /* Overview: no blur behind, the glass becomes opaque to stay readable. */
@@ -345,6 +347,8 @@
    moves the buttons out of its way: nothing but the blur lies behind. */
 .quick-toggle-menu.unsiria-islands-menu {
   background-color: rgba(51, 59, 81, 0.6);
+  box-shadow: none;
+  border-color: rgba(202, 211, 245, 0.1);
   border-radius: 12px;
   color: #cad3f5;
 }
@@ -621,9 +625,9 @@
   margin-top: 3em;
   border-radius: 16px;
   background-color: rgba(30, 32, 48, 0.4);
-  box-shadow: none;
+  box-shadow: inset 0 0 2px 0 rgba(202, 211, 245, 0.3);
   color: #cad3f5;
-  border-color: rgba(202, 211, 245, 0.1);
+  border-color: rgba(202, 211, 245, 0.25);
 }
 
 .message.notification-banner:hover {
@@ -672,6 +676,13 @@
 #keyboard.unsiria-islands-glass {
   background-color: rgba(30, 32, 48, 0.4);
   box-shadow: none;
+}
+
+.osd-window.unsiria-islands-glass,
+.workspace-switcher.unsiria-islands-glass,
+.switcher-list.unsiria-islands-glass {
+  box-shadow: inset 0 0 2px 0 rgba(202, 211, 245, 0.3);
+  border-color: rgba(202, 211, 245, 0.25);
 }
 
 .osd-window.unsiria-islands-glass.unsiria-islands-solid,
@@ -868,6 +879,7 @@
 .unsiria-islands-high-contrast .popup-menu-content.unsiria-islands-menu,
 .unsiria-islands-high-contrast .message.notification-banner {
   background-color: #181926;
+  box-shadow: none;
   border-color: rgba(202, 211, 245, 0.6);
 }
 
@@ -886,6 +898,7 @@
 .unsiria-islands-high-contrast .screenshot-ui-panel.unsiria-islands-glass,
 .unsiria-islands-high-contrast #keyboard.unsiria-islands-glass {
   background-color: #181926;
+  box-shadow: none;
   border-color: rgba(202, 211, 245, 0.6);
 }
 
