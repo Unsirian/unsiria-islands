@@ -16,7 +16,9 @@
  * 12 px for the cards and tiles inside them; pills for buttons, the volume popup and
  * tooltips, as in GNOME.
  * Light veil (text): 12 % on hover, 20 % for the pressed or selected item; 10 % for
- * borders. Cards and buttons go up one surface instead: surface1 on hover, surface2 pressed.
+ * borders. The thin outline of the island and the dock, which stand on the bare wallpaper, is as
+ * light as a sharp one at 25 %: 35 % and slightly blurred, a sharp one looks grainy in the corners.
+ * Cards and buttons go up one surface instead: surface1 on hover, surface2 pressed.
  * Keyboard focus: blue ring inside; text ring around what is already blue.
  * A rule here beats all of GNOME's for the same property, its :hover, :focus and :active ones
  * included: an element given a background needs those states here too.
@@ -36,6 +38,7 @@
    reach 3 px from the island's edges, as at the top and bottom. */
 #panel.unsiria-islands-panel #panelCenter {
   background-color: rgba(30, 32, 48, 0.4);
+  box-shadow: inset 0 0 2px 1px rgba(202, 211, 245, 0.35);
   border-radius: 16px;
   padding: 0;
 }
@@ -560,6 +563,7 @@
 
 .unsiria-islands-dock #dash .dash-background {
   background-color: rgba(30, 32, 48, 0.4);
+  box-shadow: inset 0 0 2px 1px rgba(202, 211, 245, 0.35);
   border-radius: 16px;
   margin-bottom: 0;
   padding: 4px 2px;

@@ -1,6 +1,7 @@
 /* The island of the desktop: same tint, same place, same buttons, same hover veils (Catppuccin
    Macchiato text #cad3f5 at 12 % and 20 %). No blur of its own, the wallpaper behind it is already
-   blurred; as it is dimmed too, a thin light outline keeps the island in sight on a dark one. */
+   blurred; as it is dimmed too, the thin light outline is fainter than the desktop's and stands out
+   as much. */
 
 #panel.unsiria-islands-panel {
   margin-top: 4px;
@@ -8,9 +9,13 @@
 
 #panel.unsiria-islands-panel #panelCenter {
   background-color: rgba(30, 32, 48, 0.4);
-  box-shadow: inset 0 0 0 1px rgba(202, 211, 245, 0.12);
   border-radius: 16px;
   padding: 0;
+}
+
+/* StWidget: to win over the outline of desktop.css, but not over its High Contrast one. */
+StWidget #panel.unsiria-islands-panel #panelCenter {
+  box-shadow: inset 0 0 0 1px rgba(202, 211, 245, 0.12);
 }
 
 /* The clock already carries its hover pill: without the button margin around it. */
