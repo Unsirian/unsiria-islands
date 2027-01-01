@@ -1,5 +1,5 @@
 import {assertEqual} from './assert.js';
-import {isGame} from '../unsiria-islands@unsiria/lib/game.js';
+import {isGame, usedOverFullscreen} from '../unsiria-islands@unsiria/lib/game.js';
 
 const terminal = {categories: 'System;TerminalEmulator;', wmClass: 'com.mitchellh.ghostty', program: '/usr/bin/ghostty'};
 const proton = '/home/me/.local/share/Steam/compatibilitytools.d/Proton/files/lib/wine/x86_64-unix/wine-preloader';
@@ -17,4 +17,11 @@ export const tests = {
     'a game installed by Steam is': () => assertEqual(
         isGame({...terminal, program: '/home/me/.local/share/Steam/steamapps/common/Hades/Hades'}), true),
     'an app GNOME does not know is, in doubt': () => assertEqual(isGame({...terminal, categories: null}), true),
+    'a window used after the game is over it': () => assertEqual(
+        usedOverFullscreen([{fullscreen: false}, {fullscreen: true}]), true),
+    'back in the game, nothing is over it': () => assertEqual(
+        usedOverFullscreen([{fullscreen: true}, {fullscreen: false}]), false),
+    'a game that covers the screen on its own is not listed: nothing is over it': () => assertEqual(
+        usedOverFullscreen([{fullscreen: false}]), false),
+    'nor without any window': () => assertEqual(usedOverFullscreen([]), false),
 };

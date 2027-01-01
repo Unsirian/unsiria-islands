@@ -47,7 +47,7 @@ It comes in two parts: a GNOME Shell extension (`unsiria-islands@unsiria`), and 
 - **Caffeine**: a cup among those buttons keeps the computer awake for as long as it is on, even behind the lock screen.
 - **Built-in tray icons**: apps that run in the background (chat apps, game launchers, sync tools…) get their icon in the island. Recent icons (StatusNotifierItem / AppIndicator) and old-style ones (XEmbed, e.g. Wine apps) both work, with no other extension. If the AppIndicator extension is enabled, Unsiria Islands leaves the job to it.
 - **Floating dock**: your favorite and running apps, on the desktop and in the overview. A minimized window shrinks into the icon of its app, and comes back from it.
-- **Smart hiding**: both slide away as soon as a window touches them, and come back when the pointer stays at the screen edge, even over a fullscreen app (a terminal, a browser…). Nothing covers a fullscreen game: Wine and Proton, Steam, or any app of the Game category. While your screen is recorded or shared, the island stays in sight: the sign that says so and its Stop button are in it.
+- **Smart hiding**: both slide away as soon as a window touches them, and come back when the pointer stays at the screen edge, even over a fullscreen app (a terminal, a browser…). Nothing covers a fullscreen game (Wine and Proton, Steam, or any app of the Game category) while you play; once you switch to another window over it, they come back the same way. While your screen is recorded or shared, the island stays in sight: the sign that says so and its Stop button are in it.
 
 ### Windows and apps
 

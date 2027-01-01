@@ -11,3 +11,9 @@ export function isGame({categories, wmClass, program}) {
     return categories === null || categories.split(';').includes('Game') ||
         GAME_CLASS.test(wmClass ?? '') || GAME_PROGRAM.test(program ?? '');
 }
+
+// Is the user on another window, over the fullscreen one? `windows`: those in sight on the screen,
+// last used first, [{fullscreen}]. A game that covers the screen on its own is not among them.
+export function usedOverFullscreen(windows) {
+    return windows.some(w => w.fullscreen) && !windows[0].fullscreen;
+}

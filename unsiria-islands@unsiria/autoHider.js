@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {isGame} from './lib/game.js';
+import {isGame, usedOverFullscreen} from './lib/game.js';
 import {anyWindowCovers} from './lib/overlap.js';
 import {shouldShow} from './lib/visibility.js';
 
@@ -45,7 +45,7 @@ class UnsiriaIslandsEdgeStrip extends St.Widget {
 // Slides `actor` off the screen when a window overlaps `rectActor`, and brings it back
 // when the pointer touches the screen edge (`edge`), or a finger swipes in from it. `buttonBox`
 // holds its buttons, each in a container. Over a fullscreen app it only comes when called; over a
-// fullscreen game, never. GNOME must not track fullscreen for `actor`: it is done here.
+// fullscreen game in use, never. GNOME must not track fullscreen for `actor`: it is done here.
 export class AutoHider {
     constructor({actor, rectActor = actor, buttonBox, edge}) {
         this._actor = actor;
@@ -94,6 +94,7 @@ export class AutoHider {
             'window-created', (_display, window) => this._watchWindow(window),
             'restacked', update,
             'in-fullscreen-changed', update,
+            'notify::focus-window', update,
             this);
         global.workspace_manager.connectObject('active-workspace-changed', update, this);
         Main.overview.connectObject('showing', update, 'hidden', update, this);
@@ -294,14 +295,19 @@ export class AutoHider {
     }
 
     // Fullscreen game: nothing is shown on top of it, as in GNOME. The window asked is the last
-    // one used; without any (old-style games cover the screen on their own), it is a game.
+    // one used; without any (old-style games cover the screen on their own), it is a game. Once the
+    // user is on another window over the game, it is like any fullscreen app.
     _inGame() {
         if (!this._inFullscreen())
             return false;
         const monitor = Main.layoutManager.primaryIndex;
-        const window = global.display
-            .get_tab_list(Meta.TabList.NORMAL_ALL, global.workspace_manager.get_active_workspace())
-            .find(w => w.get_monitor() === monitor && w.is_fullscreen() && !w.minimized);
+        const workspace = global.workspace_manager.get_active_workspace();
+        // GNOME puts first the windows of other workspaces that ask for attention: not in sight.
+        const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, workspace)
+            .filter(w => w.get_monitor() === monitor && !w.minimized && w.located_on_workspace(workspace));
+        if (usedOverFullscreen(windows.map(w => ({fullscreen: w.is_fullscreen()}))))
+            return false;
+        const window = windows.find(w => w.is_fullscreen());
         if (!window)
             return true;
         const app = Shell.WindowTracker.get_default().get_window_app(window);
