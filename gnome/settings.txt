@@ -9,4 +9,3 @@
 /org/gnome/settings-daemon/plugins/color/night-light-schedule-automatic=false
 /org/gnome/nautilus/preferences/default-folder-viewer='list-view'
 /org/gnome/nautilus/icon-view/default-zoom-level='small-plus'
-/org/gnome/shell/favorite-apps=['zen.desktop', 'com.mitchellh.ghostty.desktop', 'vesktop.desktop', 'steam.desktop', 'io.github.Faugus.faugus-launcher.desktop', 'cachyos-pi.desktop']

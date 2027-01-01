@@ -463,17 +463,18 @@ esac
 SH
 }
 setting() { "$W/bin/dconf" "$@"; }
-SPEED=/org/gnome/desktop/peripherals/mouse/speed CORNERS=/org/gnome/desktop/interface/enable-hot-corners DOCK=/org/gnome/shell/favorite-apps
+SPEED=/org/gnome/desktop/peripherals/mouse/speed CORNERS=/org/gnome/desktop/interface/enable-hot-corners FILES=/org/gnome/nautilus/preferences/default-folder-viewer DOCK=/org/gnome/shell/favorite-apps
 ghostty_there; dconf_memory; setting write $SPEED -0.5; setting write $DOCK "['mine.desktop']"
 INSTALLED="gvfs-mtp" ANSWER= install
 check "install.sh offers the GNOME settings of the pack and sets each of them on Enter" \
     '[ "$(grep -c "^/" "$ROOT/gnome/settings.txt")" -gt 5 ] && (grep "^/" "$ROOT/gnome/settings.txt" | while IFS="=" read -r k v; do [ "$(setting read "$k")" = "$v" ] || exit 1; done)'
+check "install.sh leaves the apps of your dock alone" '[ "$(setting read $DOCK)" = "['"'"'mine.desktop'"'"']" ]'
 mkdir -p "$W/home/.local/share/gnome-shell/extensions/unsiria-islands@unsiria"   # what gnome-extensions does
-setting write $DOCK "['later.desktop']"; INSTALLED="gvfs-mtp" ANSWER= install
-check "an update leaves your GNOME settings alone" '[ "$(setting read $DOCK)" = "['"'"'later.desktop'"'"']" ]'
+setting write $FILES "'later-view'"; INSTALLED="gvfs-mtp" ANSWER= install
+check "an update leaves your GNOME settings alone" '[ "$(setting read $FILES)" = "'"'"'later-view'"'"'" ]'
 ANSWER=y uninstall
 check "uninstall.sh gives your GNOME settings back, but not over your later changes" \
-    '[ "$(setting read $SPEED)" = -0.5 ] && [ -z "$(setting read $CORNERS)" ] && [ "$(setting read $DOCK)" = "['"'"'later.desktop'"'"']" ] && [ ! -e "$W/home/.local/share/unsiria-islands" ]'
+    '[ "$(setting read $SPEED)" = -0.5 ] && [ -z "$(setting read $CORNERS)" ] && [ "$(setting read $FILES)" = "'"'"'later-view'"'"'" ] && [ ! -e "$W/home/.local/share/unsiria-islands" ]'
 ghostty_there; dconf_memory; setting write $CORNERS false
 INSTALLED="gvfs-mtp" ANSWER="
 

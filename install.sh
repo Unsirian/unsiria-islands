@@ -376,7 +376,6 @@ echo "6/6 GNOME settings"
 # What each setting was before is noted once, for uninstall.sh. To update, Enter leaves them alone.
 if [ -z "$keep" ]; then
     echo "The pack also has GNOME settings of its own:"
-    echo "  - dock: Zen, Ghostty, Vesktop, Steam, Faugus, CachyOS package installer (those you have)"
     echo "  - mouse without acceleration and a bit faster, Num Lock on, no hot corner"
     echo "  - Super+F opens your files, Shift+Super+S takes a screenshot (instead of Print Screen)"
     echo "  - the power button asks what to do, Night Light on fixed hours, Files as a list"
