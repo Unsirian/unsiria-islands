@@ -119,6 +119,7 @@ uniform float shape_radius;
 uniform float shape_brightness;
 uniform float shape_opacity;
 uniform float shape_solid;
+uniform float shape_dim;
 `;
 
 const SHAPE_CODE = `
@@ -141,7 +142,7 @@ float shape_blueness = clamp((shape_color.b - shape_color.r) / max(shape_color.b
 vec3 shape_blue = min(vec3(${BLUE.map(c => c.toFixed(4)).join(', ')}) * dot(shape_color, vec3(0.2126, 0.7152, 0.0722)), vec3(1.0));
 shape_color = mix(shape_color, shape_blue, ${BLUE_AMOUNT.toFixed(2)} * (1.0 - shape_blueness));
 shape_color = mix(shape_color, vec3(${GLASS_TINT.map(c => (c / 255).toFixed(4)).join(', ')}), shape_solid);
-cogl_color_out = vec4(shape_color * inside, inside);
+cogl_color_out = vec4(shape_color * shape_dim * inside, inside);
 `;
 
 // Working buffers of the blur, kept from one frame to the next; a single set serves all
@@ -292,6 +293,8 @@ class BackgroundBlur extends Clutter.Effect {
     brightness = 1;
     // A plain color instead of the blur (High Contrast).
     solid = false;
+    // Darkening of the whole, color included, as for the window that waits behind its dialog (1: none).
+    dim = 1;
     // Kept blur, for the framebuffer of each screen the actor is painted on.
     _kept = new Map();
 
@@ -415,6 +418,7 @@ class BackgroundBlur extends Clutter.Effect {
             shape_brightness: this.brightness,
             shape_opacity: opacity / 255,
             shape_solid: this.solid ? 1 : 0,
+            shape_dim: this.dim,
         });
         this._put(node, shown);
         if (kept) {

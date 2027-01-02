@@ -51,7 +51,7 @@ It comes in two parts: a GNOME Shell extension (`unsiria-islands@unsiria`), and 
 
 ### Windows and apps
 
-- **Real blur**: app windows are translucent and blur what is really behind them, other windows included, in the overview too. GNOME apps, older GTK apps and Qt apps share the same glass, and so does the title bar of Electron apps.
+- **Real blur**: app windows are translucent and blur what is really behind them, other windows included, in the overview too. GNOME apps, older GTK apps and Qt apps share the same glass, and so does the title bar of Electron apps and of the bookmarks of Zen and Firefox.
 - **Rounded corners everywhere**: browsers, windowed games and apps built around a web page get the same corners as GNOME apps.
 - **Round icons everywhere**: a round icon theme, and apps it does not know are rounded automatically.
 - **Minimize and maximize buttons** on every window.

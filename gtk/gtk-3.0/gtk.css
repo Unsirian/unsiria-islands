@@ -57,6 +57,17 @@ label.separator {
   opacity: 0.8;
 }
 
+/* Column titles of lists (bookmarks of Zen and Firefox included): the theme mixes their color with the
+   background of the list, which is transparent here, and they turned almost black. */
+treeview.view header button {
+  color: alpha(@view_fg_color, 0.8);
+}
+
+treeview.view header button:hover,
+treeview.view header button:active {
+  color: @view_fg_color;
+}
+
 /* Corners rounded like libadwaita windows: the extension blurs behind them along this curve. */
 decoration {
   border-radius: 15px;

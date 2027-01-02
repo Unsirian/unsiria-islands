@@ -7,6 +7,7 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {WindowDimmer} from 'resource:///org/gnome/shell/ui/windowManager.js';
 
 import {BackgroundBlur, BLUR_BRIGHTNESS, BLUR_RADIUS} from './blur.js';
 import {
@@ -21,9 +22,11 @@ const RADIUS = 15;
 // 2 px before, 1 px after (see _clutter_actor_box_enlarge_for_effects).
 const TEXTURE_OFFSET = 2;
 const TEXTURE_EXTRA = 3;
-// Chromium and Electron apps (Vesktop): only their title bar is translucent. Its height is not known:
-// the blur is a strip taller than any, whose lower part lies hidden behind the page.
+// Electron apps (Vesktop) and the bookmarks of Zen: only the title bar is translucent. Its height is
+// not known: the blur is a strip taller than any, whose lower part lies hidden behind the page.
 const TITLE_STRIP = 64;
+// The name GNOME gives to the effect that darkens a window (windowManager.js).
+const DIMMER_NAME = 'gnome-shell-window-dimmer';
 const TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
 
 async function readText(path) {
@@ -144,10 +147,38 @@ class WindowCorners extends Clutter.ShaderEffect {
     }
 });
 
-// Blur of what really lies behind a window: wallpaper and other windows. `solid`: a plain
-// color instead (High Contrast).
+// GNOME darkens a window that waits behind its dialog with an effect on the whole window, looked up
+// by its name. That effect paints the window apart, into an image: its blur found nothing under it
+// there, and turned black. This one takes its place and never paints: it darkens the image of the app
+// with GNOME's own effect, and the blur by itself.
+const GlassDimmer = GObject.registerClass(
+class GlassDimmer extends Clutter.Effect {
+    constructor(surface, blurEffect) {
+        super({name: DIMMER_NAME, enabled: false});
+        this._dimmer = new WindowDimmer();
+        this._dimmer.connect('notify::brightness', ({brightness}) => {
+            blurEffect.dim = Math.min(brightness.red / 127, 1);
+            blurEffect.refresh();
+        });
+        surface.add_effect(this._dimmer);
+    }
+
+    // Called by GNOME.
+    setDimmed(dimmed, animate) {
+        this._dimmer.setDimmed(dimmed, animate);
+    }
+
+    release() {
+        const surface = this._dimmer.actor;
+        surface.remove_transition(`@effects.${DIMMER_NAME}.brightness`);
+        surface.remove_effect(this._dimmer);
+    }
+});
+
+// Blur of what really lies behind a window: wallpaper and other windows. `surface`: the image of
+// the app. `solid`: a plain color instead (High Contrast).
 class WindowBlur {
-    constructor(windowActor, solid) {
+    constructor(windowActor, surface, solid) {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
         this.effect = new BackgroundBlur();
         this.effect.radius = BLUR_RADIUS * scale;
@@ -156,6 +187,26 @@ class WindowBlur {
         this.actor = new Clutter.Actor();
         this.actor.add_effect(this.effect);
         windowActor.insert_child_at_index(this.actor, 0);
+
+        this._windowActor = windowActor;
+        this._dimmer = new GlassDimmer(surface, this.effect);
+        this._replaceDimmer(this._dimmer);
+    }
+
+    destroy() {
+        this._dimmer.release();
+        this._replaceDimmer(null);
+        this.actor.destroy();
+    }
+
+    // Ours or, with null, GNOME's, which it makes when it needs it. A window already darkened stays so.
+    _replaceDimmer(dimmer) {
+        this._windowActor.remove_effect_by_name(DIMMER_NAME);
+        if (dimmer)
+            this._windowActor.add_effect(dimmer);
+        const window = this._windowActor.meta_window;
+        if (window._dimmed)
+            Main.wm._dimWindow(window);
     }
 }
 
@@ -170,7 +221,7 @@ export class WindowLook {
         this._toolkits = new Map();
         this._translucent = Object.fromEntries(['gtk-4.0', 'gtk-4.0-plain', 'gtk-3.0', 'kvantum']
             .map(toolkit => [toolkit, themeIsTranslucent(toolkit)]));
-        this._translucent.chromium = this._translucent['gtk-3.0'];
+        this._translucent['title-bar'] = this._translucent['gtk-3.0'];
         this._scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
 
         // GNOME's High Contrast setting: nothing shows through translucent windows anymore,
@@ -196,7 +247,7 @@ export class WindowLook {
             actor.meta_window.disconnectObject(this);
         }
         for (const blur of this._blurs.values())
-            blur.actor.destroy();
+            blur.destroy();
         for (const corners of this._corners.values())
             corners.get_actor()?.remove_effect(corners);
         this._actors = null;
@@ -233,7 +284,7 @@ export class WindowLook {
     async _decorate(window, actor, reading) {
         let kit = await reading;
         // On X11 (Steam), they draw a title bar of their own, or GNOME draws it.
-        if (kit === 'chromium' && window.get_client_type() !== Meta.WindowClientType.WAYLAND)
+        if (kit === 'title-bar' && window.get_client_type() !== Meta.WindowClientType.WAYLAND)
             kit = null;
         const translucent = kit !== null && await this._translucent[kit];
         // Extension disabled or window closed during the read.
@@ -253,8 +304,8 @@ export class WindowLook {
                 this._watchingCovered = true;
                 global.stage.connectObject('before-update', () => this._hideCoveredBlurs(), this);
             }
-            const blur = new WindowBlur(actor, St.Settings.get().high_contrast);
-            blur.titleOnly = kit === 'chromium';
+            const blur = new WindowBlur(actor, surface, St.Settings.get().high_contrast);
+            blur.titleOnly = kit === 'title-bar';
             this._blurs.set(window, blur);
         }
         if (rounded) {
@@ -319,7 +370,9 @@ export class WindowLook {
             const rect = window.get_frame_rect();
             const blur = this._blurs.get(window);
             if (blur) {
-                blur.actor.visible = spread || !covering.some(above => above.contains_rect(rect));
+                // Fullscreen, there is no title bar.
+                blur.actor.visible = !(blur.titleOnly && window.fullscreen) &&
+                    (spread || !covering.some(above => above.contains_rect(rect)));
                 left--;
             }
             if (!spread && left > 0 && this._shownInFull(actor))
