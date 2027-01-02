@@ -463,7 +463,7 @@ esac
 SH
 }
 setting() { "$W/bin/dconf" "$@"; }
-SPEED=/org/gnome/desktop/peripherals/mouse/speed CORNERS=/org/gnome/desktop/interface/enable-hot-corners FILES=/org/gnome/nautilus/preferences/default-folder-viewer DOCK=/org/gnome/shell/favorite-apps
+SPEED=/org/gnome/desktop/peripherals/mouse/speed CORNERS=/org/gnome/desktop/interface/enable-hot-corners FILES=/org/gnome/nautilus/preferences/default-folder-viewer DOCK=/org/gnome/shell/favorite-apps SHORTCUTS=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings HOME_KEY=/org/gnome/settings-daemon/plugins/media-keys/home
 ghostty_there; dconf_memory; setting write $SPEED -0.5; setting write $DOCK "['mine.desktop']"
 INSTALLED="gvfs-mtp" ANSWER= install
 check "install.sh offers the GNOME settings of the pack and sets each of them on Enter" \
@@ -484,6 +484,19 @@ check "install.sh leaves your GNOME settings alone when those of the pack are de
     '[ -z "$(setting read $SPEED)" ] && [ ! -e "$W/home/.local/share/unsiria-islands/gnome-settings.before" ]'
 ANSWER=y uninstall
 check "uninstall.sh then leaves them alone too, even those the pack has as well" '[ "$(setting read $CORNERS)" = false ]'
+
+# Super+F joins your own shortcuts, and leaves them as they were.
+ghostty_there; dconf_memory; setting write $SHORTCUTS "['/mine/']"
+INSTALLED="gvfs-mtp" ANSWER= install
+check "install.sh adds Super+F to your own shortcuts" '[ "$(setting read $SHORTCUTS)" = "['"'"'/mine/'"'"', '"'"'$SHORTCUTS/unsiria-files/'"'"']" ]'
+ANSWER=y uninstall
+check "uninstall.sh takes only Super+F out of your shortcuts" \
+    '[ "$(setting read $SHORTCUTS)" = "['"'"'/mine/'"'"']" ] && [ -z "$(setting read $SHORTCUTS/unsiria-files/binding)" ]'
+ghostty_there; dconf_memory; INSTALLED="gvfs-mtp" ANSWER= install
+check "install.sh makes the list of shortcuts when there is none" '[ "$(setting read $SHORTCUTS)" = "['"'"'$SHORTCUTS/unsiria-files/'"'"']" ]'
+setting write $HOME_KEY "['"'"'<Super>f'"'"']"   # as up to 1.8.5
+ANSWER=y uninstall
+check "uninstall.sh empties it again, and gives back the Super+F of older packs" '[ -z "$(setting read $SHORTCUTS)" ] && [ -z "$(setting read $HOME_KEY)" ]'
 
 # --- The glass --------------------------------------------------------------------------
 # Its tint is written in each toolkit's own language, hence in many files: all must agree.

@@ -377,7 +377,7 @@ echo "6/6 GNOME settings"
 if [ -z "$keep" ]; then
     echo "The pack also has GNOME settings of its own:"
     echo "  - mouse without acceleration and a bit faster, Num Lock on, no hot corner"
-    echo "  - Super+F opens your files, Shift+Super+S takes a screenshot (instead of Print Screen)"
+    echo "  - Super+F opens a new window of your files, Shift+Super+S takes a screenshot (instead of Print Screen)"
     echo "  - the power button asks what to do, Night Light on fixed hours, Files as a list"
     usual=y
     [ -z "$updating" ] || usual=n
@@ -390,6 +390,16 @@ if [ -z "$keep" ]; then
                 printf '%s=%s\n' "$key" "$(dconf read "$key" 2>/dev/null || true)" >> "$before"
             dconf write "$key" "$value" || problems+=("GNOME setting not changed: $key")
         done < gnome/settings.txt
+        # Super+F: GNOME's own shortcut for files opens a tab when a window is already there. This one
+        # joins the list of your own shortcuts.
+        shortcuts=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
+        list=$(dconf read "$shortcuts" 2>/dev/null || true)
+        case "$list" in
+            *"'$shortcuts/unsiria-files/'"*) ;;
+            *"'"*) list="${list%]}, '$shortcuts/unsiria-files/']" ;;
+            *) list="['$shortcuts/unsiria-files/']" ;;
+        esac
+        dconf write "$shortcuts" "$list" || problems+=("GNOME setting not changed: $shortcuts")
     fi
 else
     echo "    Left as they are."

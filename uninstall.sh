@@ -170,11 +170,28 @@ before=$DATA/unsiria-islands/gnome-settings.before
 if [ -f "$before" ]; then
     while IFS='=' read -r key old; do
         ours=$(grep "^$key=" gnome/settings.txt || true)
-        if [ -z "$ours" ] || [ "$(dconf read "$key" 2>/dev/null || true)" != "${ours#*=}" ]; then continue; fi
+        # Up to 1.8.5, Super+F was GNOME's own shortcut for files.
+        case "$key=$(dconf read "$key" 2>/dev/null || true)" in
+            "$ours" | */media-keys/home="['<Super>f']") ;;
+            *) continue ;;
+        esac
         if [ -n "$old" ]; then dconf write "$key" "$old"; else dconf reset "$key"; fi ||
             problems+=("GNOME setting not given back: $key")
     done < "$before"
     rm "$before"
+    # Super+F leaves the list of your own shortcuts, unless you made it yours.
+    shortcuts=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings
+    if [ -z "$(dconf read "$shortcuts/unsiria-files/command" 2>/dev/null || true)" ]; then
+        list=$(dconf read "$shortcuts" 2>/dev/null || true)
+        entry="'$shortcuts/unsiria-files/'"
+        rest=${list//", $entry"/}
+        rest=${rest//"$entry, "/}
+        if [ "$list" = "[$entry]" ]; then
+            dconf reset "$shortcuts" || problems+=("GNOME setting not given back: $shortcuts")
+        elif [ "$rest" != "$list" ]; then
+            dconf write "$shortcuts" "$rest" || problems+=("GNOME setting not given back: $shortcuts")
+        fi
+    fi
 fi
 rmdir "$DATA/unsiria-islands" 2>/dev/null || true
 

@@ -3,7 +3,10 @@
 /org/gnome/desktop/peripherals/mouse/speed=0.36322869955156944
 /org/gnome/desktop/peripherals/keyboard/numlock-state=true
 /org/gnome/desktop/interface/enable-hot-corners=false
-/org/gnome/settings-daemon/plugins/media-keys/home=['<Super>f']
+/org/gnome/settings-daemon/plugins/media-keys/home=@as []
+/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/unsiria-files/name='Files: new window'
+/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/unsiria-files/command='nautilus --new-window'
+/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/unsiria-files/binding='<Super>f'
 /org/gnome/shell/keybindings/show-screenshot-ui=['<Shift><Super>s']
 /org/gnome/settings-daemon/plugins/power/power-button-action='interactive'
 /org/gnome/settings-daemon/plugins/color/night-light-schedule-automatic=false
